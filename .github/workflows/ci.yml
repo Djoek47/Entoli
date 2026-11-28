@@ -1,0 +1,27 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Build the packages the web app imports
+        run: |
+          pnpm --filter @entoli/sdk build
+          pnpm --filter @entoli/analyzer build
+          pnpm --filter @entoli/design build
+          pnpm --filter @entoli/tester build
+      - run: npx playwright install --with-deps chromium
+      - run: pnpm -r typecheck
+      - name: Tests (every package; includes the deterministic evals and real sandbox runs)
+        run: pnpm -r test
+      - name: Production build
+        run: pnpm --filter @entoli/web build
+        env: { ENTOLI_SKIP_SDK_BUILD: '1' }

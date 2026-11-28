@@ -1,5 +1,7 @@
 # What you have to set up
 
+For the click-by-click deploy to Vercel with entoli.dev, see [DEPLOY.md](DEPLOY.md).
+
 Everything below is an account, a key or a decision only you can make. Nothing in the code needs a secret to build, test or run locally (without keys the dashboard uses an in-process Postgres, a local "dev" user and no billing). Set env vars in Vercel (Project → Settings → Environment Variables); `.env.example` lists all of them with comments.
 
 ## Order that gets you live fastest
