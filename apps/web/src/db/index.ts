@@ -1,5 +1,6 @@
 /**
- * Database. Production: Postgres over Neon's HTTP driver (DATABASE_URL).
+ * Database. Production: any Postgres in DATABASE_URL: Neon (its HTTP driver) or Supabase / plain
+ * Postgres (the `postgres` driver; Supabase's pooler needs prepared statements off).
  * Local dev and tests: PGlite, Postgres compiled to WASM, in-process, so the
  * dashboard runs with no account at all. Same schema, same migrations.
  */
@@ -32,12 +33,23 @@ async function neon(url: string): Promise<DB> {
   return drizzle(neon(url), { schema }) as unknown as DB;
 }
 
+/** Supabase, RDS, a local Postgres: anything that is not a Neon URL. */
+async function postgresJs(url: string): Promise<DB> {
+  const { default: postgres } = await import('postgres');
+  const { drizzle } = await import('drizzle-orm/postgres-js');
+  // Transaction-mode poolers (Supabase on :6543, PgBouncer) do not keep prepared statements.
+  const client = postgres(url, { prepare: false, max: 5, idle_timeout: 20, ssl: /localhost|127\.0\.0\.1/.test(url) ? false : 'require' });
+  return drizzle(client, { schema }) as unknown as DB;
+}
+
+export const isNeonUrl = (url: string) => /\.neon\.tech(:|\/|$)|neon\.build/.test(url);
+
 export function getDb(): Promise<DB> {
   if (!dbPromise) {
     const url = process.env.DATABASE_URL;
-    if (url) dbPromise = neon(url);
+    if (url) dbPromise = isNeonUrl(url) ? neon(url) : postgresJs(url);
     else if (process.env.NODE_ENV === 'production' && !process.env.ENTOLI_ALLOW_PGLITE) {
-      throw new Error('DATABASE_URL is not set. Add a Postgres (Neon) connection string.');
+      throw new Error('DATABASE_URL is not set. Add a Postgres connection string (Supabase or Neon).');
     } else dbPromise = pglite(process.env.PGLITE_DIR ?? path.join(os.homedir(), '.entoli', 'dev', 'pglite'));
     g.__entoliDb = dbPromise;
   }
