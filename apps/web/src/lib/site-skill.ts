@@ -22,6 +22,9 @@ export const SITE_SKILL: Skill = {
     { topic: 'mobile apps', can: false, answer: 'Not yet. Entoli works in web apps; native iOS and Android apps are not supported yet.', phrases: ['ios app', 'android app', 'react native', 'native app'] },
   ],
   acts: [
+    { name: 'site.tour', title: 'Show me around', phrases: ['show me around', 'give me a tour', 'walk me through', 'tour'], radius: 'self', undo: true, slots: {} },
+    { name: 'site.tourNext', title: 'Next', phrases: ['next', 'continue', 'go on'], radius: 'self', undo: true, slots: {} },
+    { name: 'site.tourStop', title: 'Stop the tour', phrases: ['stop the tour', 'end the tour', 'stop'], radius: 'self', undo: true, slots: {} },
     { name: 'site.go', title: 'Go to a section', phrases: ['go to', 'show me', 'take me to', 'scroll to'], radius: 'self', undo: true,
       slots: { section: { type: 'choice', required: true, label: 'Section', options: SECTIONS } } },
     { name: 'site.start', title: 'Get started', phrases: ['get started', 'sign in', 'log in', 'start', 'open the dashboard', 'sign up'], radius: 'self', undo: true, slots: {} },

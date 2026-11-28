@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next';
 import type { Metadata } from 'next';
 import './globals.css';
+import { Tour } from '@/components/Tour';
 
 export const metadata: Metadata = {
   title: { default: 'Entoli', template: '%s · Entoli' },
@@ -15,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
       </head>
-      <body>{children}<Analytics /></body>
+      <body>{children}<Tour /><Analytics /></body>
     </html>
   );
 }

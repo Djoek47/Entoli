@@ -6,10 +6,11 @@
 import { defineAct, mount, type Mounted, type RemoteChoice } from '@entoli/sdk';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { mergePrAction, startBlankByVoiceAction, acceptProposalAction, proposeAction, undoProposalAction, whyAction, extractDesignAction, resetDesignTweaksAction, tweakDesignAction, changeStatusAction, openPrAction, publishSkillAction, runChecksAction, setActLayerAction, startAnalysisAction, startIntegrationAction, startSandboxAction } from '../../actions';
+import { applyPresetAction, mergePrAction, startBlankByVoiceAction, acceptProposalAction, proposeAction, undoProposalAction, whyAction, extractDesignAction, resetDesignTweaksAction, tweakDesignAction, changeStatusAction, openPrAction, publishSkillAction, runChecksAction, setActLayerAction, startAnalysisAction, startIntegrationAction, startSandboxAction } from '../../actions';
 import { pickFeatures, STUDIO_SKILL } from '@/lib/studio-skill';
 import { LiveOrb } from './LiveOrb';
 import { Dock } from '@/components/Dock';
+import { tourActs } from '@/components/Tour';
 import { feedbackAction } from './studio/actions';
 
 export type StudioProps = {
@@ -51,6 +52,7 @@ export function StudioBar(props: StudioProps) {
     const refresh = () => router.refresh();
     const changeOptions = () => (p().integration?.changes ?? []).map((c) => ({ value: c.id, label: c.title, aliases: [c.file, c.file.split('/').pop() ?? ''] }));
     const offs = [
+      ...tourActs('studio', defineAct as never, 'app'),
       defineAct('studio.go', { tab: 'choice' }, ({ tab }) => { const prev = pathRef.current; router.push(`${base}/${String(tab)}`); return prev; }, { undo: (prev) => router.push(String(prev)) }),
       defineAct('studio.start', { description: 'freeText' }, async ({ description }) => {
         const r = await startBlankByVoiceAction(String(description));
@@ -75,6 +77,8 @@ export function StudioBar(props: StudioProps) {
         const id = p().mergeable; if (!id) throw new Error('There is no pull request from Entoli to merge yet. Say "open the pull request" first.');
         await mergePrAction(props.appId, id);
       }, { describe: () => 'Merge Entoli\'s pull request into your main branch', say: () => 'Merged. The voice menus are in your code base.' }),
+      defineAct('studio.home', {}, () => { router.push('/dashboard'); return null; }, { readOnly: true, describe: () => 'Your apps' }),
+      defineAct('studio.look', { preset: 'choice' }, async ({ preset }) => { await applyPresetAction(props.appId, String(preset)); refresh(); }, { undo: async () => { await extractDesignAction(props.appId); refresh(); }, describe: ({ preset }) => `Style: ${String(preset)}` }),
       defineAct('studio.analyze', {}, async () => { await startAnalysisAction(props.appId); }, { describe: () => `Analysis of ${p().repo ?? 'the repository'} started`, say: () => 'Reading your repository. When it is done, ask me what to expose.' }),
       defineAct('studio.integrate', { features: 'freeText', layer: 'choice', mode: 'choice', settingsBy: 'choice' }, async (s) => {
         await startIntegrationAction(props.appId, form({

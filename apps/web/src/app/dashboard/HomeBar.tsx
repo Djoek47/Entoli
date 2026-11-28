@@ -7,12 +7,13 @@ import { defineAct, mount, type Mounted } from '@entoli/sdk';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { HOME_SKILL, spokenRepo } from '@/lib/home-skill';
-import { buyPackAction } from './billing/actions';
+import { accountPortalAction, buyPackAction, subscribeAction } from './billing/actions';
 import { connectByVoiceAction, startBlankByVoiceAction } from './actions';
 import { LiveOrb } from './apps/[id]/LiveOrb';
 import { Dock } from '@/components/Dock';
+import { tourActs } from '@/components/Tour';
 
-export function HomeBar({ apps, voice }: { apps: { id: string; name: string }[]; voice: boolean }) {
+export function HomeBar({ apps, voice, member = false }: { apps: { id: string; name: string }[]; voice: boolean; member?: boolean }) {
   const el = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const live = useRef(apps);
@@ -21,6 +22,7 @@ export function HomeBar({ apps, voice }: { apps: { id: string; name: string }[];
     if (!el.current) return;
     const lvl = (v: unknown): 'L1' | 'L2' => (v === 'L2' ? 'L2' : 'L1');
     const offs = [
+      ...tourActs('home', defineAct as never, 'app'),
       defineAct('home.open', { app: { type: 'choice', options: () => live.current.map((a) => ({ value: a.id, label: a.name })) } }, ({ app }) => { router.push(`/dashboard/apps/${String(app)}/studio`); return null; }, { undo: () => router.push('/dashboard'), describe: ({ app }) => `Open ${live.current.find((a) => a.id === app)?.name ?? 'the app'}` }),
       defineAct('home.connect', { repo: 'freeText', level: 'choice' }, async ({ repo, level }) => {
         const r = await connectByVoiceAction(spokenRepo(String(repo)), lvl(level));
@@ -34,11 +36,14 @@ export function HomeBar({ apps, voice }: { apps: { id: string; name: string }[];
       }, { prepare: (s) => ({ description: s.description, level: s.level ?? 'L1' }), describe: ({ description }) => `Start: ${String(description).slice(0, 60)}`, say: () => 'Started. I wrote the skill first. Say "interview me" to tell me more.' }),
       defineAct('home.billing', {}, () => { router.push('/dashboard/billing'); return null; }, { undo: () => router.back(), readOnly: true, describe: () => 'Billing' }),
       defineAct('home.buy', {}, async () => { await buyPackAction(); }, { describe: () => 'Buy more tokens' }),
+      defineAct('home.subscribe', {}, async () => { await (member ? accountPortalAction() : subscribeAction()); }, { describe: () => (member ? 'Open your subscription' : 'Subscribe') }),
+      defineAct('home.apps', {}, () => { router.push('/dashboard'); return null; }, { undo: () => router.back(), readOnly: true, describe: () => 'Your apps' }),
+      defineAct('home.newApp', {}, () => { if (location.pathname !== '/dashboard') { router.push('/dashboard?new=1'); return null; } (document.querySelector('.page-head .btn.primary') as HTMLButtonElement | null)?.click(); return null; }, { readOnly: true, describe: () => 'New app' }),
     ];
     const m: Mounted = mount({ el: el.current, skill: HOME_SKILL, layer: 'L1', mode: voice ? 'voice' : 'text', fonts: false, speak: false, placeholder: 'Try “connect acme/shop” or “open Fieldnotes”' });
     document.body.classList.add('has-studio');
     return () => { offs.forEach((o) => o()); m.unmount(); document.body.classList.remove('has-studio'); };
-  }, [router, voice]);
+  }, [router, voice, member]);
   return (
     <Dock>
       <div ref={el} />

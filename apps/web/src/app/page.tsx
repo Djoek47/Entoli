@@ -2,6 +2,7 @@ import { Logo } from '@/components/Logo';
 import { GRANTS, hasAccess, isAdmin, subscribed } from '@/lib/credits';
 import { optionalUser } from '@/lib/session';
 import { SiteBar } from './SiteBar';
+import { TourButton } from '@/components/Tour';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export default async function Home() {
           <p className="lp-greek" lang="el">ἐντολή <span>· a command</span></p>
           <h1>Your app, by voice.</h1>
           <p className="lp-sub">Entoli learns your app, asks you about it, and ships voice menus into your code.</p>
-          <div className="lp-cta"><a className="btn primary" href={cta.href}>{cta.label}</a><a className="btn ghost" href="#how">How it works</a></div>
+          <div className="lp-cta"><a className="btn primary" href={cta.href}>{cta.label}</a><TourButton tour="site">Let Entoli show you</TourButton></div>
         </div></section>
 
         <section id="how" className="lp-sec"><div className="wrap">

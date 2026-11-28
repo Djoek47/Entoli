@@ -458,6 +458,16 @@ export async function sampleDesignAction(appId: string) {
   revalidatePath(`/dashboard/apps/${appId}/design`);
 }
 
+export async function applyPresetAction(appId: string, preset: string, form?: FormData) {
+  const user = await requireMember();
+  const db = await getDb();
+  const app = await getApp(db, user.id, appId);
+  if (!app) redirect('/dashboard');
+  const { applyPreset } = await import('@/lib/design');
+  await applyPreset(db, app, preset);
+  revalidatePath(`/dashboard/apps/${appId}/${form?.get('back') === 'studio' ? 'studio' : 'design'}`);
+}
+
 export async function tweakDesignAction(appId: string, form: FormData) {
   const user = await requireMember();
   const db = await getDb();

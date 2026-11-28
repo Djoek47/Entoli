@@ -13,7 +13,7 @@ import { fetchRepo, type Fetched } from './repo-fetch';
 import { PLANS } from './plans';
 
 type AppRow = typeof apps.$inferSelect;
-export type Stored = { static: PartialTokens | null; runtime: PartialTokens | null; tweaks: string[]; extractedAt: string };
+export type Stored = { static: PartialTokens | null; runtime: PartialTokens | null; tweaks: string[]; extractedAt: string; preset?: string };
 
 export function tokensOf(design: AppRow['design'] | Stored | null | undefined): DesignTokens | null {
   if (!design) return null;
@@ -81,6 +81,14 @@ export async function resetTweaks(db: DB, app: AppRow) {
   const d = app.design as Stored | null;
   if (!d) return null;
   return save(db, app, { ...d, tweaks: [] });
+}
+
+/** Use a ready-made look instead of (or after) the app's own. Tweaks still apply on top. */
+export async function applyPreset(db: DB, app: AppRow, id: string) {
+  const { presetOf } = await import('./style-presets');
+  const p = presetOf(id);
+  if (!p) throw new Error(`There is no "${id}" style.`);
+  return save(db, app, { static: p.tokens, runtime: null, tweaks: [], extractedAt: new Date().toISOString(), preset: p.id });
 }
 
 export { describeTokens, themeCss };

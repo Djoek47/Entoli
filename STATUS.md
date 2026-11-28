@@ -362,5 +362,11 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Approve and add to my code** (Integrate tab, behind a confirm dialog) or say **"approve and merge"** (always asks for a yes): Entoli squash-merges its own pull request into the default branch. It refuses a pull request whose branch is not `entoli/…`, one GitHub cannot merge cleanly, a closed one, or one already merged.
 - Test: the whole approve path against a scripted GitHub (refusals, merge, merged once).
 
+## Launch step 8 — Entoli shows itself; voice on every page; style presets — done
+- **Guided tour, spoken by Entoli** (`components/Tour`, `lib/tour.ts`): "Let Entoli show you" on the site, "Show me around" on the dashboard, or say "show me around" anywhere. Entoli talks, spotlights what it is talking about, and **navigates by itself** across pages (dashboard → the person's own app's Studio → Map → Billing), using the app's name. Next / Back / Pause / Stop by click, arrow keys, Escape, or by voice ("next", "stop the tour"). Uses the browser's own voice (free); moves on by itself when it has finished speaking.
+- **Voice on every page**: the account bar is now on every dashboard page outside an app (apps, Billing, Admin) with "my apps", "new app", "subscribe", "manage my subscription", "buy tokens"; inside an app, "back to my apps".
+- **Style presets**: Entoli, Midnight, Soft, Bold, Ocean, Mono, as a small gallery on the Style page and as chips in the Studio's style step, or "pick a style midnight". Or keep "Use my app's style". Plain-word tweaks still apply on top.
+- Checked in a real browser: both tours end to end (including the voice "next" and "stop the tour"); tests for presets and the new voice commands.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

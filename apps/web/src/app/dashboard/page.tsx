@@ -4,7 +4,7 @@ import { requireMember } from '@/lib/session';
 import { createAppAction, startProjectAction } from './actions';
 import { NewApp } from './NewApp';
 import { Dialog } from '@/components/Dialog';
-import { HomeBar } from './HomeBar';
+import { TourButton } from '@/components/Tour';
 import { isAdmin, subscribed, tokensEnforced } from '@/lib/credits';
 import { Submit } from '@/components/Submit';
 
@@ -18,9 +18,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <div className="stack">
       <div className="page-head">
         <h1 style={{ margin: 0 }}>Your apps</h1>
+        <div className="row-actions"><TourButton tour="app" className="btn ghost small">Show me around</TourButton>
         <Dialog trigger="+ New app" title="New app" className="btn primary" open={apps.length === 0 || sp.new === '1'}>
           <NewApp connect={createAppAction} start={startProjectAction} first={apps.length === 0} />
-        </Dialog>
+        </Dialog></div>
       </div>
       {sp.error ? <p className="notice err" role="alert">{sp.error}</p> : null}
       {apps.length === 0 ? (
@@ -36,7 +37,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           ))}
         </div>
       )}
-      <HomeBar apps={apps.map((a) => ({ id: a.id, name: a.name }))} voice={isAdmin(user) || subscribed(user) || !tokensEnforced()} />
     </div>
   );
 }

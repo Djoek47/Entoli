@@ -15,6 +15,9 @@ export const HOME_SKILL: Skill = {
     { topic: 'tokens', can: true, answer: 'Tokens pay for what costs money to run: reading your code, interview turns, live voice minutes, sandboxes. Your subscription adds them every month and unused tokens stay. Say "billing" to see yours.', phrases: ['how do tokens work', 'what are tokens'] },
   ],
   acts: [
+    { name: 'home.tour', title: 'Show me around', phrases: ['show me around', 'give me a tour', 'walk me through', 'tour'], radius: 'self', undo: true, slots: {} },
+    { name: 'home.tourNext', title: 'Next', phrases: ['next', 'continue', 'go on'], radius: 'self', undo: true, slots: {} },
+    { name: 'home.tourStop', title: 'Stop the tour', phrases: ['stop the tour', 'end the tour', 'stop'], radius: 'self', undo: true, slots: {} },
     { name: 'home.open', title: 'Open an app', phrases: ['open', 'go to', 'show me', 'take me to'], radius: 'self', undo: true,
       slots: { app: { type: 'choice', required: true, label: 'App', prompt: 'Which app?' } } },
     { name: 'home.connect', title: 'Connect a repository', phrases: ['connect', 'connect my repo', 'connect a repository', 'add my app', 'add an app'], radius: 'self',
@@ -23,6 +26,9 @@ export const HOME_SKILL: Skill = {
       slots: { description: { type: 'freeText', required: true, label: 'The app', prompt: 'Describe the app in a sentence or two.' }, level: LEVEL } },
     { name: 'home.billing', title: 'Billing and tokens', phrases: ['billing', 'my tokens', 'show my tokens', 'my subscription'], radius: 'self', undo: true, slots: {} },
     { name: 'home.buy', title: 'Buy more tokens', phrases: ['buy tokens', 'top up', 'add tokens', 'more tokens'], radius: 'external', slots: {} },
+    { name: 'home.subscribe', title: 'Subscription', phrases: ['subscribe', 'manage my subscription', 'cancel my subscription', 'invoices', 'change my card'], radius: 'external', slots: {} },
+    { name: 'home.apps', title: 'Your apps', phrases: ['my apps', 'all apps', 'back to my apps', 'home'], radius: 'self', undo: true, slots: {} },
+    { name: 'home.newApp', title: 'New app', phrases: ['new app', 'add a new app', 'create an app'], radius: 'self', undo: true, slots: {} },
   ],
 };
 

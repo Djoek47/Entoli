@@ -4,6 +4,7 @@ import { defineAct, mount, type Mounted } from '@entoli/sdk';
 import { useEffect, useRef } from 'react';
 import { SITE_SKILL } from '@/lib/site-skill';
 import { Dock } from '@/components/Dock';
+import { tourActs } from '@/components/Tour';
 import { LiveOrb } from './dashboard/apps/[id]/LiveOrb';
 
 export function SiteBar({ member, signedIn }: { member: boolean; signedIn: boolean }) {
@@ -12,6 +13,7 @@ export function SiteBar({ member, signedIn }: { member: boolean; signedIn: boole
     if (!el.current) return;
     const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const offs = [
+      ...tourActs('site', defineAct as never, 'site'),
       defineAct('site.go', { section: 'choice' }, ({ section }) => { const prev = window.scrollY; go(String(section)); return prev; }, { undo: (y) => window.scrollTo({ top: Number(y), behavior: 'smooth' }), describe: ({ section }) => `Go to ${String(section)}` }),
       defineAct('site.start', {}, () => { location.href = signedIn ? '/dashboard' : '/login'; return null; }, { undo: () => {}, describe: () => (signedIn ? 'Open the dashboard' : 'Sign in') }),
       defineAct('site.top', {}, () => { const prev = window.scrollY; window.scrollTo({ top: 0, behavior: 'smooth' }); return prev; }, { undo: (y) => window.scrollTo({ top: Number(y) }), describe: () => 'Back to the top' }),

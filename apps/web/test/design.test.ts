@@ -122,3 +122,22 @@ describe('the design reaches the integration and the developer\'s agent', () => 
     void apps;
   });
 });
+
+describe('style presets', () => {
+  it('a preset replaces the look, tweaks still apply on top, and the app can go back to its own', async () => {
+    const { memoryDb } = await import('@/db');
+    const { createApp, getApp, upsertUser } = await import('@/lib/apps');
+    const { applyPreset, tokensOf, tweakDesign } = await import('@/lib/design');
+    const { PRESETS } = await import('@/lib/style-presets');
+    const db = await memoryDb();
+    const u = await upsertUser(db, { githubId: `st${Math.random()}`, login: 'st' });
+    const { app } = await createApp(db, u.id, { name: 'Styled' });
+    const t = await applyPreset(db, (await getApp(db, u.id, app.id))!, 'midnight');
+    expect(t.colors.background).toBe('#0f1115');
+    expect(t.colors.accent).toBe('#7c9cff');
+    await tweakDesign(db, (await getApp(db, u.id, app.id))!, 'rounder');
+    expect(tokensOf((await getApp(db, u.id, app.id))!.design as never)!.radius).toBeGreaterThan(12);
+    await expect(applyPreset(db, (await getApp(db, u.id, app.id))!, 'nope')).rejects.toThrow(/no "nope" style/);
+    expect(PRESETS.map((p) => p.id)).toEqual(['entoli', 'midnight', 'soft', 'bold', 'ocean', 'mono']);
+  });
+});

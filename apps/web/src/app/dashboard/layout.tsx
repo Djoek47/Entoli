@@ -3,7 +3,9 @@ import { authConfigured } from '@/lib/auth';
 import { requireUser } from '@/lib/session';
 import { signOutAction } from './actions';
 import { getDb } from '@/db';
-import { balance, isAdmin } from '@/lib/credits';
+import { balance, isAdmin, subscribed, tokensEnforced } from '@/lib/credits';
+import { listApps } from '@/lib/apps';
+import { AccountBar } from './AccountBar';
 import { Submit } from '@/components/Submit';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +13,9 @@ export const dynamic = 'force-dynamic';
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   const admin = isAdmin(user);
-  const tokens = admin ? null : await balance(await getDb(), user.id);
+  const db = await getDb();
+  const tokens = admin ? null : await balance(db, user.id);
+  const apps = await listApps(db, user.id);
   return (
     <>
       <header className="top"><div className="wrap">
@@ -31,6 +35,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </span>
       </div></header>
       <main className="wrap">{children}</main>
+      <AccountBar apps={apps.map((a) => ({ id: a.id, name: a.name }))} voice={admin || subscribed(user) || !tokensEnforced()} member={subscribed(user)} />
       <Footer />
     </>
   );

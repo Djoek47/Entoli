@@ -8,7 +8,8 @@ import { progressOf } from '@/lib/progress';
 import { latestSandbox } from '@/lib/sandbox-boot';
 import { Submit } from '@/components/Submit';
 import { Info } from '@/components/Info';
-import { extractDesignAction, startAnalysisAction } from '../../../actions';
+import { applyPresetAction, extractDesignAction, startAnalysisAction } from '../../../actions';
+import { PRESETS } from '@/lib/style-presets';
 import { Refresh } from '../analyze/Refresh';
 import { Interview } from './Interview';
 import { PhonePreview } from './PhonePreview';
@@ -59,8 +60,14 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
         <>
           <p className="lead">{app.design ? 'Entoli uses your colours, fonts and corners.' : 'Make Entoli look like part of your app.'} <Info>Entoli reads your CSS, Tailwind or theme files (and your running app, if the sandbox is up). Then say "rounder" or "make the accent blue" to adjust.</Info></p>
           <div className="row-actions">
-            <form action={extractDesignAction.bind(null, app.id)}><input type="hidden" name="back" value="studio" /><Submit className="btn primary" pending="Reading your style…" disabled={!app.repo}>{app.design ? 'Read again' : 'Take my style'}</Submit></form>
-            <a className="btn ghost" href={`${base}/design`}>Adjust</a>
+            <form action={extractDesignAction.bind(null, app.id)}><input type="hidden" name="back" value="studio" /><Submit className="btn primary" pending="Reading your style…" disabled={!app.repo}>Use my app&apos;s style</Submit></form>
+            <span className="muted">or pick one:</span>
+            {PRESETS.map((p) => (
+              <form key={p.id} action={applyPresetAction.bind(null, app.id, p.id)}><input type="hidden" name="back" value="studio" />
+                <Submit className={`chip-btn${(app.design as { preset?: string } | null)?.preset === p.id ? ' on' : ''}`} title={p.hint}><i style={{ background: p.tokens.colors?.accent, outline: `3px solid ${p.tokens.colors?.background}` }} />{p.name}</Submit>
+              </form>
+            ))}
+            <a className="btn ghost small" href={`${base}/design`}>Adjust</a>
           </div>
         </>
       );

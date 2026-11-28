@@ -1,9 +1,11 @@
 import { CSS } from '@entoli/sdk';
 import { describeTokens, themeCss, type DesignTokens } from '@entoli/design';
-import { extractDesignAction, resetDesignTweaksAction, sampleDesignAction, tweakDesignAction } from '../../../actions';
+import { extractDesignAction, resetDesignTweaksAction, sampleDesignAction, tweakDesignAction , applyPresetAction } from '../../../actions';
 import { loadApp } from '@/lib/app-page';
 import { designAllowed, tokensOf, type Stored } from '@/lib/design';
 import { Submit } from '@/components/Submit';
+import { Info } from '@/components/Info';
+import { PRESETS } from '@/lib/style-presets';
 
 export const metadata = { title: 'Design' };
 export const maxDuration = 300;
@@ -55,10 +57,24 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
   return (
     <div className="stack">
       {sp.error ? <p className="notice err">{sp.error}</p> : null}
-      <p className="muted" style={{ margin: 0 }}>So the Entoli bar and card look like they belong to your app. Entoli reads your code (CSS variables, Tailwind and theme files, font imports) and, when a sandbox is running, looks at what people actually see. Then tweak it in plain words.</p>
+      <section className="stack" aria-label="Pick a style">
+        <h2 style={{ margin: 0 }}>Pick a look <Info>Use your own app&apos;s style (read from your code or the running app), or pick one of these. You can still adjust it in plain words afterwards: “rounder”, “make the accent blue”.</Info></h2>
+        <div className="presets">
+          {PRESETS.map((p) => (
+            <form key={p.id} action={applyPresetAction.bind(null, app.id, p.id)}>
+              <Submit className={`preset${stored?.preset === p.id ? ' on' : ''}`} pending="Applying…" aria-pressed={stored?.preset === p.id}>
+                <span className="preset-swatch" style={{ background: p.tokens.colors?.background, borderColor: p.tokens.colors?.border, borderRadius: Math.min(p.tokens.radius ?? 12, 18) }}>
+                  <span style={{ background: p.tokens.colors?.surface, color: p.tokens.colors?.foreground, borderColor: p.tokens.colors?.border, borderRadius: Math.min(p.tokens.radius ?? 12, 14) }}>Aa <i style={{ background: p.tokens.colors?.accent }} /></span>
+                </span>
+                <strong>{p.name}</strong><span className="muted">{p.hint}</span>
+              </Submit>
+            </form>
+          ))}
+        </div>
+      </section>
       {!allowed ? <p className="notice err">The design extractor is part of the L2 plan. <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a></p> : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <form action={extractDesignAction.bind(null, app.id)}><Submit className="btn primary" pending="Reading your styles…" disabled={!allowed || !app.repo}>{tokens ? 'Extract again' : 'Extract my design'}</Submit></form>
+        <form action={extractDesignAction.bind(null, app.id)}><Submit className="btn primary" pending="Reading your styles…" disabled={!allowed || !app.repo}>{tokens && !stored?.preset ? 'Read my style again' : 'Use my app\'s own style'}</Submit></form>
         <form action={sampleDesignAction.bind(null, app.id)}><Submit className="btn" pending="Looking…" disabled={!allowed}>Look at the running app</Submit></form>
       </div>
 
