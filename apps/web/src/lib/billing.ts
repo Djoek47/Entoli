@@ -16,6 +16,7 @@ import Stripe from 'stripe';
 import type { DB } from '@/db';
 import { apps, managedRequests, users, type PlanId } from '@/db/schema';
 import { getUsage, setPlan } from './apps';
+import { GRANTS, grant, setSubscription } from './credits';
 import { PLANS, period } from './plans';
 
 export const LOOKUP = {
@@ -24,6 +25,9 @@ export const LOOKUP = {
   voiceL2: 'entoli_voice_l2',
   overage: 'entoli_text_overage',
   managed: 'entoli_managed_setup',
+  /** The account subscription (access + tokens every month) and the token top-up pack. */
+  subscription: 'entoli_subscription_monthly',
+  pack: 'entoli_tokens_pack',
 } as const;
 
 export const METERS = { voice: 'entoli_voice_turns', overage: 'entoli_text_overage' } as const;
@@ -61,6 +65,51 @@ export async function ensureCustomer(db: DB, stripe: StripeLike, app: AppRow, us
   );
   await db.update(apps).set({ stripeCustomerId: c.id }).where(eq(apps.id, app.id));
   return c.id;
+}
+
+// ---- the account: one subscription per person, tokens, packs ------------------------------------------
+
+export async function ensureAccountCustomer(db: DB, stripe: StripeLike, user: UserRow): Promise<string> {
+  if (user.stripeCustomerId) return user.stripeCustomerId;
+  const c = await stripe.customers.create(
+    { name: user.name ?? user.login, ...(user.email ? { email: user.email } : {}), metadata: { userId: user.id, scope: 'account' } },
+    { idempotencyKey: `account-customer-${user.id}` },
+  );
+  await db.update(users).set({ stripeCustomerId: c.id }).where(eq(users.id, user.id));
+  return c.id;
+}
+
+/** Stripe Checkout for the subscription, or for a pack of tokens. */
+export async function createAccountCheckout(db: DB, stripe: StripeLike, input: { user: UserRow; kind: 'subscription' | 'pack'; origin: string }): Promise<string> {
+  const ids = await priceIds(stripe);
+  const customer = await ensureAccountCustomer(db, stripe, input.user);
+  const back = `${input.origin}/dashboard/billing`;
+  const meta = { userId: input.user.id, scope: 'account', kind: input.kind };
+  const s = await stripe.checkout.sessions.create(input.kind === 'subscription'
+    ? { mode: 'subscription', customer, client_reference_id: input.user.id, line_items: [{ price: ids.get(LOOKUP.subscription)!, quantity: 1 }], subscription_data: { metadata: meta }, metadata: meta, success_url: `${back}?checkout=success`, cancel_url: `${back}?checkout=cancelled`, allow_promotion_codes: true }
+    : { mode: 'payment', customer, client_reference_id: input.user.id, line_items: [{ price: ids.get(LOOKUP.pack)!, quantity: 1 }], metadata: meta, success_url: `${back}?checkout=pack`, cancel_url: `${back}?checkout=cancelled` });
+  if (!s.url) throw new Error('Stripe did not return a Checkout URL.');
+  return s.url;
+}
+
+export async function createAccountPortal(stripe: StripeLike, user: UserRow, origin: string): Promise<string> {
+  if (!user.stripeCustomerId) throw new Error('No billing account yet.');
+  const s = await stripe.billingPortal.sessions.create({ customer: user.stripeCustomerId, return_url: `${origin}/dashboard/billing` });
+  return s.url;
+}
+
+async function userForCustomer(db: DB, customer: string): Promise<UserRow | null> {
+  const [u] = await db.select().from(users).where(eq(users.stripeCustomerId, customer));
+  return u ?? null;
+}
+
+const periodEnd = (sub: Stripe.Subscription): Date | null => {
+  const t = (sub as unknown as { current_period_end?: number }).current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+  return t ? new Date(t * 1000) : null;
+};
+
+async function syncAccount(db: DB, userId: string, sub: Stripe.Subscription, deleted = false) {
+  await setSubscription(db, userId, { id: deleted ? null : sub.id, status: deleted ? 'canceled' : sub.status, currentPeriodEnd: periodEnd(sub) });
 }
 
 export async function createCheckout(db: DB, stripe: StripeLike, input: { app: AppRow; user: UserRow; plan: 'l1' | 'l2'; origin: string }): Promise<string> {
@@ -129,6 +178,19 @@ export async function applyEvent(db: DB, stripe: StripeLike, event: Stripe.Event
         if (s.payment_status === 'paid') await db.update(managedRequests).set({ status: 'paid' }).where(and(eq(managedRequests.id, s.metadata.requestId), eq(managedRequests.status, 'pending_payment')));
         return 'managed paid';
       }
+      if (s.metadata?.scope === 'account' && s.metadata.userId) {
+        if (s.metadata.kind === 'pack') {
+          if (s.payment_status !== 'paid') return 'pack not paid yet';
+          const granted = await grant(db, s.metadata.userId, GRANTS.pack, 'Token pack', `pack:${s.id}`);
+          return granted ? `pack +${GRANTS.pack}` : 'pack already granted';
+        }
+        if (s.mode === 'subscription' && s.subscription) {
+          const sub = await stripe.subscriptions.retrieve(typeof s.subscription === 'string' ? s.subscription : s.subscription.id);
+          await syncAccount(db, s.metadata.userId, sub);
+          return `account ${sub.status}`;
+        }
+        return 'ignored';
+      }
       if (s.mode === 'subscription' && s.subscription && s.metadata?.appId) {
         const sub = await stripe.subscriptions.retrieve(typeof s.subscription === 'string' ? s.subscription : s.subscription.id);
         await syncSubscription(db, s.metadata.appId, sub);
@@ -140,10 +202,25 @@ export async function applyEvent(db: DB, stripe: StripeLike, event: Stripe.Event
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted': {
       const sub = event.data.object;
+      const owner = sub.metadata?.scope === 'account' && sub.metadata.userId ? sub.metadata.userId : (await userForCustomer(db, typeof sub.customer === 'string' ? sub.customer : sub.customer.id))?.id;
+      if (owner) {
+        await syncAccount(db, owner, sub, event.type === 'customer.subscription.deleted');
+        return `account ${event.type === 'customer.subscription.deleted' ? 'canceled' : sub.status}`;
+      }
       const appId = sub.metadata?.appId ?? (await appIdForCustomer(db, typeof sub.customer === 'string' ? sub.customer : sub.customer.id));
       if (!appId) return 'unknown app';
       await syncSubscription(db, appId, sub, event.type === 'customer.subscription.deleted');
       return `subscription ${sub.status}`;
+    }
+    case 'invoice.paid': {
+      // Every paid period of the subscription grants the period's tokens, once per invoice.
+      const inv = event.data.object;
+      const customer = typeof inv.customer === 'string' ? inv.customer : inv.customer?.id;
+      const user = customer ? await userForCustomer(db, customer) : null;
+      const isSub = !!((inv as unknown as { subscription?: unknown }).subscription ?? inv.parent?.subscription_details?.subscription);
+      if (!user || !isSub || !['subscription_create', 'subscription_cycle', 'subscription_update'].includes(inv.billing_reason ?? '')) return 'ignored';
+      const granted = await grant(db, user.id, GRANTS.subscription, 'Monthly tokens', `invoice:${inv.id}`);
+      return granted ? `tokens +${GRANTS.subscription}` : 'tokens already granted';
     }
     default:
       return 'ignored';

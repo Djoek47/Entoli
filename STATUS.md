@@ -309,5 +309,15 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Phone**: the acts table becomes labelled cards; no sideways scrolling.
 - **Fixed on the way**: the Repository box on the Map tab dropped `#folder`, so saving it again would have silently moved a monorepo app back to the repository root. App cards and headers now say what each app is (repo#folder, started from empty, rebuilding X).
 
+## Launch step 1 — database: Supabase or Neon — done
+- Any Postgres `DATABASE_URL` works: Neon URLs use Neon's HTTP driver, everything else (Supabase pooler, plain Postgres) uses `postgres` with prepared statements off (needed by Supabase's :6543 pooler). `db:migrate` does the same. Verified against a real Postgres 16: all migrations apply, the app's reads and writes work (`test/live/postgres.test.ts`, opt-in with `ENTOLI_PG_URL`).
+
+## Launch step 2 — sign in, pay, tokens — done
+- **One subscription per account** (Stripe Checkout): access to everything and **20,000 tokens every paid month** (granted on `invoice.paid`, once per invoice). **Packs** of 10,000 tokens (granted once the payment is paid). Unused tokens stay. Cancelling closes the paid features; the tokens stay. Prices: `ENTOLI_PRICE_CENTS` (default $49), `ENTOLI_PACK_CENTS` (default $25); token amounts: `ENTOLI_TOKENS_PER_PERIOD`, `ENTOLI_TOKENS_PER_PACK`. `scripts/stripe-setup.mjs` creates both prices; add `invoice.paid` to the webhook events.
+- **Tokens ledger** (`credit_ledger`, migration 0013): every grant and spend is a row; the balance is the sum. Costs in one place (`lib/credits.ts`): read the code 10 (50 with the model review), interview turn 5, live voice minute 10, sandbox 25, prepared file 20, drafted skill 20, proposal 5. Charged at each of those actions; an empty account gets a plain "This needs 25 tokens and you have 0. Top up in Billing." Without Stripe configured, spends are recorded but never refused.
+- **Paywall**: after sign-in, the dashboard, every app page and every server action need an active subscription (or admin); otherwise the person lands on **Billing** (subscribe, balance, what costs what, history, invoices/cancel via the Stripe portal). The token balance is in the header.
+- **Admin** (`ADMIN_LOGINS=login1,login2`): never blocked, unlimited tokens, and `/dashboard/admin` lists accounts and can give tokens or give/remove access without Stripe (for testers). In local development the dev user is the admin.
+- Tests: 6 new (ledger, idempotent grants, enforcement on/off, admin, refusal message on a real action, the whole Stripe path with real signing: subscribe → apps open → monthly grants once per invoice → cancel keeps tokens; packs once paid, once).
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

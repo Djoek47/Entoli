@@ -20,6 +20,7 @@ import { createTwoFilesPatch } from 'diff';
 import { and, desc, eq } from 'drizzle-orm';
 import ts from 'typescript';
 import type { DB } from '@/db';
+import { charge } from './credits';
 import { analyses, apps, integrations, type IntegrationChange } from '@/db/schema';
 import { skillOf } from './apps';
 import { gh, installationToken } from './github';
@@ -277,6 +278,8 @@ export function integrationAllowed(app: AppRow): string | null {
 }
 
 export async function startIntegration(db: DB, app: AppRow, answers: Answers) {
+  const out = await charge(db, app.id, 'integrationFile', { times: Math.max(1, answers.features.length) });
+  if (out) throw new Error(out);
   const [row] = await db.insert(integrations).values({ appId: app.id, answers, status: 'interview' }).returning();
   return row!;
 }

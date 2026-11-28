@@ -4,13 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { getDb } from '@/db';
 import { createApp, createKey, deleteApp, getApp, revokeKey, saveSkill, setPreviewUrl, setRepo, skillOf } from '@/lib/apps';
 import { signOut } from '@/lib/auth';
-import { requireUser } from '@/lib/session';
+import { requireMember, requireUser } from '@/lib/session';
 import type { KnowledgeEntry, Skill } from '@entoli/sdk/skill';
 
 const q = (s: string) => encodeURIComponent(s.slice(0, 300));
 
 export async function createAppAction(form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   let id: string;
   try {
@@ -23,7 +23,7 @@ export async function createAppAction(form: FormData) {
 }
 
 export async function startProjectAction(form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const how = String(form.get('how') ?? 'blank');
   let id: string;
@@ -47,7 +47,7 @@ export async function startProjectAction(form: FormData) {
 
 /** For the voice act: starts a blank project and returns where to go (no redirect, so the bar can say what happened). */
 export async function startBlankByVoiceAction(description: string, name?: string): Promise<{ appId: string; note?: string }> {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const { startBlank, nameFromDescription } = await import('@/lib/project');
   const r = await startBlank(db, user.id, { name: name?.trim() || nameFromDescription(description), description });
@@ -55,7 +55,7 @@ export async function startBlankByVoiceAction(description: string, name?: string
 }
 
 export async function startOriginalSandboxAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -68,7 +68,7 @@ export async function startOriginalSandboxAction(appId: string) {
 }
 
 export async function checkOriginalAction(appId: string, sandboxId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -79,13 +79,13 @@ export async function checkOriginalAction(appId: string, sandboxId: string) {
 }
 
 export async function deleteAppAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   await deleteApp(await getDb(), user.id, appId);
   redirect('/dashboard');
 }
 
 export async function setRepoAction(appId: string, form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const { parseRepoSpec } = await import('@/lib/apps');
   const spec = parseRepoSpec(String(form.get('repo') ?? ''));
@@ -96,7 +96,7 @@ export async function setRepoAction(appId: string, form: FormData) {
 }
 
 export async function setPreviewAction(appId: string, form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   try {
     await setPreviewUrl(await getDb(), user.id, appId, String(form.get('url') ?? '').trim() || null);
   } catch (e) {
@@ -106,7 +106,7 @@ export async function setPreviewAction(appId: string, form: FormData) {
 }
 
 export async function runTestAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -117,7 +117,7 @@ export async function runTestAction(appId: string) {
 }
 
 export async function saveSkillAction(appId: string, form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const raw = String(form.get('skill') ?? '');
   const status = form.get('publish') ? 'published' : 'draft';
   let parsed: unknown;
@@ -128,7 +128,7 @@ export async function saveSkillAction(appId: string, form: FormData) {
 }
 
 async function editSkill(appId: string, fn: (s: Skill) => void, back: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -156,7 +156,7 @@ export async function removeKnowledgeAction(appId: string, index: number) {
 
 /** Returns the new key to the form that asked; it is never put in a URL, cookie or log. */
 export async function createKeyAction(appId: string, _prev: { key?: string; error?: string }, form: FormData): Promise<{ key?: string; error?: string }> {
-  const user = await requireUser();
+  const user = await requireMember();
   try {
     const { key } = await createKey(await getDb(), user.id, appId, String(form.get('label') ?? 'default'));
     revalidatePath(`/dashboard/apps/${appId}/keys`);
@@ -167,7 +167,7 @@ export async function createKeyAction(appId: string, _prev: { key?: string; erro
 }
 
 export async function revokeKeyAction(appId: string, keyId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   await revokeKey(await getDb(), user.id, appId, keyId);
   revalidatePath(`/dashboard/apps/${appId}/keys`);
 }
@@ -178,7 +178,7 @@ export async function signOutAction() {
 
 
 export async function startAnalysisAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -194,7 +194,7 @@ export async function startAnalysisAction(appId: string) {
 }
 
 export async function setOriginsAction(appId: string, form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -215,7 +215,7 @@ async function origin(): Promise<string> {
 }
 
 export async function checkoutAction(appId: string, plan: 'l1' | 'l2') {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -229,7 +229,7 @@ export async function checkoutAction(appId: string, plan: 'l1' | 'l2') {
 }
 
 export async function portalAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -243,7 +243,7 @@ export async function portalAction(appId: string) {
 }
 
 export async function managedAction(appId: string, form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -259,7 +259,7 @@ export async function managedAction(appId: string, form: FormData) {
 /** Local development only: switch plans without Stripe to try the limits. */
 export async function devPlanAction(appId: string, plan: 'developer' | 'l1' | 'l2') {
   if (process.env.NODE_ENV === 'production' || process.env.STRIPE_SECRET_KEY) redirect(`/dashboard/apps/${appId}/billing`);
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -269,7 +269,7 @@ export async function devPlanAction(appId: string, plan: 'developer' | 'l1' | 'l
 }
 
 export async function startIntegrationAction(appId: string, form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -302,7 +302,7 @@ export async function startIntegrationAction(appId: string, form: FormData) {
 }
 
 export async function changeStatusAction(appId: string, integrationId: string, changeId: string, status: 'approved' | 'rejected' | 'pending') {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -316,7 +316,7 @@ export async function changeStatusAction(appId: string, integrationId: string, c
 }
 
 export async function openPrAction(appId: string, integrationId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -339,7 +339,7 @@ export async function setActLayerAction(appId: string, act: string, form: FormDa
 
 /** For the voice tool: publish the current skill. Returns a message instead of redirecting. */
 export async function publishSkillAction(appId: string): Promise<{ ok: boolean; message: string }> {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) return { ok: false, message: 'App not found.' };
@@ -350,7 +350,7 @@ export async function publishSkillAction(appId: string): Promise<{ ok: boolean; 
 
 /** Returns the token to the form that asked; never put in a URL, cookie or log. */
 export async function createMcpTokenAction(appId: string, _prev: { token?: string; error?: string }, form: FormData): Promise<{ token?: string; error?: string }> {
-  const user = await requireUser();
+  const user = await requireMember();
   try {
     const { createMcpToken } = await import('@/lib/mcp');
     const { token } = await createMcpToken(await getDb(), user.id, appId, String(form.get('label') ?? 'agent'));
@@ -362,14 +362,14 @@ export async function createMcpTokenAction(appId: string, _prev: { token?: strin
 }
 
 export async function revokeMcpTokenAction(appId: string, tokenId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const { revokeMcpToken } = await import('@/lib/mcp');
   await revokeMcpToken(await getDb(), user.id, appId, tokenId);
   revalidatePath(`/dashboard/apps/${appId}/keys`);
 }
 
 export async function startSandboxAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -382,7 +382,7 @@ export async function startSandboxAction(appId: string) {
 }
 
 export async function runChecksAction(appId: string, sandboxId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -393,7 +393,7 @@ export async function runChecksAction(appId: string, sandboxId: string) {
 }
 
 export async function stopSandboxAction(appId: string, sandboxId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -403,7 +403,7 @@ export async function stopSandboxAction(appId: string, sandboxId: string) {
 }
 
 export async function extractDesignAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -419,7 +419,7 @@ export async function extractDesignAction(appId: string) {
 }
 
 export async function sampleDesignAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -435,7 +435,7 @@ export async function sampleDesignAction(appId: string) {
 }
 
 export async function tweakDesignAction(appId: string, form: FormData) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -451,7 +451,7 @@ export async function tweakDesignAction(appId: string, form: FormData) {
 }
 
 export async function resetDesignTweaksAction(appId: string) {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
@@ -464,7 +464,7 @@ export async function resetDesignTweaksAction(appId: string) {
 
 /** Returns what to say (voice tool). */
 export async function proposeAction(appId: string): Promise<{ spoken: string; count: number }> {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) throw new Error('App not found.');
@@ -475,7 +475,7 @@ export async function proposeAction(appId: string): Promise<{ spoken: string; co
 }
 
 export async function acceptProposalAction(appId: string): Promise<{ changed: number }> {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) throw new Error('App not found.');
@@ -486,7 +486,7 @@ export async function acceptProposalAction(appId: string): Promise<{ changed: nu
 }
 
 export async function undoProposalAction(appId: string): Promise<void> {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) return;
@@ -496,7 +496,7 @@ export async function undoProposalAction(appId: string): Promise<void> {
 }
 
 export async function whyAction(appId: string, act: string): Promise<string> {
-  const user = await requireUser();
+  const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) throw new Error('App not found.');

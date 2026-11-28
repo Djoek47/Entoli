@@ -5,6 +5,7 @@
  */
 import { analyze, hasAnthropicKey, planFor } from '@entoli/analyzer';
 import { appRoot } from './project';
+import { charge } from './credits';
 import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 import type { DB } from '@/db';
 import { analyses, apps } from '@/db/schema';
@@ -32,6 +33,8 @@ export async function queueAnalysis(db: DB, app: AppRow): Promise<{ id: string }
   const [busy] = await db.select({ id: analyses.id }).from(analyses)
     .where(and(eq(analyses.appId, app.id), inArray(analyses.status, ['queued', 'running']), gt(analyses.createdAt, recent)));
   if (busy) return { error: 'An analysis is already running for this app.' };
+  const out = await charge(db, app.id, hasAnthropicKey() ? 'analyzeWithModel' : 'analyzeStatic', { note: app.repo });
+  if (out) return { error: out };
   const [row] = await db.insert(analyses).values({ appId: app.id, status: 'queued', log: [] }).returning({ id: analyses.id });
   return { id: row!.id };
 }

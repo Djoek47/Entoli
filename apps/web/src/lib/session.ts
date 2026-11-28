@@ -21,3 +21,11 @@ export async function requireUser() {
   if (!u) redirect('/login');
   return u;
 }
+
+/** The signed-in user, who must also have access (paid, admin, or billing not set up): otherwise to the paywall. */
+export async function requireMember() {
+  const u = await requireUser();
+  const { hasAccess } = await import('./credits');
+  if (!hasAccess(u)) redirect('/dashboard/billing?paywall=1');
+  return u;
+}

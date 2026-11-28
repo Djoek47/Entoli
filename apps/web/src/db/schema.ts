@@ -11,8 +11,26 @@ export const users = pgTable('users', {
   email: text('email'),
   avatarUrl: text('avatar_url'),
   stripeCustomerId: text('stripe_customer_id'),
+  /** The account subscription (one per person): what gives access and grants tokens every period. */
+  subscriptionId: text('subscription_id'),
+  subscriptionStatus: text('subscription_status'),
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
   createdAt: created(),
 }, (t) => [uniqueIndex('users_github_id').on(t.githubId)]);
+
+/**
+ * Tokens: every grant (a paid period, a pack, an admin gift) and every spend (an analysis, an interview turn, a
+ * sandbox) is one row. The balance is the sum. `ref` makes grants idempotent (a Stripe invoice is granted once).
+ */
+export const creditLedger = pgTable('credit_ledger', {
+  id: id(),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  delta: integer('delta').notNull(),
+  reason: text('reason').notNull(),
+  ref: text('ref'),
+  appId: text('app_id'),
+  createdAt: created(),
+}, (t) => [uniqueIndex('credit_ledger_ref').on(t.ref)]);
 
 export const PLANS = ['developer', 'l1', 'l2'] as const;
 export type PlanId = (typeof PLANS)[number];

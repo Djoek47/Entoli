@@ -14,6 +14,7 @@ import type { DB } from '@/db';
 import { getApp, getUsage, meter } from './apps';
 import { PLANS } from './plans';
 import { hit } from './ratelimit';
+import { charge } from './credits';
 
 /** One live session at most this long, and it turns itself off after this much silence: a mic left on cannot burn the month. */
 export const SESSION_SECONDS = 10 * 60;
@@ -81,7 +82,14 @@ export async function heartbeat(db: DB, userId: string, body: { appId?: unknown;
   const n = typeof body.seconds === 'number' && Number.isFinite(body.seconds) ? Math.floor(body.seconds) : 0;
   if (n < 1) return { status: 400, body: { error: 'seconds must be a positive number' } };
   if (!(await hit(db, `voice-beat:${app.id}`, 6, 60_000)).ok) return { status: 429, body: { error: 'Heartbeats too frequent.' } };
+  const before = (await getUsage(db, app.id)).liveSeconds;
   const u = await meter(db, app.id, { live: Math.min(n, MAX_BEAT_SECONDS) });
+  // Tokens per started minute of live voice.
+  const minutes = Math.floor(u.liveSeconds / 60) - Math.floor(before / 60);
+  if (minutes > 0) {
+    const out = await charge(db, app.id, 'liveVoiceMinute', { times: minutes });
+    if (out) return { status: 200, body: { remainingSeconds: 0, stop: true, error: out } };
+  }
   const remaining = Math.max(0, plan.liveMinutes * 60 - u.liveSeconds);
   return { status: 200, body: { remainingSeconds: remaining, stop: remaining === 0 } };
 }

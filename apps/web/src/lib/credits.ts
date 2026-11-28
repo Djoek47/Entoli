@@ -1,0 +1,116 @@
+/**
+ * Tokens: the one currency.
+ *
+ * You pay (a subscription, or a pack) and you get tokens. Anything that costs us
+ * money (a model call, a voice minute, a sandbox) spends them, and says how
+ * many. Unused tokens stay on the account. Looking at things, editing your
+ * skill by hand, the map: free.
+ *
+ * Enforcement: tokens are required as soon as billing is configured
+ * (STRIPE_SECRET_KEY), or when ENTOLI_REQUIRE_TOKENS=1. Without billing (local
+ * development, tests) spends are still recorded, never refused. Admins
+ * (ADMIN_LOGINS) are never refused, so they can test everything.
+ */
+import { and, desc, eq, sql } from 'drizzle-orm';
+import type { DB } from '@/db';
+import { apps, creditLedger, users } from '@/db/schema';
+
+type UserRow = typeof users.$inferSelect;
+
+/** What each action costs, in tokens. One place to tune. */
+export const COSTS = {
+  analyzeStatic: 10,
+  analyzeWithModel: 50,
+  interviewTurn: 5,
+  liveVoiceMinute: 10,
+  sandboxStart: 25,
+  integrationFile: 20,
+  draftSkill: 20,
+  proposal: 5,
+} as const;
+export type CostKey = keyof typeof COSTS;
+
+export const GRANTS = {
+  /** Every paid subscription period. */
+  subscription: Number(process.env.ENTOLI_TOKENS_PER_PERIOD ?? 20_000),
+  /** One top-up pack. */
+  pack: Number(process.env.ENTOLI_TOKENS_PER_PACK ?? 10_000),
+} as const;
+
+export const LABELS: Record<CostKey, string> = {
+  analyzeStatic: 'Read the code', analyzeWithModel: 'Read the code, with the model review', interviewTurn: 'Interview turn',
+  liveVoiceMinute: 'Live voice minute', sandboxStart: 'Start a sandbox', integrationFile: 'Prepare a changed file',
+  draftSkill: 'Draft a skill from a description', proposal: 'Propose what to expose',
+};
+
+export class OutOfTokens extends Error {
+  constructor(public need: number, public have: number) {
+    super(`This needs ${need} tokens and you have ${have}. Top up in Billing.`);
+  }
+}
+
+export const adminLogins = () => (process.env.ADMIN_LOGINS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+export const isAdmin = (u: Pick<UserRow, 'login'>) => adminLogins().includes(u.login.toLowerCase())
+  // Local development with no sign-in configured: the dev user is the admin.
+  || (u.login === 'dev' && process.env.NODE_ENV !== 'production');
+
+export const tokensEnforced = () => !!process.env.STRIPE_SECRET_KEY || process.env.ENTOLI_REQUIRE_TOKENS === '1';
+
+const ACTIVE = new Set(['active', 'trialing', 'past_due']);
+export const subscribed = (u: Pick<UserRow, 'subscriptionStatus'>) => ACTIVE.has(u.subscriptionStatus ?? '');
+
+/** May this person use the dashboard (beyond the billing page)? */
+export function hasAccess(u: Pick<UserRow, 'login' | 'subscriptionStatus'>): boolean {
+  if (isAdmin(u) || subscribed(u)) return true;
+  return !tokensEnforced(); // no billing configured: open (development, previews)
+}
+
+export async function balance(db: DB, userId: string): Promise<number> {
+  const [r] = await db.select({ n: sql<number>`coalesce(sum(${creditLedger.delta}), 0)::int` }).from(creditLedger).where(eq(creditLedger.userId, userId));
+  return Number(r?.n ?? 0);
+}
+
+/** Add tokens. With a `ref`, the same grant is only ever applied once (webhooks are retried). */
+export async function grant(db: DB, userId: string, delta: number, reason: string, ref?: string): Promise<boolean> {
+  if (!Number.isInteger(delta) || delta <= 0) throw new Error('A grant is a positive whole number of tokens.');
+  const rows = await db.insert(creditLedger).values({ userId, delta, reason, ...(ref ? { ref } : {}) }).onConflictDoNothing().returning({ id: creditLedger.id });
+  return rows.length > 0;
+}
+
+/**
+ * Spend tokens for an action. Refuses (OutOfTokens) when tokens are enforced and the
+ * balance is too low, unless the person is an admin. Returns the balance after.
+ */
+export async function spend(db: DB, userId: string, what: CostKey, opts: { appId?: string; times?: number; note?: string } = {}): Promise<number> {
+  const cost = COSTS[what] * Math.max(1, Math.floor(opts.times ?? 1));
+  const [u] = await db.select().from(users).where(eq(users.id, userId));
+  if (!u) throw new Error('Unknown account.');
+  const have = await balance(db, userId);
+  if (tokensEnforced() && !isAdmin(u) && have < cost) throw new OutOfTokens(cost, have);
+  await db.insert(creditLedger).values({ userId, delta: -cost, reason: opts.note ? `${LABELS[what]}: ${opts.note}` : LABELS[what], ...(opts.appId ? { appId: opts.appId } : {}) });
+  return have - cost;
+}
+
+/** Spend on behalf of an app's owner. */
+export async function spendForApp(db: DB, appId: string, what: CostKey, opts: { times?: number; note?: string } = {}): Promise<number> {
+  const [a] = await db.select({ ownerId: apps.ownerId }).from(apps).where(eq(apps.id, appId));
+  if (!a) throw new Error('Unknown app.');
+  return spend(db, a.ownerId, what, { ...opts, appId });
+}
+
+export function ledger(db: DB, userId: string, limit = 30) {
+  return db.select().from(creditLedger).where(eq(creditLedger.userId, userId)).orderBy(desc(creditLedger.createdAt)).limit(limit);
+}
+
+/** The account's subscription changed: record it, and open or close the paid features on every app it owns. */
+export async function setSubscription(db: DB, userId: string, sub: { id: string | null; status: string; currentPeriodEnd?: Date | null }) {
+  await db.update(users).set({ subscriptionId: sub.id, subscriptionStatus: sub.status, currentPeriodEnd: sub.currentPeriodEnd ?? null }).where(eq(users.id, userId));
+  const plan = ACTIVE.has(sub.status) ? 'l2' : 'developer';
+  await db.update(apps).set({ plan }).where(and(eq(apps.ownerId, userId)));
+}
+
+/** For code that reports problems as { error }: spend, or say why not. */
+export async function charge(db: DB, appId: string, what: CostKey, opts: { times?: number; note?: string } = {}): Promise<string | null> {
+  try { await spendForApp(db, appId, what, opts); return null; }
+  catch (e) { if (e instanceof OutOfTokens) return e.message; throw e; }
+}

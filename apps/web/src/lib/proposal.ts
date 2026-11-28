@@ -139,6 +139,7 @@ import type { DB } from '@/db';
 import { apps } from '@/db/schema';
 import { saveSkill, skillOf } from './apps';
 import { PLANS } from './plans';
+import { charge } from './credits';
 
 type AppRow = typeof apps.$inferSelect;
 
@@ -148,6 +149,8 @@ export async function proposeFor(db: DB, app: AppRow): Promise<Proposal> {
   if (!PLANS[app.plan].integration) throw new Error('The proposal conversation is part of the L2 plan.');
   const skill = skillOf(app);
   if (!skill) throw new Error('Analyze the repository first, so there is something to propose.');
+  const out = await charge(db, app.id, 'proposal');
+  if (out) throw new Error(out);
   const p = buildProposal(skill);
   await db.update(apps).set({ proposal: p }).where(eq(apps.id, app.id));
   return p;

@@ -1,7 +1,7 @@
 import { getDb } from '@/db';
 import { listApps } from '@/lib/apps';
 import { PLANS } from '@/lib/plans';
-import { requireUser } from '@/lib/session';
+import { requireMember } from '@/lib/session';
 import { createAppAction, startProjectAction } from './actions';
 import { NewApp } from './NewApp';
 import { Submit } from '@/components/Submit';
@@ -10,7 +10,7 @@ export const metadata = { title: 'Apps' };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  const user = await requireUser();
+  const user = await requireMember();
   const apps = await listApps(await getDb(), user.id);
   return (
     <div className="stack">

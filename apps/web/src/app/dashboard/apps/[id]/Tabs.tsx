@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 export const TABS = [
   ['project', 'Project'], ['analyze', 'Analyze'], ['map', 'Map'], ['knowledge', 'Knowledge'], ['skill', 'Skill'],
   ['design', 'Design'], ['integrate', 'Integrate'], ['sandbox', 'Sandbox'], ['test', 'Test'],
-  ['keys', 'Keys'], ['usage', 'Usage'], ['billing', 'Billing'],
+  ['keys', 'Keys'], ['usage', 'Usage'],
 ] as const;
 
 export function Tabs({ id, project = false }: { id: string; project?: boolean }) {

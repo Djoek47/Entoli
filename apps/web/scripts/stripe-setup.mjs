@@ -43,6 +43,12 @@ await price('entoli_voice_l2', { product: voice, unit_amount_decimal: Stripe.Dec
 await price('entoli_text_overage', { product: overage, unit_amount_decimal: Stripe.Decimal.from('0.2'), recurring: { interval: 'month', usage_type: 'metered', meter: overageMeter }, nickname: '$2 per 1,000 intents' });
 await price('entoli_managed_setup', { product: managed, unit_amount: 250000 });
 
+// The account: one subscription (access + 20,000 tokens a month) and a top-up pack (10,000 tokens).
+const sub = await product('entoli_subscription', 'Entoli', 'Access to Entoli, with 20,000 tokens every month. Unused tokens stay on your account.');
+const pack = await product('entoli_tokens', 'Entoli tokens', '10,000 tokens. They do not expire.');
+await price('entoli_subscription_monthly', { product: sub, unit_amount: Number(process.env.ENTOLI_PRICE_CENTS ?? 4900), recurring: { interval: 'month' } });
+await price('entoli_tokens_pack', { product: pack, unit_amount: Number(process.env.ENTOLI_PACK_CENTS ?? 2500) });
+
 console.log('\nDone. Next: add a webhook endpoint https://<your-domain>/api/stripe/webhook with events');
-console.log('  checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted');
+console.log('  checkout.session.completed, invoice.paid, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted');
 console.log('and put its signing secret in STRIPE_WEBHOOK_SECRET. Enable the customer portal in the Stripe dashboard.');

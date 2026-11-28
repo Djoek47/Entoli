@@ -24,6 +24,7 @@ import { fetchRepo, type Fetched } from './repo-fetch';
 import { normalizePath } from './guardrails';
 import { PLANS } from './plans';
 import { hit } from './ratelimit';
+import { charge } from './credits';
 
 type AppRow = typeof apps.$inferSelect;
 
@@ -250,6 +251,10 @@ export async function startBlank(db: DB, ownerId: string, input: { name: string;
   if (!(await hit(db, `blank:${ownerId}`, perDay, 86_400_000)).ok) throw new Error(`${perDay} new projects a day at most${paid ? '' : ' on the free plan'}. Try again tomorrow.`);
   const { app } = await createApp(db, ownerId, { name: input.name });
   await db.update(apps).set({ origin: { kind: 'blank', description, template: input.template ?? 'static' } }).where(eq(apps.id, app.id));
+  if (deps.drafter || hasAnthropicKey()) {
+    const out = await charge(db, app.id, 'draftSkill');
+    if (out) { await db.delete(apps).where(eq(apps.id, app.id)); throw new Error(out); }
+  }
   const { skill, drafted, note } = await draftSkill(app.name, description, deps.drafter);
   const saved = await saveSkill(db, ownerId, app.id, skill, 'draft');
   if (!saved.ok) throw new Error(saved.errors.join(' '));
