@@ -1,9 +1,9 @@
 import type { NextConfig } from 'next';
 
 const config: NextConfig = {
-  // The marketing page is the original static site, served as is (see scripts/build-site.mjs).
+  // The original long exploratory page stays reachable at /classic.
   async rewrites() {
-    return { beforeFiles: [{ source: '/', destination: '/site.html' }], afterFiles: [], fallback: [] };
+    return { beforeFiles: [{ source: '/classic', destination: '/site.html' }], afterFiles: [], fallback: [] };
   },
   async headers() {
     return [{ source: '/(.*)', headers: [

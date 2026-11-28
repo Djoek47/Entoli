@@ -29,3 +29,13 @@ export async function requireMember() {
   if (!hasAccess(u)) redirect('/dashboard/billing?paywall=1');
   return u;
 }
+
+/** The signed-in user if there is one (public pages: no redirect). */
+export async function optionalUser() {
+  const db = await getDb();
+  if (!authConfigured && process.env.NODE_ENV !== 'production') return upsertUser(db, { githubId: 'dev', login: 'dev', name: 'Local developer' });
+  const s = (await auth()) as { uid?: string } | null;
+  if (!s?.uid) return null;
+  const [u] = await db.select().from(users).where(eq(users.id, s.uid));
+  return u ?? null;
+}

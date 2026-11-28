@@ -46,3 +46,21 @@ describe('the dashboard home, by voice, on the device', () => {
     }
   });
 });
+
+describe('the website, by voice or typing', () => {
+  it('goes to any section, answers questions about modes and layers, and is honest about native apps', async () => {
+    const { SITE_SKILL } = await import('@/lib/site-skill');
+    const e = new Entoli({ skill: SITE_SKILL, layer: 'L1', timers });
+    for (const a of SITE_SKILL.acts) e.register(a.name, {}, () => null, { undo: () => {} });
+    const s = await e.hear('show me pricing', { channel: 'voice' });
+    expect(s).toMatchObject({ act: 'site.go' });
+    expect(s.args?.[0]).toMatchObject({ display: 'Pricing' });
+    e.reset();
+    expect((await e.hear('take me to the layers')).args?.[0]).toMatchObject({ display: 'Layers' });
+    e.reset();
+    expect((await e.hear('what is the difference between text mode and voice mode?')).message).toMatch(/type what they want/);
+    e.reset();
+    expect((await e.hear('does it work for an ios app?')).can).toBe(false);
+    expect(validateSkill(SITE_SKILL).ok).toBe(true);
+  });
+});

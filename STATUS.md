@@ -351,5 +351,11 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **The bar is no longer in the way**: an "Ask Entoli" button in the corner opens it (or press /); Escape closes it. It opens by itself when a card needs an answer or live voice starts, and the corner button turns into "Listening" whenever the microphone is on, even with the bar closed.
 - Checked: UX script (15 checks) and the Studio drive pass on the new layout; accessibility audit clean on 24 pages × 2 widths (it caught the docs nav scrolling sideways on a phone and an unnamed meter: fixed).
 
+## Launch step 6 — the website, finished — done
+- **One calm page** at `/` (a Next.js page now, so it knows who is signed in): the hero with **ἐντολή · a command** and one sentence ("Your app, by voice."), then How it works (Connect · Interview · Try · Ship), **Text or voice** (what each mode is, who it is for, same safety), **Two depths** (Layer 1 · Menus / Layer 2 · AI), the Studio (with a phone showing a spoken request and its confirmation), Integrate (your agent, or Entoli, you approve, its own branch), Pricing (one subscription, tokens, packs, what tokens pay for), and Brand (the mark, ἐντολή, the three colours). One idea per section, one line each.
+- **The website is operable by voice**: "show me pricing", "take me to the layers", "get started", and questions ("what is the difference between text mode and voice mode?", "does it work for an iOS app?": honestly no). Members get always-on voice (metered in tokens); everyone else can type to it. Same "Ask Entoli" corner button as the dashboard.
+- The previous long page is kept at `/classic`.
+- Checked in a real browser (voice command scrolled to Pricing, knowledge answered, no sideways scrolling on a phone); accessibility audit clean; production build clean.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

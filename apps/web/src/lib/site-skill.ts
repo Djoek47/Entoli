@@ -1,0 +1,33 @@
+/** The website's own skill: every part of the page can be reached by voice or typing. Client-safe. */
+import { validateSkill, type Skill } from '@entoli/sdk/skill';
+
+export const SECTIONS = [
+  { value: 'how', label: 'How it works', aliases: ['how it works', 'the steps', 'how does it work'] },
+  { value: 'modes', label: 'Text and voice', aliases: ['text mode', 'voice mode', 'modes'] },
+  { value: 'layers', label: 'Layers', aliases: ['layers', 'layer one', 'layer two', 'depth'] },
+  { value: 'studio', label: 'Studio', aliases: ['the studio', 'studio', 'interview'] },
+  { value: 'integrate', label: 'Integrate', aliases: ['integration', 'integrate', 'ship', 'github'] },
+  { value: 'pricing', label: 'Pricing', aliases: ['pricing', 'price', 'cost', 'tokens', 'plans'] },
+  { value: 'brand', label: 'Brand', aliases: ['brand', 'the name', 'logo', 'colours', 'colors'] },
+];
+
+export const SITE_SKILL: Skill = {
+  entoli: '0.1', app: { name: 'Entoli' }, layer: 'L1', mode: 'voice',
+  map: [{ id: 'home', kind: 'screen', title: 'Entoli', path: '/' }],
+  knowledge: [
+    { topic: 'what is entoli', can: true, answer: 'Entoli makes your app work by voice: it reads your code, asks you about your app, builds voice menus in your style and ships them to your repository for you to approve.', phrases: ['what is this', 'what does entoli do', 'what is entoli'] },
+    { topic: 'text mode and voice mode', can: true, answer: 'In text mode people type what they want into your app\'s bar. In voice mode they say it, and Entoli can answer out loud. Both reach the same features, with the same safety.', phrases: ['difference between text and voice', 'text mode', 'voice mode'] },
+    { topic: 'layer 1 and layer 2', can: true, answer: 'Layer 1: the menus answer, matched on the device, with no AI and no running cost. Layer 2: Entoli\'s AI understands whole sentences and answers questions about your app, then acts through your menus.', phrases: ['layers', 'which layer'] },
+    { topic: 'price', can: true, answer: 'One subscription with tokens every month. Unused tokens stay on your account.', phrases: ['how much', 'price', 'cost'] },
+    { topic: 'mobile apps', can: false, answer: 'Not yet. Entoli works in web apps; native iOS and Android apps are not supported yet.', phrases: ['ios app', 'android app', 'react native', 'native app'] },
+  ],
+  acts: [
+    { name: 'site.go', title: 'Go to a section', phrases: ['go to', 'show me', 'take me to', 'scroll to'], radius: 'self', undo: true,
+      slots: { section: { type: 'choice', required: true, label: 'Section', options: SECTIONS } } },
+    { name: 'site.start', title: 'Get started', phrases: ['get started', 'sign in', 'log in', 'start', 'open the dashboard', 'sign up'], radius: 'self', undo: true, slots: {} },
+    { name: 'site.top', title: 'Back to the top', phrases: ['back to the top', 'top of the page', 'scroll up'], radius: 'self', undo: true, slots: {} },
+  ],
+};
+
+const v = validateSkill(SITE_SKILL);
+if (!v.ok) throw new Error(`site skill invalid: ${v.errors.join('; ')}`);
