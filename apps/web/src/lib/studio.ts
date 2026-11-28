@@ -16,6 +16,7 @@ import { claudeChooser, admit, type CandidateAct, type Chooser } from './intent'
 import { hasAnthropicKey, type Usage } from '@entoli/analyzer';
 import { PLANS } from './plans';
 import { hit } from './ratelimit';
+import { charge } from './credits';
 
 type ClientAct = { name: string; slots: Record<string, { type: string; options?: string[] }> };
 
@@ -30,9 +31,10 @@ export async function handleStudioIntent(db: DB, userId: string, body: { appId?:
   const phrase = typeof body.phrase === 'string' ? body.phrase.trim() : '';
   if (!phrase || phrase.length > 500) return { status: 400, body: { error: 'phrase must be 1-500 characters' } };
   if (!(await hit(db, `studio:${app.id}`, 60)).ok) return { status: 429, body: { error: 'Slow down a little.' } };
-  const usage = await getUsage(db, app.id);
-  if (usage.toolTurns >= plan.voiceToolTurns) return { status: 402, body: { error: `This month's ${plan.voiceToolTurns} voice-tool turns are used. The bar still works on the device; the turns reset on the 1st.` } };
   if (!(deps.modelAvailable ?? hasAnthropicKey())) return { status: 200, body: { act: null, slots: {}, reason: 'model unavailable' } };
+  // Each command the AI understands costs tokens (typing to the bar on the device is free).
+  const short = await charge(db, app.id, 'voiceToolTurn');
+  if (short) return { status: 402, body: { error: short } };
 
   // Candidates: studio acts the page has wired, with the page's runtime options (changes, features).
   const client = Array.isArray(body.acts) ? (body.acts as ClientAct[]).filter((a) => a && typeof a.name === 'string') : [];

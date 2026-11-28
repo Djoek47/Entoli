@@ -19,6 +19,12 @@ export function Interview({ appId, initial }: { appId: string; initial: Intervie
   const busy = useRef(false);
 
   useEffect(() => () => voice.current?.stop(), []);
+  // "Interview me" from the bar: the page's live voice hands the microphone to the interview.
+  useEffect(() => {
+    const go = () => { window.dispatchEvent(new CustomEvent('entoli:live-stop')); document.getElementById('s2')?.scrollIntoView({ behavior: 'smooth' }); if (!voice.current) void micOn(); };
+    window.addEventListener('entoli:interview-start', go);
+    return () => window.removeEventListener('entoli:interview-start', go);
+  });
 
   const send = (text: string, via: 'voice' | 'text') => {
     if (!text.trim() || busy.current) return;

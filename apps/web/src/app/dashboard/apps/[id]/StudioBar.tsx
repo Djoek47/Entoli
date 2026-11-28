@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react';
 import { startBlankByVoiceAction, acceptProposalAction, proposeAction, undoProposalAction, whyAction, extractDesignAction, resetDesignTweaksAction, tweakDesignAction, changeStatusAction, openPrAction, publishSkillAction, runChecksAction, setActLayerAction, startAnalysisAction, startIntegrationAction, startSandboxAction } from '../../actions';
 import { pickFeatures, STUDIO_SKILL } from '@/lib/studio-skill';
 import { LiveOrb } from './LiveOrb';
+import { feedbackAction } from './studio/actions';
 
 export type StudioProps = {
   appId: string;
@@ -53,6 +54,20 @@ export function StudioBar(props: StudioProps) {
         router.push(`/dashboard/apps/${r.appId}/project`);
         return r;
       }, { describe: ({ description }) => `Start a new project: ${String(description).slice(0, 80)}`, say: (r) => `Started. I wrote the skill first and a starter app that runs.${(r as { note?: string })?.note ? ` ${(r as { note?: string }).note}` : ''} Connect your coding agent in the Keys tab to build the rest.` }),
+      defineAct('studio.interview', {}, async () => {
+        if (!location.pathname.endsWith('/studio')) { router.push(`${base}/studio#s2`); await new Promise((r) => setTimeout(r, 900)); }
+        window.dispatchEvent(new CustomEvent('entoli:interview-start'));
+      }, { readOnly: true, describe: () => 'Interview', say: () => 'Starting the interview. Answer out loud.' }),
+      defineAct('studio.preview', {}, async () => {
+        if (!location.pathname.endsWith('/studio')) { router.push(`${base}/studio#s5`); return; }
+        document.getElementById('s5')?.scrollIntoView({ behavior: 'smooth' });
+      }, { readOnly: true, describe: () => 'Phone preview', say: () => 'Here is the phone preview. Try a menu, then say works or needs a fix.' }),
+      defineAct('studio.works', { act: { type: 'choice', options: () => p().acts.map((a) => ({ value: a.name, label: a.title, aliases: [a.name] })) } }, async ({ act }) => {
+        await feedbackAction(props.appId, String(act), 'good'); refresh(); return String(act);
+      }, { undo: async (a) => { await feedbackAction(props.appId, String(a), 'fix'); refresh(); }, describe: ({ act }) => `${String(act)} works` }),
+      defineAct('studio.fix', { act: { type: 'choice', options: () => p().acts.map((a) => ({ value: a.name, label: a.title, aliases: [a.name] })) } }, async ({ act }) => {
+        await feedbackAction(props.appId, String(act), 'fix'); refresh(); return String(act);
+      }, { undo: async (a) => { await feedbackAction(props.appId, String(a), 'good'); refresh(); }, describe: ({ act }) => `${String(act)} needs a fix` }),
       defineAct('studio.analyze', {}, async () => { await startAnalysisAction(props.appId); }, { describe: () => `Analysis of ${p().repo ?? 'the repository'} started`, say: () => 'Reading your repository. When it is done, ask me what to expose.' }),
       defineAct('studio.integrate', { features: 'freeText', layer: 'choice', mode: 'choice', settingsBy: 'choice' }, async (s) => {
         await startIntegrationAction(props.appId, form({
@@ -149,7 +164,7 @@ export function StudioBar(props: StudioProps) {
     <div className="studio-dock" aria-label="Entoli for this dashboard">
       <div ref={el} />
       <LiveOrb appId={props.appId} enabled={props.liveMinutes > 0 && props.voiceTool} minutes={props.liveMinutes} usedSeconds={props.liveUsedSeconds} />
-      <div className="studio-hint">{props.voiceTool ? `Voice tool · Layer 2 · ${props.used}/${props.quota} turns this month` : 'Layer 1 · the device answers · the voice tool is part of L2'}</div>
+      <div className="studio-hint">{props.voiceTool ? 'Speak or type anything · voice commands use tokens' : 'Type to the bar · voice control is for members'}</div>
     </div>
   );
 }

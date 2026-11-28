@@ -4,6 +4,8 @@ import { PLANS } from '@/lib/plans';
 import { requireMember } from '@/lib/session';
 import { createAppAction, startProjectAction } from './actions';
 import { NewApp } from './NewApp';
+import { HomeBar } from './HomeBar';
+import { isAdmin, subscribed, tokensEnforced } from '@/lib/credits';
 import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Apps' };
@@ -34,6 +36,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       )}
       <NewApp connect={createAppAction} start={startProjectAction} first={apps.length === 0} />
+      <HomeBar apps={apps.map((a) => ({ id: a.id, name: a.name }))} voice={isAdmin(user) || subscribed(user) || !tokensEnforced()} />
     </div>
   );
 }

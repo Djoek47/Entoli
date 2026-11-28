@@ -14,7 +14,9 @@ import type { DB } from '@/db';
 import { getApp, getUsage, meter } from './apps';
 import { PLANS } from './plans';
 import { hit } from './ratelimit';
-import { charge } from './credits';
+import { charge, isAdmin, OutOfTokens, spend, subscribed, tokensEnforced } from './credits';
+import { eq, sql } from 'drizzle-orm';
+import { users } from '@/db/schema';
 
 /** One live session at most this long, and it turns itself off after this much silence: a mic left on cannot burn the month. */
 export const SESSION_SECONDS = 10 * 60;
@@ -28,16 +30,31 @@ type Fetch = typeof fetch;
 
 export const voiceConfigured = () => (process.env.VOICE_PROVIDER ?? 'openai') === 'openai' && !!process.env.OPENAI_API_KEY;
 
+/** Voice anywhere outside one app (the dashboard home, the website): members and admins only. */
+async function accountVoice(db: DB, userId: string): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const [u] = await db.select().from(users).where(eq(users.id, userId));
+  if (!u) return { ok: false, status: 401, error: 'Sign in first.' };
+  if (!(isAdmin(u) || subscribed(u) || !tokensEnforced())) return { ok: false, status: 402, error: 'Voice control is for members. Subscribe in Billing.' };
+  return { ok: true };
+}
+
 export async function mintSession(db: DB, userId: string, body: { appId?: unknown }, deps: { fetch?: Fetch } = {}): Promise<VoiceResult> {
-  const app = typeof body.appId === 'string' ? await getApp(db, userId, body.appId) : null;
-  if (!app) return { status: 404, body: { error: 'app not found' } };
-  const plan = PLANS[app.plan];
-  if (!plan.liveMinutes) return { status: 402, body: { error: 'Always-on voice is part of the L2 plan.' } };
-  if (!(await hit(db, `voice-user:${userId}`, 40, 3_600_000)).ok) return { status: 429, body: { error: 'Too many voice sessions this hour.' } };
-  if (!(await hit(db, `voice-session:${app.id}`, 20, 3_600_000)).ok) return { status: 429, body: { error: 'Too many voice sessions this hour.' } };
-  const usage = await getUsage(db, app.id);
-  const remaining = plan.liveMinutes * 60 - usage.liveSeconds;
-  if (remaining <= 0) return { status: 402, body: { error: `This month's ${plan.liveMinutes} live-voice minutes are used. Typing and one-at-a-time instructions still work; it resets on the 1st.` } };
+  let remaining = 4 * 60 * 60;
+  if (body.appId === undefined || body.appId === null) {
+    const a = await accountVoice(db, userId);
+    if (!a.ok) return { status: a.status, body: { error: a.error } };
+    if (!(await hit(db, `voice-user:${userId}`, 40, 3_600_000)).ok) return { status: 429, body: { error: 'Too many voice sessions this hour.' } };
+  } else {
+    const app = typeof body.appId === 'string' ? await getApp(db, userId, body.appId) : null;
+    if (!app) return { status: 404, body: { error: 'app not found' } };
+    const plan = PLANS[app.plan];
+    if (!plan.liveMinutes) return mintSession(db, userId, {}, deps);
+    if (!(await hit(db, `voice-user:${userId}`, 40, 3_600_000)).ok) return { status: 429, body: { error: 'Too many voice sessions this hour.' } };
+    if (!(await hit(db, `voice-session:${app.id}`, 20, 3_600_000)).ok) return { status: 429, body: { error: 'Too many voice sessions this hour.' } };
+    const usage = await getUsage(db, app.id);
+    remaining = plan.liveMinutes * 60 - usage.liveSeconds;
+    if (remaining <= 0) return { status: 402, body: { error: `This month's ${plan.liveMinutes} live-voice minutes for this app are used. Typing still works; it resets on the 1st.` } };
+  }
 
   const provider = process.env.VOICE_PROVIDER ?? 'openai';
   if (provider !== 'openai') return { status: 501, body: { error: `Voice provider "${provider}" is not built yet.` } };
@@ -75,10 +92,25 @@ export async function mintSession(db: DB, userId: string, body: { appId?: unknow
 }
 
 export async function heartbeat(db: DB, userId: string, body: { appId?: unknown; seconds?: unknown }): Promise<VoiceResult> {
+  if (body.appId === undefined || body.appId === null) {
+    const a = await accountVoice(db, userId);
+    if (!a.ok) return { status: a.status, body: { error: a.error } };
+    const n = typeof body.seconds === 'number' && Number.isFinite(body.seconds) ? Math.min(Math.floor(body.seconds), MAX_BEAT_SECONDS) : 0;
+    if (n < 1) return { status: 400, body: { error: 'seconds must be a positive number' } };
+    if (!(await hit(db, `voice-beat:u:${userId}`, 6, 60_000)).ok) return { status: 429, body: { error: 'Heartbeats too frequent.' } };
+    const [row] = await db.update(users).set({ voiceSeconds: sql`${users.voiceSeconds} + ${n}` }).where(eq(users.id, userId)).returning({ s: users.voiceSeconds });
+    const after = row!.s, before = after - n;
+    const minutes = Math.floor(after / 60) - Math.floor(before / 60);
+    if (minutes > 0) {
+      try { await spend(db, userId, 'liveVoiceMinute', { times: minutes }); }
+      catch (e) { if (e instanceof OutOfTokens) return { status: 200, body: { remainingSeconds: 0, stop: true, error: e.message } }; throw e; }
+    }
+    return { status: 200, body: { remainingSeconds: 4 * 60 * 60, stop: false } };
+  }
   const app = typeof body.appId === 'string' ? await getApp(db, userId, body.appId) : null;
   if (!app) return { status: 404, body: { error: 'app not found' } };
   const plan = PLANS[app.plan];
-  if (!plan.liveMinutes) return { status: 402, body: { error: 'Always-on voice is part of the L2 plan.' } };
+  if (!plan.liveMinutes) return heartbeat(db, userId, { seconds: body.seconds });
   const n = typeof body.seconds === 'number' && Number.isFinite(body.seconds) ? Math.floor(body.seconds) : 0;
   if (n < 1) return { status: 400, body: { error: 'seconds must be a positive number' } };
   if (!(await hit(db, `voice-beat:${app.id}`, 6, 60_000)).ok) return { status: 429, body: { error: 'Heartbeats too frequent.' } };

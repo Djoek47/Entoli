@@ -27,6 +27,7 @@ export const COSTS = {
   integrationFile: 20,
   draftSkill: 20,
   proposal: 5,
+  voiceToolTurn: 2,
 } as const;
 export type CostKey = keyof typeof COSTS;
 
@@ -40,7 +41,7 @@ export const GRANTS = {
 export const LABELS: Record<CostKey, string> = {
   analyzeStatic: 'Read the code', analyzeWithModel: 'Read the code, with the model review', interviewTurn: 'Interview turn',
   liveVoiceMinute: 'Live voice minute', sandboxStart: 'Start a sandbox', integrationFile: 'Prepare a changed file',
-  draftSkill: 'Draft a skill from a description', proposal: 'Propose what to expose',
+  draftSkill: 'Draft a skill from a description', proposal: 'Propose what to expose', voiceToolTurn: 'Voice command understood by the AI',
 };
 
 export class OutOfTokens extends Error {
@@ -50,9 +51,9 @@ export class OutOfTokens extends Error {
 }
 
 export const adminLogins = () => (process.env.ADMIN_LOGINS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-export const isAdmin = (u: Pick<UserRow, 'login'>) => adminLogins().includes(u.login.toLowerCase())
-  // Local development with no sign-in configured: the dev user is the admin.
-  || (u.login === 'dev' && process.env.NODE_ENV !== 'production');
+export const isAdmin = (u: Pick<UserRow, 'login'> & Partial<Pick<UserRow, 'githubId'>>) => adminLogins().includes(u.login.toLowerCase())
+  // Local development with no sign-in configured: the local dev user (githubId "dev") is the admin.
+  || (u.githubId === 'dev' && process.env.NODE_ENV !== 'production');
 
 export const tokensEnforced = () => !!process.env.STRIPE_SECRET_KEY || process.env.ENTOLI_REQUIRE_TOKENS === '1';
 

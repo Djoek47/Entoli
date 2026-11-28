@@ -46,11 +46,22 @@ export async function startProjectAction(form: FormData) {
 }
 
 /** For the voice act: starts a blank project and returns where to go (no redirect, so the bar can say what happened). */
-export async function startBlankByVoiceAction(description: string, name?: string): Promise<{ appId: string; note?: string }> {
+/** For the voice act: connect a repository and return the new app (no redirect, so the bar can say what happened). */
+export async function connectByVoiceAction(repo: string, level: 'L1' | 'L2' = 'L1'): Promise<{ appId: string; name: string }> {
+  const user = await requireMember();
+  const { parseRepoSpec } = await import('@/lib/apps');
+  const spec = parseRepoSpec(repo);
+  if (!spec) throw new Error(`I heard "${repo}". Say the repository like owner slash name.`);
+  const name = (spec.subdir ?? spec.repo.split('/')[1]!).split('/').pop()!.replace(/[-_.]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const { app } = await createApp(await getDb(), user.id, { name, repo: repo.includes('#') ? repo : spec.repo, level });
+  return { appId: app.id, name: app.name };
+}
+
+export async function startBlankByVoiceAction(description: string, name?: string, level?: 'L1' | 'L2'): Promise<{ appId: string; note?: string }> {
   const user = await requireMember();
   const db = await getDb();
   const { startBlank, nameFromDescription } = await import('@/lib/project');
-  const r = await startBlank(db, user.id, { name: name?.trim() || nameFromDescription(description), description });
+  const r = await startBlank(db, user.id, { name: name?.trim() || nameFromDescription(description), description, ...(level ? { level } : {}) });
   return { appId: r.appId, ...(r.note ? { note: r.note } : {}) };
 }
 

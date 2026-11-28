@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 
 type Session = { provider: 'openai' | null; value?: string; model?: string; remainingSeconds: number; heartbeatSeconds?: number; maxSessionSeconds?: number; idleSeconds?: number; error?: string };
 
-export function LiveOrb({ appId, enabled, minutes, usedSeconds }: { appId: string; enabled: boolean; minutes: number; usedSeconds: number }) {
+export function LiveOrb({ appId = null, enabled, minutes, usedSeconds }: { appId?: string | null; enabled: boolean; minutes: number; usedSeconds: number }) {
   const [state, setState] = useState<LiveState | 'off'>('off');
   const [note, setNote] = useState('');
   const live = useRef<LiveSession | null>(null);
@@ -23,6 +23,12 @@ export function LiveOrb({ appId, enabled, minutes, usedSeconds }: { appId: strin
     live.current = null;
   };
   useEffect(() => () => { live.current?.stop(); cleanup(); }, []);
+  // Another part of the page (the interview) needs the microphone.
+  useEffect(() => {
+    const stop = () => { if (live.current) turnOff(); };
+    window.addEventListener('entoli:live-stop', stop);
+    return () => window.removeEventListener('entoli:live-stop', stop);
+  });
 
   async function turnOn() {
     setNote('');
@@ -30,7 +36,7 @@ export function LiveOrb({ appId, enabled, minutes, usedSeconds }: { appId: strin
     if (!entoli) { setNote('The bar is not ready yet.'); return; }
     setState('connecting');
     try {
-      const res = await fetch('/api/voice/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appId }) });
+      const res = await fetch('/api/voice/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(appId ? { appId } : {}) });
       const s = (await res.json().catch(() => ({}))) as Session;
       if (!res.ok) throw new Error(s.error ?? `HTTP ${res.status}`);
 
@@ -57,7 +63,7 @@ export function LiveOrb({ appId, enabled, minutes, usedSeconds }: { appId: strin
       live.current = session;
       // While the conversation is on, say what the developer's own coding agent does.
       let lastSeen = new Date().toISOString();
-      watch.current = setInterval(async () => {
+      if (appId) watch.current = setInterval(async () => {
         try {
           const r = await fetch(`/api/studio/events?appId=${encodeURIComponent(appId)}&since=${encodeURIComponent(lastSeen)}`);
           if (!r.ok) return;
@@ -71,9 +77,9 @@ export function LiveOrb({ appId, enabled, minutes, usedSeconds }: { appId: strin
         const seconds = Math.round((Date.now() - since.current) / 1000);
         since.current = Date.now();
         try {
-          const r = await fetch('/api/voice/heartbeat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ appId, seconds }) });
+          const r = await fetch('/api/voice/heartbeat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(appId ? { appId, seconds } : { seconds }) });
           const b = (await r.json().catch(() => ({}))) as { stop?: boolean };
-          if (b.stop && !stopped) { session.stop(); setNote('This month\'s live-voice minutes are used. Typing still works.'); }
+          if (b.stop && !stopped) { session.stop(); setNote((b as { error?: string }).error ?? 'This month\'s live-voice minutes are used. Typing still works.'); }
         } catch { /* a missed beat is caught up in the next one */ }
       }, (s.heartbeatSeconds ?? 30) * 1000);
     } catch (e) {
@@ -106,7 +112,7 @@ export function LiveOrb({ appId, enabled, minutes, usedSeconds }: { appId: strin
       >
         <i /><i /><i /><i /><i />
       </button>
-      <span className="orb-label" role="status">{label[state]}{!on ? ` · ${left} min left` : ''}</span>
+      <span className="orb-label" role="status">{label[state]}{!on && appId ? ` · ${left} min left` : ''}</span>
       {on ? <button type="button" className="btn small" onClick={() => (state === 'muted' ? live.current?.unmute() : live.current?.mute())}>{state === 'muted' ? 'Unmute' : 'Mute'}</button> : null}
       {note ? <span className="orb-note">{note}</span> : null}
     </div>

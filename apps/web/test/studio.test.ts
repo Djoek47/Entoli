@@ -49,12 +49,18 @@ describe('the voice tool (dashboard, L2 plan)', () => {
     expect(await getUsage(db, app.id)).toMatchObject({ toolTurns: 1, textIntents: 0, costMicros: 140 });
   });
 
-  it('stops at the monthly quota, and is owner-only', async () => {
+  it('costs tokens per understood command, stops when the account is out of them, and is owner-only', async () => {
     const { user, app } = await setup('l2');
-    await meter(db, app.id, { tool: 300 });
-    const r = await handleStudioIntent(db, user.id, { appId: app.id, phrase: 'go to map', acts: wired }, { modelAvailable: true, choose: chooser(null) });
-    expect(r.status).toBe(402);
-    expect(r.body.error).toMatch(/300 voice-tool turns/);
+    process.env.ENTOLI_REQUIRE_TOKENS = '1';
+    try {
+      const r = await handleStudioIntent(db, user.id, { appId: app.id, phrase: 'go to map', acts: wired }, { modelAvailable: true, choose: chooser(null) });
+      expect(r.status).toBe(402);
+      expect(r.body.error).toMatch(/needs 2 tokens and you have 0/);
+      const { grant, balance } = await import('@/lib/credits');
+      await grant(db, user.id, 10, 'test');
+      expect((await handleStudioIntent(db, user.id, { appId: app.id, phrase: 'go to map', acts: wired }, { modelAvailable: true, choose: chooser(null) })).status).toBe(200);
+      expect(await balance(db, user.id)).toBe(8);
+    } finally { delete process.env.ENTOLI_REQUIRE_TOKENS; }
     const stranger = await upsertUser(db, { githubId: 'stranger', login: 'x' });
     expect((await handleStudioIntent(db, stranger.id, { appId: app.id, phrase: 'go to map', acts: wired }, { modelAvailable: true })).status).toBe(404);
   });

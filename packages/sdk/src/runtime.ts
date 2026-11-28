@@ -392,6 +392,16 @@ export class Entoli {
       this.set({ phase: 'answer', said, channel, message: a ? a.entry.answer : NO_KNOWLEDGE, can: a ? a.entry.can : null });
       return this._state;
     }
+    // "What is…", "which…", "why…": answered when the app's knowledge covers it; otherwise it may still be a
+    // request phrased as a question ("what did I miss?"), so it goes on to the features.
+    if (/^\s*(what|which|why|who|where)\b/i.test(said) && /\?\s*$|^\s*(what|which|why|who|where)\b.*\b(is|are|does|do|difference|mean)\b/i.test(said)) {
+      const a = answerFrom(this.skill.knowledge, said, 0.7);
+      if (a) {
+        this.stats.knowledge++;
+        this.set({ phase: 'answer', said, channel, message: a.entry.answer, can: a.entry.can });
+        return this._state;
+      }
+    }
 
     const defs = [...this.acts.values()].map((r) => this.toActDef(r));
     const ctx = this.ctx();

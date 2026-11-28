@@ -30,11 +30,17 @@ describe('POST /api/voice/session', () => {
     expect(sent.expires_after.seconds).toBe(120);
   });
 
-  it('is L2 only, owner only, and stops at the monthly minutes', async () => {
-    for (const plan of ['developer', 'l1'] as const) {
-      const { user, app } = await setup(plan);
-      expect((await mintSession(db, user.id, { appId: app.id }, { fetch: provider() })).status).toBe(402);
-    }
+  it('is for members once billing is on, owner only, and stops at the monthly minutes', async () => {
+    process.env.ENTOLI_REQUIRE_TOKENS = '1';
+    try {
+      for (const plan of ['developer', 'l1'] as const) {
+        const { user, app } = await setup(plan);
+        const r = await mintSession(db, user.id, { appId: app.id }, { fetch: provider() });
+        expect(r.status).toBe(402);
+        expect(r.body.error).toMatch(/for members/);
+        expect((await mintSession(db, user.id, {}, { fetch: provider() })).status).toBe(402);
+      }
+    } finally { delete process.env.ENTOLI_REQUIRE_TOKENS; }
     const { user, app } = await setup('l2');
     expect((await mintSession(db, (await upsertUser(db, { githubId: 'other', login: 'o' })).id, { appId: app.id }, { fetch: provider() })).status).toBe(404);
     await meter(db, app.id, { live: 7200 });
@@ -76,8 +82,24 @@ describe('POST /api/voice/heartbeat', () => {
     expect((await heartbeat(db, user.id, { appId: app.id, seconds: -5 })).status).toBe(400);
     expect((await heartbeat(db, user.id, { appId: app.id, seconds: 'lots' })).status).toBe(400);
     expect((await heartbeat(db, (await upsertUser(db, { githubId: 'x2', login: 'x' })).id, { appId: app.id, seconds: 10 })).status).toBe(404);
-    const free = await setup('developer');
-    expect((await heartbeat(db, free.user.id, { appId: free.app.id, seconds: 10 })).status).toBe(402);
+    process.env.ENTOLI_REQUIRE_TOKENS = '1';
+    try {
+      const free = await setup('developer');
+      expect((await heartbeat(db, free.user.id, { appId: free.app.id, seconds: 10 })).status).toBe(402);
+    } finally { delete process.env.ENTOLI_REQUIRE_TOKENS; }
+  });
+
+  it('voice outside an app (the dashboard home) is charged per started minute to the account', async () => {
+    const { user } = await setup('l2');
+    const { balance } = await import('@/lib/credits');
+    const { users } = await import('@/db/schema');
+    const { eq } = await import('drizzle-orm');
+    await db.update(users).set({ subscriptionStatus: 'active' }).where(eq(users.id, user.id));
+    expect((await mintSession(db, user.id, {}, { fetch: provider() })).status).toBe(200);
+    expect((await heartbeat(db, user.id, { seconds: 50 })).status).toBe(200);
+    expect(await balance(db, user.id)).toBe(0);
+    await heartbeat(db, user.id, { seconds: 20 });   // crosses the first minute
+    expect(await balance(db, user.id)).toBe(-10);
   });
 
   it('limits how often beats may arrive', async () => {

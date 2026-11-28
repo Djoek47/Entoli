@@ -4,17 +4,19 @@ import { integrations } from '@/db/schema';
 import { loadApp } from '@/lib/app-page';
 import { getUsage } from '@/lib/apps';
 import { PLANS } from '@/lib/plans';
+import { isAdmin, subscribed, tokensEnforced } from '@/lib/credits';
 import { latestSandbox } from '@/lib/sandbox-boot';
 import { StudioBar } from './StudioBar';
 import { Tabs } from './Tabs';
 
 export default async function AppLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
-  const { app, db, skill } = await loadApp(params);
+  const { app, db, skill, user } = await loadApp(params);
   const plan = PLANS[app.plan];
   const [latest] = await db.select().from(integrations).where(eq(integrations.appId, app.id)).orderBy(desc(integrations.createdAt)).limit(1);
   const usage = await getUsage(db, app.id);
   const [sbx] = await latestSandbox(db, app.id);
-  const voiceTool = plan.voiceToolTurns > 0 && (process.env.NODE_ENV !== 'production' || app.subscriptionStatus === 'active' || app.subscriptionStatus === 'trialing' || app.subscriptionStatus === 'past_due');
+  // Voice belongs to the account: members (and admins) can run the whole dashboard by voice.
+  const voiceTool = isAdmin(user) || subscribed(user) || !tokensEnforced();
   return (
     <div>
       <div className="kicker"><a href="/dashboard">Apps</a> / {plan.name}</div>
@@ -28,7 +30,7 @@ export default async function AppLayout({ children, params }: { children: React.
         repo={app.repo}
         voiceTool={voiceTool}
         voiceInput={plan.voiceInput}
-        liveMinutes={plan.liveMinutes}
+        liveMinutes={voiceTool ? Math.max(plan.liveMinutes, PLANS.l2.liveMinutes) : 0}
         liveUsedSeconds={usage.liveSeconds}
         quota={plan.voiceToolTurns}
         used={usage.toolTurns}

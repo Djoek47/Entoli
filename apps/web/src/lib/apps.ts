@@ -53,8 +53,9 @@ export async function createApp(db: DB, ownerId: string, input: { name: string; 
   // The free plan covers one app; further apps start on the free plan too but
   // are flagged until upgraded (enforced at /api/intent).
   // A subscribed account opens every paid feature on every app it owns, new ones included.
-  const [owner] = await db.select({ status: users.subscriptionStatus }).from(users).where(eq(users.id, ownerId));
-  const plan = ['active', 'trialing', 'past_due'].includes(owner?.status ?? '') ? 'l2' as const : 'developer' as const;
+  const [owner] = await db.select({ status: users.subscriptionStatus, login: users.login, githubId: users.githubId }).from(users).where(eq(users.id, ownerId));
+  const { isAdmin } = await import('./credits');
+  const plan = owner && (['active', 'trialing', 'past_due'].includes(owner.status ?? '') || isAdmin(owner)) ? 'l2' as const : 'developer' as const;
   const [row] = await db.insert(apps).values({ ownerId, name, repo, subdir, plan, level: input.level === 'L2' ? 'L2' : 'L1' }).returning();
   return { app: row!, overFreeLimit: existing.filter((a) => a.plan === 'developer').length >= (PLANS.developer.maxApps ?? 1) };
 }

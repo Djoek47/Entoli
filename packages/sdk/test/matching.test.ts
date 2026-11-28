@@ -33,3 +33,14 @@ describe('matching: the phrase the person said beats a slot value alone', () => 
     expect(s.can).toBe(false);
   });
 });
+
+describe('what / which / why questions', () => {
+  it('are answered from knowledge when it covers them, and otherwise left to the features', async () => {
+    const withKnowledge: Skill = { ...skill, knowledge: [...skill.knowledge, { topic: 'text mode and voice mode', can: true, answer: 'Type or speak: both reach the same features.' }] };
+    const e = new Entoli({ skill: withKnowledge, timers: new FakeTimers(), layer: 'L1' });
+    for (const a of skill.acts) e.register(a.name, {}, async () => null, { undo: () => {} });
+    expect((await e.hear('what is the difference between text mode and voice mode?')).message).toBe('Type or speak: both reach the same features.');
+    e.reset();
+    expect((await e.hear('what is the weather?')).phase).not.toBe('answer');
+  });
+});

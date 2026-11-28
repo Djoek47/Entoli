@@ -335,5 +335,12 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 
 **Not yet**: the Ship step still uses the existing pull-request page (approve-and-merge from Entoli comes next); voice across the whole site for paid accounts comes next; the interview's model path is not run live (no key here).
 
+## Launch step 4 — voice everywhere, for members — done
+- Voice belongs to the **account**: members (and admins) can run the dashboard by voice on every page, with no typing; others can type to the bar. Each command the AI understands costs 2 tokens; live voice costs 10 tokens per started minute, inside an app or outside one (dashboard home: metered on the account). The old monthly turn quota is gone: tokens replace it.
+- **Dashboard home bar**: "connect acme slash shop with layer two", "build a new app: a booking app for barbers", "open Corner Shop", "show my tokens", "buy tokens" (spending money always asks first). It answers "what is the difference between text mode and voice mode?", "which layer?", "how do tokens work?" from its own knowledge. Runs on the device (free).
+- **Studio by voice**: "interview me" hands the microphone to the interview (the page's live voice yields it), "try it on a phone", "this one works" / "needs a fix" for any feature, plus every earlier command (read my code, take my style, approve, open the pull request…).
+- SDK: "what / which / why" questions are now answered from the app's knowledge when it covers them (before, only "can / does / is / how" questions were); others still go to the features.
+- Tests: home bar on the device (5), account voice metering, voice tool tokens; all green.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

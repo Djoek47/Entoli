@@ -15,6 +15,8 @@ export const users = pgTable('users', {
   subscriptionId: text('subscription_id'),
   subscriptionStatus: text('subscription_status'),
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  /** Live voice used outside any one app (the dashboard home, the website), in seconds: charged per started minute. */
+  voiceSeconds: integer('voice_seconds').notNull().default(0),
   createdAt: created(),
 }, (t) => [uniqueIndex('users_github_id').on(t.githubId)]);
 
