@@ -16,6 +16,7 @@ export function SiteBar({ member, signedIn }: { member: boolean; signedIn: boole
       ...tourActs('site', defineAct as never, 'site'),
       defineAct('site.go', { section: 'choice' }, ({ section }) => { const prev = window.scrollY; go(String(section)); return prev; }, { undo: (y) => window.scrollTo({ top: Number(y), behavior: 'smooth' }), describe: ({ section }) => `Go to ${String(section)}` }),
       defineAct('site.start', {}, () => { location.href = signedIn ? '/dashboard' : '/login'; return null; }, { undo: () => {}, describe: () => (signedIn ? 'Open the dashboard' : 'Sign in') }),
+      defineAct('site.about', {}, () => { location.href = '/about'; return null; }, { undo: () => {}, describe: () => 'About Entoli' }),
       defineAct('site.top', {}, () => { const prev = window.scrollY; window.scrollTo({ top: 0, behavior: 'smooth' }); return prev; }, { undo: (y) => window.scrollTo({ top: Number(y) }), describe: () => 'Back to the top' }),
     ];
     const m: Mounted = mount({ el: el.current, skill: SITE_SKILL, layer: 'L1', mode: member ? 'voice' : 'text', fonts: false, speak: false, placeholder: 'Try “show me pricing” or “what are the layers?”' });

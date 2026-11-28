@@ -6,6 +6,7 @@ import { getDb } from '@/db';
 import { balance, isAdmin, subscribed, tokensEnforced } from '@/lib/credits';
 import { listApps } from '@/lib/apps';
 import { AccountBar } from './AccountBar';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { Submit } from '@/components/Submit';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <a href="/docs" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Docs</a>
         </nav>
         <span className="spacer" />
+        <ThemeToggle />
         <a className="pill tokens" href="/dashboard/billing" title="Your tokens">{tokens === null ? '∞' : tokens.toLocaleString()} tokens</a>
         <span className="who">
           {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : null}

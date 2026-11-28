@@ -25,8 +25,7 @@ export const LOOKUP = {
   voiceL2: 'entoli_voice_l2',
   overage: 'entoli_text_overage',
   managed: 'entoli_managed_setup',
-  /** The account subscription (access + tokens every month) and the token top-up pack. */
-  subscription: 'entoli_subscription_monthly',
+  /** The token top-up pack (the subscriptions are l1 and l2 above). */
   pack: 'entoli_tokens_pack',
 } as const;
 
@@ -80,13 +79,14 @@ export async function ensureAccountCustomer(db: DB, stripe: StripeLike, user: Us
 }
 
 /** Stripe Checkout for the subscription, or for a pack of tokens. */
-export async function createAccountCheckout(db: DB, stripe: StripeLike, input: { user: UserRow; kind: 'subscription' | 'pack'; origin: string }): Promise<string> {
+export async function createAccountCheckout(db: DB, stripe: StripeLike, input: { user: UserRow; kind: 'subscription' | 'pack'; tier?: 'l1' | 'l2'; origin: string }): Promise<string> {
   const ids = await priceIds(stripe);
   const customer = await ensureAccountCustomer(db, stripe, input.user);
   const back = `${input.origin}/dashboard/billing`;
-  const meta = { userId: input.user.id, scope: 'account', kind: input.kind };
+  const tier = input.tier ?? 'l1';
+  const meta = { userId: input.user.id, scope: 'account', kind: input.kind, ...(input.kind === 'subscription' ? { tier } : {}) };
   const s = await stripe.checkout.sessions.create(input.kind === 'subscription'
-    ? { mode: 'subscription', customer, client_reference_id: input.user.id, line_items: [{ price: ids.get(LOOKUP.subscription)!, quantity: 1 }], subscription_data: { metadata: meta }, metadata: meta, success_url: `${back}?checkout=success`, cancel_url: `${back}?checkout=cancelled`, allow_promotion_codes: true }
+    ? { mode: 'subscription', customer, client_reference_id: input.user.id, line_items: [{ price: ids.get(tier === 'l2' ? LOOKUP.l2 : LOOKUP.l1)!, quantity: 1 }], subscription_data: { metadata: meta }, metadata: meta, success_url: `${back}?checkout=success`, cancel_url: `${back}?checkout=cancelled`, allow_promotion_codes: true }
     : { mode: 'payment', customer, client_reference_id: input.user.id, line_items: [{ price: ids.get(LOOKUP.pack)!, quantity: 1 }], metadata: meta, success_url: `${back}?checkout=pack`, cancel_url: `${back}?checkout=cancelled` });
   if (!s.url) throw new Error('Stripe did not return a Checkout URL.');
   return s.url;
@@ -108,8 +108,10 @@ const periodEnd = (sub: Stripe.Subscription): Date | null => {
   return t ? new Date(t * 1000) : null;
 };
 
+const tierOf = (sub: Stripe.Subscription): 'l1' | 'l2' => (sub.items?.data?.some((i) => i.price?.lookup_key === LOOKUP.l2) || sub.metadata?.tier === 'l2' ? 'l2' : 'l1');
+
 async function syncAccount(db: DB, userId: string, sub: Stripe.Subscription, deleted = false) {
-  await setSubscription(db, userId, { id: deleted ? null : sub.id, status: deleted ? 'canceled' : sub.status, currentPeriodEnd: periodEnd(sub) });
+  await setSubscription(db, userId, { id: deleted ? null : sub.id, status: deleted ? 'canceled' : sub.status, currentPeriodEnd: periodEnd(sub), tier: tierOf(sub) });
 }
 
 export async function createCheckout(db: DB, stripe: StripeLike, input: { app: AppRow; user: UserRow; plan: 'l1' | 'l2'; origin: string }): Promise<string> {
@@ -217,10 +219,13 @@ export async function applyEvent(db: DB, stripe: StripeLike, event: Stripe.Event
       const inv = event.data.object;
       const customer = typeof inv.customer === 'string' ? inv.customer : inv.customer?.id;
       const user = customer ? await userForCustomer(db, customer) : null;
-      const isSub = !!((inv as unknown as { subscription?: unknown }).subscription ?? inv.parent?.subscription_details?.subscription);
-      if (!user || !isSub || !['subscription_create', 'subscription_cycle', 'subscription_update'].includes(inv.billing_reason ?? '')) return 'ignored';
-      const granted = await grant(db, user.id, GRANTS.subscription, 'Monthly tokens', `invoice:${inv.id}`);
-      return granted ? `tokens +${GRANTS.subscription}` : 'tokens already granted';
+      const subRef = (inv as unknown as { subscription?: unknown }).subscription ?? inv.parent?.subscription_details?.subscription;
+      if (!user || !subRef || !['subscription_create', 'subscription_cycle', 'subscription_update'].includes(inv.billing_reason ?? '')) return 'ignored';
+      // The tier decides the grant; read it from the subscription itself (this event may arrive before any other).
+      const sub = await stripe.subscriptions.retrieve(typeof subRef === 'string' ? subRef : (subRef as { id: string }).id);
+      const amount = tierOf(sub) === 'l2' ? GRANTS.subscriptionL2 : GRANTS.subscription;
+      const granted = await grant(db, user.id, amount, tierOf(sub) === 'l2' ? 'Monthly tokens (Layer 2)' : 'Monthly tokens', `invoice:${inv.id}`);
+      return granted ? `tokens +${amount}` : 'tokens already granted';
     }
     default:
       return 'ignored';

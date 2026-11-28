@@ -53,9 +53,11 @@ export async function createApp(db: DB, ownerId: string, input: { name: string; 
   // The free plan covers one app; further apps start on the free plan too but
   // are flagged until upgraded (enforced at /api/intent).
   // A subscribed account opens every paid feature on every app it owns, new ones included.
-  const [owner] = await db.select({ status: users.subscriptionStatus, login: users.login, githubId: users.githubId }).from(users).where(eq(users.id, ownerId));
-  const { isAdmin } = await import('./credits');
-  const plan = owner && (['active', 'trialing', 'past_due'].includes(owner.status ?? '') || isAdmin(owner)) ? 'l2' as const : 'developer' as const;
+  const [owner] = await db.select({ subscriptionStatus: users.subscriptionStatus, tier: users.tier, login: users.login, githubId: users.githubId }).from(users).where(eq(users.id, ownerId));
+  const { isAdmin, layer2Allowed, subscribed } = await import('./credits');
+  // The account's tier opens the app's features; admins get everything.
+  const plan = !owner ? 'developer' as const : isAdmin(owner) ? 'l2' as const : subscribed(owner) ? (owner.tier ?? 'l2') : 'developer' as const;
+  if (input.level === 'L2' && owner && !layer2Allowed(owner)) throw new Error('Layer 2 apps are part of the Layer 2 plan. Choose Layer 1, or upgrade in Billing.');
   const [row] = await db.insert(apps).values({ ownerId, name, repo, subdir, plan, level: input.level === 'L2' ? 'L2' : 'L1' }).returning();
   return { app: row!, overFreeLimit: existing.filter((a) => a.plan === 'developer').length >= (PLANS.developer.maxApps ?? 1) };
 }

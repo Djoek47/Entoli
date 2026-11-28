@@ -1,3 +1,4 @@
+import { pickVoice } from './speech-voice.js';
 /**
  * Voice. v0.1 uses the browser's Web Speech API. The interface is small on
  * purpose so a paid STT/TTS provider can be swapped in without touching the
@@ -61,8 +62,10 @@ export function webSpeech(win: unknown = typeof window !== 'undefined' ? window 
     },
     speak(text, opts = {}) {
       if (!w?.speechSynthesis || !w.SpeechSynthesisUtterance) return;
-      const u = new w.SpeechSynthesisUtterance(text);
+      const u = new w.SpeechSynthesisUtterance(text) as { lang: string; voice?: unknown };
       u.lang = opts.lang ?? 'en-US';
+      const v = pickVoice(w.speechSynthesis as never, u.lang);
+      if (v) u.voice = v;
       w.speechSynthesis.cancel();
       w.speechSynthesis.speak(u);
     },

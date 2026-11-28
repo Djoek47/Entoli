@@ -41,20 +41,25 @@ export const COST_ASSUMPTIONS_USD: Record<string, number> = {
   draftSkill: 0.06,          // the model drafts a skill from a description
   proposal: 0,               // deterministic, no model
   voiceToolTurn: 0.01,       // a small model call choosing among the dashboard's own acts
+  speech: 0.004,             // one spoken line from the voice provider (a few seconds of natural speech)
   ...JSON.parse(process.env.ENTOLI_COST_ASSUMPTIONS ?? '{}'),
 };
 
 const priced = (usd: number) => (usd <= 0 ? 0 : Math.max(1, Math.ceil((usd * MARGIN) / TOKEN_VALUE_USD)));
 const OVERRIDES = JSON.parse(process.env.ENTOLI_COSTS ?? '{}') as Record<string, number>;
-const KEYS = ['analyzeStatic', 'analyzeWithModel', 'interviewTurn', 'liveVoiceMinute', 'sandboxStart', 'integrationFile', 'draftSkill', 'proposal', 'voiceToolTurn'] as const;
+const KEYS = ['analyzeStatic', 'analyzeWithModel', 'interviewTurn', 'liveVoiceMinute', 'sandboxStart', 'integrationFile', 'draftSkill', 'proposal', 'voiceToolTurn', 'speech'] as const;
 
 /** What each action costs, in tokens. */
 export const COSTS = Object.fromEntries(KEYS.map((k) => [k, Number.isFinite(OVERRIDES[k]) ? OVERRIDES[k]! : priced(COST_ASSUMPTIONS_USD[k] ?? 0)])) as Record<(typeof KEYS)[number], number>;
 export type CostKey = keyof typeof COSTS;
 
+export const TOKENS_PER_PERIOD_L2 = Number(process.env.ENTOLI_TOKENS_PER_PERIOD_L2 ?? 120_000);
+export const PRICE_L2_USD = Number(process.env.ENTOLI_PRICE_L2_CENTS ?? 29900) / 100;
 export const GRANTS = {
-  /** Every paid subscription period. */
+  /** Every paid subscription period, Layer 1. */
   subscription: TOKENS_PER_PERIOD,
+  /** Every paid subscription period, Layer 2. */
+  subscriptionL2: TOKENS_PER_PERIOD_L2,
   /** One top-up pack. */
   pack: Number(process.env.ENTOLI_TOKENS_PER_PACK ?? 10_000),
 } as const;
@@ -62,7 +67,7 @@ export const GRANTS = {
 export const LABELS: Record<CostKey, string> = {
   analyzeStatic: 'Read the code', analyzeWithModel: 'Read the code, with the model review', interviewTurn: 'Interview turn',
   liveVoiceMinute: 'Live voice minute', sandboxStart: 'Start a sandbox', integrationFile: 'Prepare a changed file',
-  draftSkill: 'Draft a skill from a description', proposal: 'Propose what to expose', voiceToolTurn: 'Voice command understood by the AI',
+  draftSkill: 'Draft a skill from a description', proposal: 'Propose what to expose', voiceToolTurn: 'Voice command understood by the AI', speech: 'A spoken line in a natural voice',
 };
 
 export class OutOfTokens extends Error {
@@ -126,9 +131,10 @@ export function ledger(db: DB, userId: string, limit = 30) {
 }
 
 /** The account's subscription changed: record it, and open or close the paid features on every app it owns. */
-export async function setSubscription(db: DB, userId: string, sub: { id: string | null; status: string; currentPeriodEnd?: Date | null }) {
-  await db.update(users).set({ subscriptionId: sub.id, subscriptionStatus: sub.status, currentPeriodEnd: sub.currentPeriodEnd ?? null }).where(eq(users.id, userId));
-  const plan = ACTIVE.has(sub.status) ? 'l2' : 'developer';
+export async function setSubscription(db: DB, userId: string, sub: { id: string | null; status: string; currentPeriodEnd?: Date | null; tier?: 'l1' | 'l2' }) {
+  const tier = sub.tier ?? 'l2';
+  await db.update(users).set({ subscriptionId: sub.id, subscriptionStatus: sub.status, currentPeriodEnd: sub.currentPeriodEnd ?? null, tier: ACTIVE.has(sub.status) ? tier : null }).where(eq(users.id, userId));
+  const plan = ACTIVE.has(sub.status) ? tier : 'developer';
   await db.update(apps).set({ plan }).where(and(eq(apps.ownerId, userId)));
 }
 
@@ -136,4 +142,13 @@ export async function setSubscription(db: DB, userId: string, sub: { id: string 
 export async function charge(db: DB, appId: string, what: CostKey, opts: { times?: number; note?: string } = {}): Promise<string | null> {
   try { await spendForApp(db, appId, what, opts); return null; }
   catch (e) { if (e instanceof OutOfTokens) return e.message; throw e; }
+}
+
+/** May this account build Layer 2 apps (Entoli's AI answers)? */
+export const layer2Allowed = (u: Pick<UserRow, 'login' | 'githubId' | 'subscriptionStatus' | 'tier'>) => isAdmin(u) || !tokensEnforced() || (subscribed(u) && u.tier === 'l2');
+
+export async function tierList() {
+  const { tiers } = await import('./tiers');
+  const { MANAGED_SETUP_FROM_USD } = await import('./plans');
+  return tiers({ l1Usd: PRICE_USD, l2Usd: PRICE_L2_USD, l1Tokens: TOKENS_PER_PERIOD, l2Tokens: TOKENS_PER_PERIOD_L2, teamsFromUsd: MANAGED_SETUP_FROM_USD });
 }

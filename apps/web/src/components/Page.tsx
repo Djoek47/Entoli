@@ -1,3 +1,4 @@
+import { ThemeToggle } from './ThemeToggle';
 import { Footer, Logo } from './Logo';
 
 /** Public pages (docs, pricing, legal): header, a readable column, footer. */
@@ -9,8 +10,10 @@ export function Page({ children, nav = true }: { children: React.ReactNode; nav?
         {nav ? <>
           <a href="/docs" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Docs</a>
           <a href="/pricing" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Pricing</a>
+          <a href="/about" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>About</a>
         </> : null}
         <span className="spacer" />
+        <ThemeToggle />
         <a className="btn small primary" href="/dashboard">Dashboard</a>
       </div></header>
       <main className="wrap prose">{children}</main>

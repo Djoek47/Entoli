@@ -1,8 +1,9 @@
 import { Logo } from '@/components/Logo';
-import { GRANTS, hasAccess, isAdmin, subscribed } from '@/lib/credits';
+import { GRANTS, hasAccess, isAdmin, subscribed, tierList } from '@/lib/credits';
 import { optionalUser } from '@/lib/session';
 import { SiteBar } from './SiteBar';
 import { TourButton } from '@/components/Tour';
+import { ThemeToggle } from '@/components/ThemeToggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,18 +20,20 @@ const STEPS = [
 export default async function Home() {
   const user = await optionalUser().catch(() => null);
   const member = !!user && (isAdmin(user) || subscribed(user) || hasAccess(user));
+  const tierRows = await tierList();
   const cta = user ? { href: '/dashboard', label: 'Open the dashboard' } : { href: '/login', label: 'Get started' };
   return (
     <div className="lp">
       <header className="lp-top"><div className="wrap">
         <Logo />
-        <nav className="lp-nav" aria-label="Sections"><a href="#how">How it works</a><a href="#layers">Layers</a><a href="#pricing">Pricing</a><a href="/docs">Docs</a></nav>
+        <nav className="lp-nav" aria-label="Sections"><a href="#how">How it works</a><a href="#layers">Layers</a><a href="#pricing">Pricing</a><a href="/about">About</a><a href="/docs">Docs</a></nav>
+        <ThemeToggle />
         <a className="btn primary small" href={cta.href}>{user ? 'Dashboard' : 'Sign in'}</a>
       </div></header>
 
       <main>
         <section className="lp-hero"><div className="wrap">
-          <p className="lp-greek" lang="el">ἐντολή <span>· a command</span></p>
+          <a className="lp-greek" href="/about"><span lang="el">ἐντολή</span> <span>· a command</span></a>
           <h1>Your app, by voice.</h1>
           <p className="lp-sub">Entoli learns your app, asks you about it, and ships voice menus into your code.</p>
           <div className="lp-cta"><a className="btn primary" href={cta.href}>{cta.label}</a><TourButton tour="site">Let Entoli show you</TourButton></div>
@@ -69,9 +72,11 @@ export default async function Home() {
           </div>
           <div className="lp-phone" aria-hidden="true">
             <div className="lp-phone-screen">
-              <div className="lp-bubble me">Book Maya for Friday at 3</div>
-              <div className="lp-bubble">Book Maya · Friday 15:00. Say yes to confirm.</div>
-              <div className="lp-bar"><span className="mk"><i /><i /><i /></span>Listening…</div>
+              <div className="lp-bubble me a1">Book Maya for Friday at 3pm</div>
+              <div className="lp-bubble card a2"><strong>Book Maya</strong><span>Friday · 15:00</span><em>Say yes to confirm</em></div>
+              <div className="lp-bubble me a3">Yes</div>
+              <div className="lp-bubble done a4">✓ Booked · Undo</div>
+              <div className="lp-bar"><span className="mk"><i /><i /><i /></span><span className="lp-bar-t">Listening…</span></div>
             </div>
           </div>
         </div></section>
@@ -87,27 +92,23 @@ export default async function Home() {
 
         <section id="pricing" className="lp-sec alt"><div className="wrap">
           <h2>Pricing</h2>
-          <div className="lp-price">
-            <div><span className="lp-amount">${PRICE}</span><span className="muted"> / month</span></div>
-            <p><strong>{GRANTS.subscription.toLocaleString()} tokens</strong> every month. Unused tokens stay yours.</p>
-            <p className="muted">More anytime: {GRANTS.pack.toLocaleString()} tokens for ${PACK}.</p>
-            <a className="btn primary" href={cta.href}>{cta.label}</a>
+          <div className="tiers">
+            {tierRows.map((t) => (
+              <div key={t.id} className={`tier${t.id === 'l2' ? ' featured' : ''}`}>
+                <strong>{t.name}</strong>
+                <div><span className="tier-price">{t.price}</span> <span className="muted">{t.per}</span></div>
+                <span className="tier-tokens">{t.tokens}</span>
+                <ul>{t.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
+                <a className={`btn ${t.id === 'l2' ? 'primary' : ''}`} href={t.id === 'teams' ? (user ? '/dashboard/billing' : '/login') : cta.href}>{t.id === 'teams' ? 'Talk to us' : 'Choose'}</a>
+              </div>
+            ))}
           </div>
-          <p className="lp-note">Tokens pay for what costs money to run: reading code, interview turns, live voice, sandboxes. Browsing and editing are free.</p>
-        </div></section>
-
-        <section id="brand" className="lp-sec"><div className="wrap lp-brand">
-          <div className="lp-mark" aria-hidden="true"><span>{'>'}</span><i /><i /><i /></div>
-          <div>
-            <p className="lp-greek" lang="el">ἐντολή</p>
-            <p className="muted">Greek for “a command”. The chevron is the command line; the bars are a voice. Lime is only for voice and action.</p>
-            <div className="lp-swatches" aria-label="Brand colours"><span style={{ background: '#0E0F0C' }} title="Ink" /><span style={{ background: '#FAFAF7' }} title="Paper" /><span style={{ background: '#A6E01C' }} title="Voice lime" /></div>
-          </div>
+          <p className="lp-note">Tokens pay for what costs money to run: reading code, interview turns, live voice, sandboxes. Unused tokens stay yours. More anytime: {GRANTS.pack.toLocaleString('en-US')} tokens for ${PACK}.</p>
         </div></section>
       </main>
 
       <footer className="foot"><div className="wrap">
-        <span>Entoli</span><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
+        <span>Entoli</span><a href="/about">About</a><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
       </div></footer>
       <SiteBar member={member} signedIn={!!user} />
     </div>

@@ -17,3 +17,4 @@ export {
   startLive, spokenFor, openaiRealtime, browserLive,
   type LiveProvider, type LiveHandlers, type LiveState, type LiveOptions, type LiveSession, type RealtimeSecret, type OpenAIRealtimeDeps,
 } from './live.js';
+export { pickVoice } from './speech-voice.js';

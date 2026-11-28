@@ -14,6 +14,8 @@ export const users = pgTable('users', {
   /** The account subscription (one per person): what gives access and grants tokens every period. */
   subscriptionId: text('subscription_id'),
   subscriptionStatus: text('subscription_status'),
+  /** Which tier the subscription is: Layer 1 (skill) or Layer 2 (skill + integration). */
+  tier: text('tier').$type<'l1' | 'l2'>(),
   currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
   /** Live voice used outside any one app (the dashboard home, the website), in seconds: charged per started minute. */
   voiceSeconds: integer('voice_seconds').notNull().default(0),

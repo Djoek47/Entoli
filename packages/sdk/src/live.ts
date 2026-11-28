@@ -1,3 +1,4 @@
+import { pickVoice } from './speech-voice.js';
 /**
  * Always-on voice conversation.
  *
@@ -282,8 +283,10 @@ export function browserLive(win: unknown = typeof window !== 'undefined' ? windo
     },
     say(text) {
       if (!w?.speechSynthesis || !w.SpeechSynthesisUtterance) return;
-      const u = new w.SpeechSynthesisUtterance(text);
+      const u = new w.SpeechSynthesisUtterance(text) as { lang: string; voice?: unknown };
       u.lang = lang;
+      const v = pickVoice(w.speechSynthesis as never, lang);
+      if (v) u.voice = v;
       w.speechSynthesis.speak(u);
     },
     interrupt() { w?.speechSynthesis?.cancel(); },

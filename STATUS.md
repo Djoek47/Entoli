@@ -374,5 +374,14 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Economics** (`lib/credits.ts`, `docs/ECONOMICS.md`): a token is worth price ÷ tokens per month ($0.00245); each action is priced from its estimated cost × a 2.5× margin, rounded up; free things cost 0 and leave no row. The earlier placeholder prices were below cost for model work (a full model review was 50 tokens ≈ $0.12 for about $0.60 of cost); it is now 613. Tunable without code: `ENTOLI_COST_ASSUMPTIONS`, `ENTOLI_COSTS`, `ENTOLI_MARGIN`, prices and grants. A test fails if anything sells below cost × margin.
 - **Docs for another AI**: `AGENTS.md` (map of the repo, the rules that must not break, how to run and check) and `docs/ECONOMICS.md`. Kept short on purpose.
 
+## Launch step 10 — day/night, three tiers, About, the animated Studio, an English voice — done
+- **Day / night**: a ☾/☀ button on the website, dashboard and docs; follows the system until chosen, remembered in this browser, applied before the page paints (no flash).
+- **Pricing tiers** (account-level, on the website, `/pricing` and Billing): **Layer 1 · Skill** $49/month, 20,000 tokens; **Layer 2 · Skill + integration** $299/month, 120,000 tokens; **Teams · We do it for you** from $2,500 once, then Layer 2 (a paid request: "Talk to us"). Stripe: the existing `entoli_l1_monthly` / `entoli_l2_monthly` prices; the tier is read from the subscription, monthly grants follow it. Layer 2 apps need the Layer 2 tier (the New-app dialog says so, with an upgrade link; the server refuses). Fixed on the way: new apps always got the Layer 2 plan, whatever the subscription.
+- **About** (`/about`): ἐντολή, "Greek for 'a command'. The chevron is the command line; the bars are a voice. Lime is only for voice and action.", the mark and the colours. The brand section left the main page; the hero's ἐντολή links to it; "about" by voice opens it.
+- **The Studio phone animates**: "Book Maya for Friday at 3pm" → the confirmation card ("Say yes to confirm") → "Yes" → "✓ Booked · Undo", on a 10-second loop (bubbles slide in fully opaque; still under reduced motion). Theme-aware in night mode.
+- **English, natural voice**: the tour and the SDK now pick an **English** voice whatever the computer's language (a French Windows was speaking French), preferring natural ones ("Natural", "Online", Google's, Apple's premium). For members, with `OPENAI_API_KEY`, the tour speaks through **OpenAI text-to-speech** (`/api/voice/speak`, `gpt-4o-mini-tts`, 5 tokens a line), falling back to the browser's voice otherwise.
+- **Billing, calmer**: the tiers, the balance, "What uses tokens?" in a dialog, the last 5 entries with "Show all".
+- Checked in a real browser (tiers, animation, night mode remembered, About, both tours); accessibility audit clean on 25 pages × 2 widths; all tests green.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

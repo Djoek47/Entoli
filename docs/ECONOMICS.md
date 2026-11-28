@@ -4,7 +4,7 @@ Internal. Numbers and the reasoning behind them.
 
 ## The model
 
-- One subscription: **$49 / month** (`ENTOLI_PRICE_CENTS`) grants **20,000 tokens** each paid month (`ENTOLI_TOKENS_PER_PERIOD`), on `invoice.paid`. Packs: **10,000 tokens for $25** (`ENTOLI_PACK_CENTS`, `ENTOLI_TOKENS_PER_PACK`). Unused tokens never expire.
+- Two subscriptions, granted on `invoice.paid`: **Layer 1 · Skill, $49 / month → 20,000 tokens** (`ENTOLI_PRICE_CENTS`, `ENTOLI_TOKENS_PER_PERIOD`) and **Layer 2 · Skill + integration, $299 / month → 120,000 tokens** (`ENTOLI_PRICE_L2_CENTS`, `ENTOLI_TOKENS_PER_PERIOD_L2`; $0.00249 per token, never cheaper than Layer 1). Layer 2 apps need the Layer 2 tier. **Teams** (we do it for you): from $2,500 once, then Layer 2. Packs: **10,000 tokens for $25** (`ENTOLI_PACK_CENTS`, `ENTOLI_TOKENS_PER_PACK`). Unused tokens never expire.
 - **Value of a token** = price / tokens per period = $49 / 20,000 = **$0.00245**. Packs sell tokens at $0.0025: never cheaper than the subscription.
 - **Price of an action, in tokens** = ⌈ what it costs us × margin ÷ value of a token ⌉, with a margin of **2.5×** (`ENTOLI_MARGIN`). A test fails if any action would sell below cost × margin.
 - What costs us nothing (looking around, editing by hand, the deterministic layer proposal, typing to a bar on the device) costs **0 tokens** and leaves no ledger row.
@@ -21,6 +21,7 @@ Internal. Numbers and the reasoning behind them.
 | Prepare one changed file | $0.08 | 82 | $0.20 |
 | Draft a skill from a description | $0.06 | 62 | $0.15 |
 | Voice command understood by the AI | $0.01 | 11 | $0.03 |
+| A spoken line in a natural voice (members, OpenAI) | $0.004 | 5 | $0.012 |
 | Layer proposal | $0 | 0 | free |
 
 **What 20,000 tokens buy** (any mix): about 950 interview turns, or 380 minutes of live voice, or 320 sandboxes, or 32 full model reviews. A typical first app (one model review, 30 interview turns, 3 sandboxes, 10 prepared files, 30 minutes of voice) uses about 3,800 tokens, so a month covers about five apps like it.

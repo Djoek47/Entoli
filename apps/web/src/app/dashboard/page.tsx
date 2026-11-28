@@ -5,7 +5,7 @@ import { createAppAction, startProjectAction } from './actions';
 import { NewApp } from './NewApp';
 import { Dialog } from '@/components/Dialog';
 import { TourButton } from '@/components/Tour';
-import { isAdmin, subscribed, tokensEnforced } from '@/lib/credits';
+import { layer2Allowed } from '@/lib/credits';
 import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Apps' };
@@ -20,7 +20,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <h1 style={{ margin: 0 }}>Your apps</h1>
         <div className="row-actions"><TourButton tour="app" className="btn ghost small">Show me around</TourButton>
         <Dialog trigger="+ New app" title="New app" className="btn primary" open={apps.length === 0 || sp.new === '1'}>
-          <NewApp connect={createAppAction} start={startProjectAction} first={apps.length === 0} />
+          <NewApp connect={createAppAction} start={startProjectAction} first={apps.length === 0} allowL2={layer2Allowed(user)} />
         </Dialog></div>
       </div>
       {sp.error ? <p className="notice err" role="alert">{sp.error}</p> : null}

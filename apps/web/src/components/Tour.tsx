@@ -5,17 +5,48 @@
  * The tour survives page changes (sessionStorage); nothing is stored anywhere else.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pickVoice } from '@entoli/sdk';
 import { stopsOf, TOUR_KEY, type TourState } from '@/lib/tour';
 
 const read = (): TourState | null => { try { const v = sessionStorage.getItem(TOUR_KEY); return v ? JSON.parse(v) as TourState : null; } catch { return null; } };
 const write = (s: TourState | null) => { try { if (s) sessionStorage.setItem(TOUR_KEY, JSON.stringify(s)); else sessionStorage.removeItem(TOUR_KEY); } catch { /* private mode: the tour still runs on this page */ } };
 
+let natural: boolean | null = null; // does the server have a natural voice for this person? learned on first use
+
+/** Speak in English: a natural server voice for members when there is one, else the browser's best English voice. */
 function speak(text: string, onEnd: () => void): () => void {
+  let done = false, cancelled = false;
+  let audio: HTMLAudioElement | null = null;
+  let stopBrowser: () => void = () => {};
+  const finish = () => { if (!done && !cancelled) { done = true; onEnd(); } };
+  const browser = () => { if (!cancelled) stopBrowser = speakInBrowser(text, finish); };
+  if (natural === false) browser();
+  else {
+    fetch('/api/voice/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) })
+      .then(async (r) => {
+        if (cancelled) return;
+        if (r.status !== 200) { natural = false; browser(); return; }
+        natural = true;
+        audio = new Audio(URL.createObjectURL(await r.blob()));
+        audio.onended = finish;
+        audio.onerror = () => browser();
+        await audio.play().catch(() => browser());
+      })
+      .catch(() => { natural = false; browser(); });
+  }
+  return () => { cancelled = true; audio?.pause(); stopBrowser(); };
+}
+
+function speakInBrowser(text: string, onEnd: () => void): () => void {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { const t = setTimeout(onEnd, Math.max(3500, text.length * 55)); return () => clearTimeout(t); }
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = 1.02;
+  // Always English, whatever the computer's language, with the most natural English voice installed.
+  u.lang = 'en-US';
+  const v = pickVoice(synth, 'en-US');
+  if (v) u.voice = v as SpeechSynthesisVoice;
+  u.rate = 1;
   let done = false;
   const finish = () => { if (!done) { done = true; onEnd(); } };
   u.onend = finish;
@@ -50,6 +81,7 @@ export function Tour() {
   }), []);
 
   useEffect(() => {
+    try { window.speechSynthesis?.getVoices(); } catch { /* no speech */ }
     setState(read());
     const start = (e: Event) => begin(((e as CustomEvent<{ tour?: 'site' | 'app' }>).detail?.tour) ?? (location.pathname.startsWith('/dashboard') ? 'app' : 'site'));
     const next = () => move(1), stop = () => end();

@@ -8,7 +8,6 @@ export const SECTIONS = [
   { value: 'studio', label: 'Studio', aliases: ['the studio', 'studio', 'interview'] },
   { value: 'integrate', label: 'Integrate', aliases: ['integration', 'integrate', 'ship', 'github'] },
   { value: 'pricing', label: 'Pricing', aliases: ['pricing', 'price', 'cost', 'tokens', 'plans'] },
-  { value: 'brand', label: 'Brand', aliases: ['brand', 'the name', 'logo', 'colours', 'colors'] },
 ];
 
 export const SITE_SKILL: Skill = {
@@ -19,6 +18,7 @@ export const SITE_SKILL: Skill = {
     { topic: 'text mode and voice mode', can: true, answer: 'In text mode people type what they want into your app\'s bar. In voice mode they say it, and Entoli can answer out loud. Both reach the same features, with the same safety.', phrases: ['difference between text and voice', 'text mode', 'voice mode'] },
     { topic: 'layer 1 and layer 2', can: true, answer: 'Layer 1: the menus answer, matched on the device, with no AI and no running cost. Layer 2: Entoli\'s AI understands whole sentences and answers questions about your app, then acts through your menus.', phrases: ['layers', 'which layer'] },
     { topic: 'price', can: true, answer: 'One subscription with tokens every month. Unused tokens stay on your account.', phrases: ['how much', 'price', 'cost'] },
+    { topic: 'the name entoli', can: true, answer: 'Entoli comes from the Greek ἐντολή, a command. The chevron is the command line; the bars are a voice.', phrases: ['what does entoli mean', 'the name', 'why entoli'] },
     { topic: 'mobile apps', can: false, answer: 'Not yet. Entoli works in web apps; native iOS and Android apps are not supported yet.', phrases: ['ios app', 'android app', 'react native', 'native app'] },
   ],
   acts: [
@@ -28,6 +28,7 @@ export const SITE_SKILL: Skill = {
     { name: 'site.go', title: 'Go to a section', phrases: ['go to', 'show me', 'take me to', 'scroll to'], radius: 'self', undo: true,
       slots: { section: { type: 'choice', required: true, label: 'Section', options: SECTIONS } } },
     { name: 'site.start', title: 'Get started', phrases: ['get started', 'sign in', 'log in', 'start', 'open the dashboard', 'sign up'], radius: 'self', undo: true, slots: {} },
+    { name: 'site.about', title: 'About Entoli', phrases: ['about', 'about entoli', 'the brand', 'the name'], radius: 'self', undo: true, slots: {} },
     { name: 'site.top', title: 'Back to the top', phrases: ['back to the top', 'top of the page', 'scroll up'], radius: 'self', undo: true, slots: {} },
   ],
 };
