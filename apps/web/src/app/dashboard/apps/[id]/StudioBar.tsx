@@ -11,7 +11,7 @@ import { pickFeatures, STUDIO_SKILL } from '@/lib/studio-skill';
 import { LiveOrb } from './LiveOrb';
 import { Dock } from '@/components/Dock';
 import { tourActs } from '@/components/Tour';
-import { feedbackAction } from './studio/actions';
+import { feedbackAction, setCategoryAction } from './studio/actions';
 
 export type StudioProps = {
   appId: string;
@@ -59,6 +59,12 @@ export function StudioBar(props: StudioProps) {
         router.push(`/dashboard/apps/${r.appId}/project`);
         return r;
       }, { describe: ({ description }) => `Start a new project: ${String(description).slice(0, 80)}`, say: (r) => `Started. I wrote the skill first and a starter app that runs.${(r as { note?: string })?.note ? ` ${(r as { note?: string }).note}` : ''} Connect your coding agent in the Keys tab to build the rest.` }),
+      defineAct('studio.category', { category: 'choice' }, async ({ category }) => {
+        const before = document.querySelector<HTMLSelectElement>('.cat-pick select')?.value ?? 'general';
+        const v = await setCategoryAction(props.appId, String(category));
+        window.dispatchEvent(new CustomEvent('entoli:interview-view', { detail: v }));
+        return before;
+      }, { undo: async (prev) => { const v = await setCategoryAction(props.appId, String(prev)); window.dispatchEvent(new CustomEvent('entoli:interview-view', { detail: v })); }, describe: ({ category }) => `Kind of app: ${String(category)}`, say: () => 'Done. My questions now fit that kind of app.' }),
       defineAct('studio.interview', {}, async () => {
         if (!location.pathname.endsWith('/studio')) { router.push(`${base}/studio#s2`); await new Promise((r) => setTimeout(r, 900)); }
         window.dispatchEvent(new CustomEvent('entoli:interview-start'));

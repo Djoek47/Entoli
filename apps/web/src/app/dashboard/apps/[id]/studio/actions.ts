@@ -5,7 +5,7 @@ import { getApp } from '@/lib/apps';
 import { requireMember } from '@/lib/session';
 import type { Turn } from '@/lib/interview';
 
-export type InterviewView = { question: string | null; context: number; category: string; turns: Turn[]; error?: string };
+export type InterviewView = { question: string | null; context: number; category: string; categoryId: string; turns: Turn[]; error?: string };
 
 async function load(appId: string) {
   const user = await requireMember();
@@ -15,8 +15,8 @@ async function load(appId: string) {
   return { db, app };
 }
 
-const view = (s: { context: number; classification: { label: string }; turns: Turn[] }, question: string | null, error?: string): InterviewView =>
-  ({ question, context: s.context, category: s.classification.label, turns: s.turns.slice(-8), ...(error ? { error } : {}) });
+const view = (s: { context: number; classification: { label: string; category: string }; turns: Turn[] }, question: string | null, error?: string): InterviewView =>
+  ({ question, context: s.context, category: s.classification.label, categoryId: s.classification.category, turns: s.turns.slice(-8), ...(error ? { error } : {}) });
 
 export async function startInterviewAction(appId: string, restart = false): Promise<InterviewView> {
   const { db, app } = await load(appId);
@@ -40,4 +40,13 @@ export async function feedbackAction(appId: string, act: string, verdict: 'good'
   if (!skillOf(app)?.acts.some((a) => a.name === act)) throw new Error('Unknown feature.');
   await giveFeedback(db, app.id, act, verdict === 'good' ? 'good' : 'fix', note);
   revalidatePath(`/dashboard/apps/${appId}/studio`);
+}
+
+/** The owner corrects what kind of app this is: the category's questions change, answers are kept. Free. */
+export async function setCategoryAction(appId: string, category: string): Promise<InterviewView> {
+  const { db, app } = await load(appId);
+  const { setInterviewCategory } = await import('@/lib/interview-store');
+  const r = await setInterviewCategory(db, app, String(category));
+  revalidatePath(`/dashboard/apps/${appId}/studio`);
+  return view(r.state, r.question);
 }

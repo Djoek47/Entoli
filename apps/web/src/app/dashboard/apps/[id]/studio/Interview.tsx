@@ -6,7 +6,8 @@
  */
 import { browserLive, type LiveProvider } from '@entoli/sdk';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { answerInterviewAction, startInterviewAction, type InterviewView } from './actions';
+import { answerInterviewAction, setCategoryAction, startInterviewAction, type InterviewView } from './actions';
+import { CATEGORIES } from '@/lib/classify';
 
 export function Interview({ appId, initial }: { appId: string; initial: InterviewView | null }) {
   const [v, setV] = useState<InterviewView | null>(initial);
@@ -19,6 +20,12 @@ export function Interview({ appId, initial }: { appId: string; initial: Intervie
   const busy = useRef(false);
 
   useEffect(() => () => voice.current?.stop(), []);
+  // The bar changed the category by voice: show the new questions.
+  useEffect(() => {
+    const on = (e: Event) => setV((e as CustomEvent<InterviewView>).detail);
+    window.addEventListener('entoli:interview-view', on);
+    return () => window.removeEventListener('entoli:interview-view', on);
+  }, []);
   // "Interview me" from the bar: the page's live voice hands the microphone to the interview.
   useEffect(() => {
     const go = () => { window.dispatchEvent(new CustomEvent('entoli:live-stop')); document.getElementById('s2')?.scrollIntoView({ behavior: 'smooth' }); if (!voice.current) void micOn(); };
@@ -71,7 +78,7 @@ export function Interview({ appId, initial }: { appId: string; initial: Intervie
   return (
     <div className="stack interview">
       <div className="context" aria-label="How well Entoli understands your app">
-        <div className="context-head"><strong>Understanding</strong><span className="mono">{v.context}%</span><span className="pill">{v.category}</span></div>
+        <div className="context-head"><strong>Understanding</strong><span className="mono">{v.context}%</span><label className="cat-pick"><span className="sr-only">What kind of app is this?</span><select value={v.categoryId} disabled={pending} title="Not right? Choose the kind of app: the questions follow." onChange={(e) => { const id = e.target.value; start(async () => { const next = await setCategoryAction(appId, id); setV(next); if (voice.current && next.question) voice.current.say(next.question); }); }}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label></div>
         <div className="meter big" role="progressbar" aria-valuenow={v.context} aria-valuemin={0} aria-valuemax={99}><i style={{ width: `${v.context}%` }} /></div>
       </div>
 

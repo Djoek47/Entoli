@@ -213,3 +213,20 @@ export function applyToSkill(skill: Skill, s: InterviewState): Skill {
 }
 
 export type { CategoryId };
+
+/**
+ * The owner says the app is another kind ("it is a game, not a dashboard"). Their word wins: the category's open
+ * questions are swapped for the new category's; everything already answered is kept.
+ */
+export function setCategory(s: InterviewState, id: CategoryId): InterviewState {
+  const c = categoryOf(id);
+  const keep = s.topics.filter((t) => t.kind !== 'category' || t.id in s.answered);
+  const add = c.questions.filter((cq) => !keep.some((t) => t.id === `cat:${cq.id}`)).map((cq): Topic => ({ id: `cat:${cq.id}`, kind: 'category', weight: cq.weight, ask: cq.ask, why: cq.why, ...(cq.covers ? { covers: cq.covers } : {}) }));
+  // New category questions go right after the generic opening ones.
+  const at = keep.findIndex((t) => t.kind === 'act' || t.kind === 'screen' || t.kind === 'cannot');
+  const topics = at < 0 ? [...keep, ...add] : [...keep.slice(0, at), ...add, ...keep.slice(at)];
+  const next: InterviewState = { ...s, topics, phrased: undefined, classification: { category: c.id, label: c.label, confidence: 1, runnerUp: s.classification.category === c.id ? s.classification.runnerUp : s.classification.category, evidence: ['chosen by you'] } };
+  next.current = nextTopic(next)?.id ?? null;
+  next.context = contextOf(next);
+  return next;
+}

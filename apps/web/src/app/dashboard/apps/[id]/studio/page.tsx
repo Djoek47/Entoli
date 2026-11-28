@@ -55,7 +55,7 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
           {running ? <Refresh everyMs={2500} /> : null}
         </>
       );
-      case 'interview': return <Interview appId={app.id} initial={iv ? { question: currentQuestion(iv), context: iv.context, category: iv.classification.label, turns: iv.turns.slice(-8) } : null} />;
+      case 'interview': return <Interview appId={app.id} initial={iv ? { question: currentQuestion(iv), context: iv.context, category: iv.classification.label, categoryId: iv.classification.category, turns: iv.turns.slice(-8) } : null} />;
       case 'style': return (
         <>
           <p className="lead">{app.design ? 'Entoli uses your colours, fonts and corners.' : 'Make Entoli look like part of your app.'} <Info>Entoli reads your CSS, Tailwind or theme files (and your running app, if the sandbox is up). Then say "rounder" or "make the accent blue" to adjust.</Info></p>

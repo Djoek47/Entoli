@@ -79,7 +79,9 @@ export class OutOfTokens extends Error {
 export const adminLogins = () => (process.env.ADMIN_LOGINS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 export const isAdmin = (u: Pick<UserRow, 'login'> & Partial<Pick<UserRow, 'githubId'>>) => adminLogins().includes(u.login.toLowerCase())
   // Local development with no sign-in configured: the local dev user (githubId "dev") is the admin.
-  || (u.githubId === 'dev' && process.env.NODE_ENV !== 'production');
+  || (u.githubId === 'dev' && process.env.NODE_ENV !== 'production')
+  // Signed in with the admin access code (ENTOLI_ADMIN_CODE): no GitHub id can look like this.
+  || u.githubId === 'code:admin';
 
 export const tokensEnforced = () => !!process.env.STRIPE_SECRET_KEY || process.env.ENTOLI_REQUIRE_TOKENS === '1';
 

@@ -110,7 +110,8 @@ export default async function Home() {
       <footer className="foot"><div className="wrap">
         <span>Entoli</span><a href="/about">About</a><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
       </div></footer>
-      <SiteBar member={member} signedIn={!!user} />
+      {/* Ask Entoli is for people who are signed in: visitors see the site, not the bar. */}
+      {user ? <SiteBar member={member} signedIn /> : null}
     </div>
   );
 }

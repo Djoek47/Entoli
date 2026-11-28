@@ -65,3 +65,15 @@ export async function answerInterview(db: DB, app: AppRow, text: string, opts: {
   if (skill) await saveSkill(db, app.ownerId, app.id, applyToSkill(skill, next), app.skillStatus === 'published' ? 'published' : 'draft');
   return { state: next, question: currentQuestion(next) };
 }
+
+/** The owner corrects the category. Free: nothing is asked of a model. */
+export async function setInterviewCategory(db: DB, app: AppRow, id: string): Promise<{ state: InterviewState; question: string | null }> {
+  const { CATEGORIES } = await import('./classify');
+  const c = CATEGORIES.find((x) => x.id === id);
+  if (!c) throw new Error('Unknown category.');
+  const { setCategory } = await import('./interview');
+  const state = await getInterview(db, app.id) ?? (await startInterview(db, app)).state;
+  const next = setCategory(state, c.id);
+  await save(db, app.id, next);
+  return { state: next, question: currentQuestion(next) };
+}
