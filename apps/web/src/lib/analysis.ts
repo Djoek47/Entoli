@@ -80,3 +80,9 @@ export async function runAnalysis(db: DB, app: AppRow, analysisId: string, sourc
 export function listAnalyses(db: DB, appId: string, limit = 5) {
   return db.select().from(analyses).where(eq(analyses.appId, appId)).orderBy(desc(analyses.createdAt)).limit(limit);
 }
+
+/** The latest "what is this app" plan from a finished analysis. */
+export async function latestPlan(db: DB, appId: string): Promise<{ profile?: { kind?: string; label?: string } } | null> {
+  const [r] = await db.select({ plan: analyses.plan }).from(analyses).where(and(eq(analyses.appId, appId), eq(analyses.status, 'done'))).orderBy(desc(analyses.createdAt)).limit(1);
+  return (r?.plan as { profile?: { kind?: string } } | null) ?? null;
+}

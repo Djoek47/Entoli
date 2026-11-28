@@ -212,3 +212,21 @@ export const projectFiles = pgTable('project_files', {
   content: text('content').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('project_files_path').on(t.appId, t.path)]);
+
+/** The interview: what Entoli has learned about an app by asking its owner (one per app). */
+export const interviews = pgTable('interviews', {
+  appId: text('app_id').primaryKey().references(() => apps.id, { onDelete: 'cascade' }),
+  state: jsonb('state').notNull(),
+  context: integer('context').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** What the owner said after trying a voice menu in the preview: the integration is only finished with feedback. */
+export const feedback = pgTable('feedback', {
+  id: id(),
+  appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+  act: text('act').notNull(),
+  verdict: text('verdict').$type<'good' | 'fix'>().notNull(),
+  note: text('note'),
+  createdAt: created(),
+}, (t) => [index('feedback_app').on(t.appId)]);
