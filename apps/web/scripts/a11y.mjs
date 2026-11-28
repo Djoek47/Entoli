@@ -14,6 +14,7 @@ const base = process.env.BASE_URL || 'http://localhost:3000';
 const browser = await chromium.launch(process.env.ENTOLI_CHROMIUM_PATH ? { executablePath: process.env.ENTOLI_CHROMIUM_PATH, args: ['--no-sandbox'] } : {});
 const setup = await (await browser.newContext()).newPage();
 await setup.goto(`${base}/dashboard`);
+if (!(await setup.locator('dialog[open]').count())) await setup.click('button:has-text("+ New app")');
 await setup.fill('input[name=name]', 'A11y audit');
 await setup.click('button:has-text("Create the app")');
 await setup.waitForURL(/\/dashboard\/apps\/.+\/studio/);

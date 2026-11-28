@@ -10,6 +10,7 @@ import { HOME_SKILL, spokenRepo } from '@/lib/home-skill';
 import { buyPackAction } from './billing/actions';
 import { connectByVoiceAction, startBlankByVoiceAction } from './actions';
 import { LiveOrb } from './apps/[id]/LiveOrb';
+import { Dock } from '@/components/Dock';
 
 export function HomeBar({ apps, voice }: { apps: { id: string; name: string }[]; voice: boolean }) {
   const el = useRef<HTMLDivElement>(null);
@@ -34,15 +35,15 @@ export function HomeBar({ apps, voice }: { apps: { id: string; name: string }[];
       defineAct('home.billing', {}, () => { router.push('/dashboard/billing'); return null; }, { undo: () => router.back(), readOnly: true, describe: () => 'Billing' }),
       defineAct('home.buy', {}, async () => { await buyPackAction(); }, { describe: () => 'Buy more tokens' }),
     ];
-    const m: Mounted = mount({ el: el.current, skill: HOME_SKILL, layer: 'L1', mode: voice ? 'voice' : 'text', fonts: false, speak: false, placeholder: voice ? 'Say or type: "connect acme slash shop", "open Fieldnotes", "billing"' : 'Type: "connect acme/shop", "open Fieldnotes", "billing"' });
+    const m: Mounted = mount({ el: el.current, skill: HOME_SKILL, layer: 'L1', mode: voice ? 'voice' : 'text', fonts: false, speak: false, placeholder: 'Try “connect acme/shop” or “open Fieldnotes”' });
     document.body.classList.add('has-studio');
     return () => { offs.forEach((o) => o()); m.unmount(); document.body.classList.remove('has-studio'); };
   }, [router, voice]);
   return (
-    <div className="studio-dock" aria-label="Entoli for this dashboard">
+    <Dock>
       <div ref={el} />
       <LiveOrb enabled={voice} minutes={0} usedSeconds={0} />
-      <div className="studio-hint">{voice ? 'Speak or type anything · live voice uses tokens' : 'Type to the bar · voice control is for members'}</div>
-    </div>
+      <div className="studio-hint">{voice ? 'Speak or type · Esc to close' : 'Type · voice is for members'}</div>
+    </Dock>
   );
 }

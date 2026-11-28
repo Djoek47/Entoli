@@ -20,7 +20,7 @@ export default async function UsagePage({ params }: { params: Promise<{ id: stri
     <div className="stack">
       <div className="grid">
         <div className="card"><div className="kicker">AI intents · {u.period}</div><h2 style={{ margin: '6px 0' }}>{u.textIntents.toLocaleString()} <span className="muted" style={{ fontSize: 14 }}>/ {plan.includedText.toLocaleString()}</span></h2>
-          <div className="meter" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
+          <div className="meter" role="progressbar" aria-label="Share of this month's included requests used" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
           {pct >= SOFT_LIMIT_SHARE * 100 ? <p className="notice err" style={{ marginBottom: 0 }}>{plan.hardLimit ? 'Close to the free limit. At 100% the model fallback stops (on-device matching keeps working).' : 'Past 80%. Extra intents are billed at $2 per 1,000.'}</p> : null}
         </div>
         <div className="card"><div className="kicker">Voice turns</div><h2 style={{ margin: '6px 0' }}>{u.voiceTurns.toLocaleString()}</h2><div className="muted">{plan.voicePerTurn ? `$${plan.voicePerTurn} per turn` : 'Not on the Developer plan'}</div></div>

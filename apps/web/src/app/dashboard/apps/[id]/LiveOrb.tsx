@@ -52,6 +52,7 @@ export function LiveOrb({ appId = null, enabled, minutes, usedSeconds }: { appId
       }
 
       since.current = Date.now();
+      window.dispatchEvent(new CustomEvent('entoli:dock-open'));
       let stopped = false;
       const session = await startLive(entoli, provider, {
         onState: (st) => { setState(st); if (st === 'stopped') { stopped = true; cleanup(); } },
@@ -96,6 +97,8 @@ export function LiveOrb({ appId = null, enabled, minutes, usedSeconds }: { appId
   }
 
   const on = state !== 'off' && state !== 'stopped';
+  // The corner button shows the microphone is on even when the bar is closed.
+  useEffect(() => { window.dispatchEvent(new CustomEvent('entoli:live-state', { detail: { on } })); }, [on]);
   const label: Record<string, string> = { off: 'Live voice off', connecting: 'Connecting…', listening: 'Listening · microphone on', speaking: 'Speaking · microphone on', muted: 'Muted · microphone off', stopped: 'Live voice off' };
   const left = Math.max(0, minutes - Math.round(usedSeconds / 60));
 

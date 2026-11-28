@@ -17,26 +17,28 @@ await (async () => {
   const b = await chromium.launch(process.env.ENTOLI_CHROMIUM_PATH ? { executablePath: process.env.ENTOLI_CHROMIUM_PATH, args: ['--no-sandbox'] } : {});
   const page = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
   await page.goto(B + '/dashboard'); await page.waitForTimeout(800);
+  if (!(await page.locator('dialog[open]').count())) await page.click('button:has-text("+ New app")');
+  ok(await page.locator('dialog[open]').isVisible(), 'New app opens in a dialog');
   // modes: only the relevant fields
   ok(await page.locator('input[name=repo]').isVisible() && !(await page.locator('textarea[name=description]').count()), 'connect mode: repository field, no description');
-  await page.click('text=Start from empty'); 
+  await page.click('text=I have an idea'); 
   ok(await page.locator('textarea[name=description]').isVisible() && !(await page.locator('input[name=repo]').count()), 'empty mode: description and template, no repository');
-  await page.click('text=Copy and rebuild');
+  await page.click('text=Rebuild an app');
   ok(await page.locator('input[name=repo]').isVisible() && await page.locator('button:has-text("Copy and start")').isDisabled(), 'rebuild mode: needs the original before it can start');
   await page.fill('input[name=repo]', 'not a repo');
   ok((await page.locator('.field-err').innerText()).includes('owner/name'), 'bad repository is explained as you type');
   await page.fill('input[name=repo]', 'acme/mono#apps/web-shop');
   ok((await page.inputValue('input[name=name]')) === 'Web Shop', 'name suggested from the folder');
-  ok((await page.locator('.field-hint').first().innerText()).includes('folder apps/web-shop'), 'shows how it read the repository');
+  ok((await page.locator('.field-hint').first().innerText()).includes('apps/web-shop'), 'shows how it read the repository');
   // connect: create an app
-  await page.click('text=Connect a repository');
+  await page.click('text=My app exists');
   await page.fill('input[name=repo]', 'Djoek47/entoli#examples/notes-app');
   await page.fill('input[name=name]', 'UX check');
   await page.click('button:has-text("Create the app")');
   await page.waitForURL(/\/studio/);
   ok(true, 'created, landed on the Studio');
   await page.goto(page.url().replace(/studio$/, 'map'));
-  ok((await page.locator('.tabs a').allInnerTexts()).join(',') === 'Studio,Analyze,Map,Knowledge,Skill,Design,Integrate,Sandbox,Test,Keys,Usage', 'tabs in workflow order, no Project tab for a repo app');
+  ok((await page.locator('.tabs > a, .tabs .menu-btn').allInnerTexts()).join(',') === 'Studio,Map,Integrate,More ▾', 'three tabs and a More menu');
   // analyze with the pending state visible
   await page.goto(page.url().replace(/map$/, 'analyze'));
   const btn = page.locator('button:has-text("Analyze")');
@@ -47,7 +49,7 @@ await (async () => {
   // layer select saves itself
   const sel = page.locator('select[aria-label^="Layer for"]').first();
   const actName = (await sel.getAttribute('aria-label')).replace('Layer for ', '');
-  ok(!(await page.locator('tr:has(select) button:has-text("Set")').count()), 'no Set button needed with JavaScript');
+  ok(!(await page.locator('li:has(select) button:has-text("Set")').count()), 'no Set button needed with JavaScript');
   await sel.selectOption('off');
   await page.waitForTimeout(2500);
   await page.reload(); await page.waitForTimeout(600);
@@ -57,7 +59,7 @@ await (async () => {
   const m = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await m.goto(page.url()); await m.waitForTimeout(800);
   ok(await m.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no sideways scrolling on a phone');
-  ok(await m.evaluate(() => getComputedStyle(document.querySelector('table.rtable tr')).display === 'block'), 'acts table stacks into cards on a phone');
+  ok(await m.locator('.feature-list li').count() > 0, 'features are a simple list on a phone');
   await m.screenshot({ path: `${S}/ux-phone-map.png`, fullPage: true });
   await m.goto(B + '/dashboard'); await m.waitForTimeout(600);
   await m.screenshot({ path: `${S}/ux-phone-dashboard.png`, fullPage: true });

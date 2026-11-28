@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react';
 import { startBlankByVoiceAction, acceptProposalAction, proposeAction, undoProposalAction, whyAction, extractDesignAction, resetDesignTweaksAction, tweakDesignAction, changeStatusAction, openPrAction, publishSkillAction, runChecksAction, setActLayerAction, startAnalysisAction, startIntegrationAction, startSandboxAction } from '../../actions';
 import { pickFeatures, STUDIO_SKILL } from '@/lib/studio-skill';
 import { LiveOrb } from './LiveOrb';
+import { Dock } from '@/components/Dock';
 import { feedbackAction } from './studio/actions';
 
 export type StudioProps = {
@@ -151,20 +152,23 @@ export function StudioBar(props: StudioProps) {
       mode: props.voiceInput ? 'voice' : 'text',
       fonts: false,
       speak: false, // spoken replies come from the live conversation, when it is on
-      placeholder: props.voiceTool ? 'Speak or type: "analyze my repo", "integrate everything by voice"…' : 'Type: "go to map", "analyze"…',
+      placeholder: 'Try “interview me” or “read my code”',
       ...(resolver ? { resolver } : {}),
     });
     document.body.classList.add('has-studio');
-    return () => { offs.forEach((off) => off()); m?.unmount(); document.body.classList.remove('has-studio'); };
+    // A card waiting on stage (a yes, a question) opens the dock so it is never hidden.
+    const watch = new MutationObserver(() => { if (el.current?.querySelector('.entoli-stage:not(:empty)')) window.dispatchEvent(new CustomEvent('entoli:dock-open')); });
+    if (el.current) watch.observe(el.current, { childList: true, subtree: true });
+    return () => { watch.disconnect(); offs.forEach((off) => off()); m?.unmount(); document.body.classList.remove('has-studio'); };
     // Mounted once per app page; live data is read through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.appId, props.voiceTool, props.voiceInput]);
 
   return (
-    <div className="studio-dock" aria-label="Entoli for this dashboard">
+    <Dock>
       <div ref={el} />
       <LiveOrb appId={props.appId} enabled={props.liveMinutes > 0 && props.voiceTool} minutes={props.liveMinutes} usedSeconds={props.liveUsedSeconds} />
-      <div className="studio-hint">{props.voiceTool ? 'Speak or type anything · voice commands use tokens' : 'Type to the bar · voice control is for members'}</div>
-    </div>
+      <div className="studio-hint">{props.voiceTool ? 'Speak or type · Esc to close' : 'Type · voice is for members'}</div>
+    </Dock>
   );
 }

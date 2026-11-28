@@ -7,21 +7,22 @@
  */
 import { useId, useState } from 'react';
 import { Submit } from '@/components/Submit';
+import { Info } from '@/components/Info';
 import { parseRepoSpec } from '@/lib/repo-spec';
 
 type Mode = 'connect' | 'blank' | 'rebuild';
 type Action = (form: FormData) => void | Promise<void>;
 
 const MODES: { id: Mode; title: string; hint: string }[] = [
-  { id: 'connect', title: 'Connect a repository', hint: 'Your app exists. Entoli reads it, read-only, and maps what people can do.' },
-  { id: 'blank', title: 'Start from empty', hint: 'Describe it. Entoli writes the skill first and a starter that runs.' },
-  { id: 'rebuild', title: 'Copy and rebuild', hint: 'Rebuild an existing app on Entoli. The original is kept beside it.' },
+  { id: 'connect', title: 'My app exists', hint: 'Connect its repository' },
+  { id: 'blank', title: 'I have an idea', hint: 'Describe it' },
+  { id: 'rebuild', title: 'Rebuild an app', hint: 'The original is kept' },
 ];
 
 const TEMPLATES = [
-  { id: 'static', title: 'Plain HTML and JavaScript', hint: 'starts at once' },
-  { id: 'vite', title: 'Vite + React', hint: 'npm install first' },
-  { id: 'next', title: 'Next.js', hint: 'slower first start' },
+  { id: 'static', title: 'HTML + JS', hint: 'instant' },
+  { id: 'vite', title: 'Vite + React', hint: '' },
+  { id: 'next', title: 'Next.js', hint: '' },
 ];
 
 export function NewApp({ connect, start, first }: { connect: Action; start: Action; first: boolean }) {
@@ -47,8 +48,8 @@ export function NewApp({ connect, start, first }: { connect: Action; start: Acti
   const pendingText = mode === 'blank' ? 'Writing the skill and the starter… (up to a minute)' : mode === 'rebuild' ? 'Copying the original…' : 'Creating…';
 
   return (
-    <form action={mode === 'connect' ? connect : start} className="card stack" aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} style={{ margin: 0 }}>{first ? 'Add your first app' : 'Add an app'}</h2>
+    <form action={mode === 'connect' ? connect : start} className="stack" aria-labelledby={`${id}-h`}>
+      <h2 id={`${id}-h`} className="sr-only">{first ? 'Add your first app' : 'Add an app'}</h2>
       <fieldset className="choice">
         <legend className="sr-only">How do you want to start?</legend>
         {MODES.map((m) => (
@@ -70,7 +71,7 @@ export function NewApp({ connect, start, first }: { connect: Action; start: Acti
             aria-invalid={!!repoError} aria-describedby={`${id}-repo`}
           />
           <span id={`${id}-repo`} className={repoError ? 'field-err' : 'muted field-hint'}>
-            {repoError || (spec ? `${spec.repo}${spec.subdir ? ` · folder ${spec.subdir}` : ''}${mode === 'connect' ? ' · public repos work at once; private ones need the read-only GitHub App' : ''}` : mode === 'connect' ? 'Optional now: you can add it later.' : '')}
+            {repoError || (spec ? `✓ ${spec.repo}${spec.subdir ? ` · ${spec.subdir}` : ''}` : '')}
           </span>
         </label>
       ) : null}
@@ -85,15 +86,14 @@ export function NewApp({ connect, start, first }: { connect: Action; start: Acti
           <label>
             Describe the app
             <textarea name="description" rows={3} maxLength={2000} required placeholder="A todo list with a done screen. I can add, complete and clear todos." />
-            <span className="muted field-hint">A sentence or two: what people do in it. Entoli turns it into screens and features you can change.</span>
           </label>
           <fieldset className="choice compact">
-            <legend style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Built with</legend>
+            <legend className="legend">Built with</legend>
             {TEMPLATES.map((t, i) => (
               <label key={t.id} className="choice-card">
                 <input type="radio" name="template" value={t.id} defaultChecked={i === 0} />
                 <strong>{t.title}</strong>
-                <span className="muted">{t.hint}</span>
+                {t.hint ? <span className="muted">{t.hint}</span> : null}
               </label>
             ))}
           </fieldset>
@@ -101,16 +101,16 @@ export function NewApp({ connect, start, first }: { connect: Action; start: Acti
       ) : null}
 
       <fieldset className="choice">
-        <legend style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>How deep should Entoli go?</legend>
+        <legend className="legend">Depth</legend>
         <label className="choice-card">
           <input type="radio" name="level" value="L1" defaultChecked />
-          <strong>Layer 1: the menus answer</strong>
-          <span className="muted">People say or type what they want; their device matches it to one of your features and the menu does it. No AI at runtime, so no running cost. Best for apps with clear, short actions.</span>
+          <strong>Layer 1 · Menus <Info label="About Layer 1">People say or type what they want; their own device matches it to one of your features. No AI at runtime, so no running cost. Best for clear, short actions.</Info></strong>
+          <span className="muted">No AI · free to run</span>
         </label>
         <label className="choice-card">
           <input type="radio" name="level" value="L2" />
-          <strong>Layer 2: Entoli's AI answers</strong>
-          <span className="muted">Entoli understands whole sentences ("book Maya for Friday at 3"), answers questions about your app and fills in the details, then makes the change through your menus. Deeper interview and integration, so it uses about twice the tokens.</span>
+          <strong>Layer 2 · AI <Info label="About Layer 2">Entoli understands whole sentences ("book Maya for Friday at 3"), answers questions about your app and fills in the details, then acts through your menus. A deeper interview and integration: about twice the tokens.</Info></strong>
+          <span className="muted">Understands sentences · 2× tokens</span>
         </label>
       </fieldset>
 

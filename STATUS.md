@@ -342,5 +342,14 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - SDK: "what / which / why" questions are now answered from the app's knowledge when it covers them (before, only "can / does / is / how" questions were); others still go to the features.
 - Tests: home bar on the device (5), account voice metering, voice tool tokens; all green.
 
+## Launch step 5 — a calmer interface — done
+- **Less on every page**: explanations moved behind small ⓘ pop-overs (`components/Info`), forms into dialogs (`components/Dialog`), secondary pages into a "More" menu (`components/Menu`).
+- **Dashboard**: "Your apps" and a **+ New app** button that opens the form in a dialog (open by default for a first app). App cards: name, one line, the layer. The form: three short choices ("My app exists", "I have an idea", "Rebuild an app"), depth as two small cards (Layer 1 · Menus / Layer 2 · AI) with details behind ⓘ.
+- **App pages**: three tabs (Studio, Map, Integrate) + More (Analysis, Knowledge, Skill file, Style, Sandbox, Tests, Keys, Usage).
+- **Studio, one step at a time**: a single progress line, then six steps as rows; only the current step is open (the first unfinished one, or the one clicked) and it moves on by itself when a step is done. One short line per step.
+- **Map**: the repository on one line ("Change" opens a dialog); features as a simple list with a layer picker each, details (phrases, what it asks for, undo, who it affects) behind ⓘ; layer suggestions as two small buttons; screens and controls folded away.
+- **The bar is no longer in the way**: an "Ask Entoli" button in the corner opens it (or press /); Escape closes it. It opens by itself when a card needs an answer or live voice starts, and the corner button turns into "Listening" whenever the microphone is on, even with the bar closed.
+- Checked: UX script (15 checks) and the Studio drive pass on the new layout; accessibility audit clean on 24 pages × 2 widths (it caught the docs nav scrolling sideways on a phone and an unnamed meter: fixed).
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

@@ -7,6 +7,8 @@ import { loadApp } from '@/lib/app-page';
 import { githubAppConfigured, installUrl } from '@/lib/github';
 import { Submit } from '@/components/Submit';
 import { AutoSelect } from '@/components/AutoSelect';
+import { Dialog } from '@/components/Dialog';
+import { Info } from '@/components/Info';
 
 export const metadata = { title: 'Map' };
 
@@ -32,81 +34,75 @@ export default async function MapPage({ params, searchParams }: { params: Promis
   const { app, skill } = await loadApp(params);
   const sp = await searchParams;
   const install = installUrl(app.id);
+  const prop = proposalOf(app);
+  const canPropose = PLANS[app.plan].integration;
+  const rec = new Map(((prop?.items ?? []) as { act: string; recommend: string; reason: string; change: boolean }[]).map((r) => [r.act, r]));
+  const contract = (a: NonNullable<typeof skill>['acts'][number]) => [a.undo ? 'can be undone' : 'cannot be undone', a.radius === 'other-person' ? 'affects others' : a.radius === 'external' ? 'reaches outside the app' : '', a.kind === 'setting' ? 'a setting' : '', a.exact ? 'shows exactly what will run' : ''].filter(Boolean).join(' · ');
   return (
     <div className="stack">
       {sp.connected ? <p className="notice">Repository connected, read-only.</p> : null}
-      {sp.error ? <p className="notice err">{sp.error === 'install-repo' ? 'The GitHub App installation cannot see this repository. Add it to the installation and try again.' : sp.error}</p> : null}
-      <section className="card stack">
-        <h2 style={{ margin: 0 }}>Repository</h2>
-        <form action={setRepoAction.bind(null, app.id)} className="row">
-          <label>owner/name, or owner/name#folder<input name="repo" defaultValue={app.repo ? `${app.repo}${app.subdir ? `#${app.subdir}` : ''}` : ''} required spellCheck={false} /></label>
-          <Submit className="btn">Save</Submit>
-        </form>
-        {githubAppConfigured() && install ? (
-          <p style={{ margin: 0 }}><a className="btn lime" href={install}>{app.installationId ? 'Change GitHub access' : 'Connect with GitHub (read-only)'}</a> <span className="muted">Needed for private repositories.</span></p>
-        ) : <p className="muted" style={{ margin: 0 }}>GitHub App not configured on this deployment: public repositories only.</p>}
-      </section>
-      <section>
-        <h2>Map</h2>
-        {skill?.map.length ? <Tree nodes={skill.map} parent={undefined} acts={new Set(skill.acts.map((a) => a.name))} /> : (
-          <div className="empty">No map yet. <a href={`/dashboard/apps/${app.id}/analyze`}>Analyze the repository</a> or paste a skill in the <a href={`/dashboard/apps/${app.id}/skill`}>Skill</a> tab.</div>
-        )}
-      </section>
-      {skill?.acts.length ? (() => {
-        const prop = proposalOf(app);
-        const groups: [string, string, 'L2' | 'L1' | 'off'][] = [['The AI answers (Layer 2)', 'One sentence replaces several clicks.', 'L2'], ['On the device (Layer 1)', 'Short and predictable: no AI, no cost.', 'L1'], ['Keep manual', 'Reaches outside the app, or cannot be undone.', 'off']];
-        return (
-          <section className="card stack">
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <h2 style={{ margin: 0 }}>What should Entoli take over?</h2>
-              <form action={proposeFormAction.bind(null, app.id)}><Submit className="btn small" pending="Thinking…" disabled={!PLANS[app.plan].integration}>{prop ? 'Propose again' : 'Propose'}</Submit></form>
-            </div>
-            {!PLANS[app.plan].integration ? <p className="notice err" style={{ margin: 0 }}>The proposal conversation is part of the L2 plan. <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a></p> : null}
-            {prop ? (
-              <>
-                <p style={{ margin: 0 }}>{prop.spoken}</p>
-                {groups.map(([title, hint, layer]) => {
-                  const items = (prop.items as { act: string; title: string; recommend: string; reason: string; change: boolean; current: string }[]).filter((i) => i.recommend === layer);
-                  return items.length ? (
-                    <div key={layer}>
-                      <strong>{title}</strong> <span className="muted">{hint}</span>
-                      <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{items.map((i) => <li key={i.act}><strong>{i.title}</strong> {i.change ? <span className="pill">now {i.current}</span> : null}<div className="muted">{i.reason}</div></li>)}</ul>
-                    </div>
-                  ) : null;
-                })}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  {prop.applied
-                    ? <><span className="pill ok">applied</span><form action={undoProposalFormAction.bind(null, app.id)}><Submit className="btn small ghost">Undo</Submit></form></>
-                    : <form action={acceptProposalFormAction.bind(null, app.id)}><Submit className="btn primary" pending="Applying…" disabled={!(prop.items as { change: boolean }[]).some((i) => i.change)}>Accept the proposal</Submit></form>}
-                </div>
-                <p className="muted" style={{ margin: 0 }}>You can still set any feature yourself in the table below, or by voice: “why is delete manual?”, “move search to layer one”.</p>
-              </>
-            ) : <p className="muted" style={{ margin: 0 }}>Entoli looks at every feature and tells you what it would hand to the AI, keep on the device, or leave manual, and why. Say “what should I expose?” or press Propose.</p>}
-          </section>
-        );
-      })() : null}
+      {sp.error ? <p className="notice err" role="alert">{sp.error === 'install-repo' ? 'The GitHub App cannot see this repository yet.' : sp.error}</p> : null}
+
+      <div className="repo-line">
+        <span className="muted">Repository</span>
+        <strong className="mono">{app.repo ? `${app.repo}${app.subdir ? `#${app.subdir}` : ''}` : 'none yet'}</strong>
+        <Dialog trigger={app.repo ? 'Change' : 'Connect'} title="Repository" className="btn small ghost">
+          <form action={setRepoAction.bind(null, app.id)} className="stack">
+            <label>owner/name, or owner/name#folder<input name="repo" defaultValue={app.repo ? `${app.repo}${app.subdir ? `#${app.subdir}` : ''}` : ''} required spellCheck={false} /></label>
+            <div className="row-actions"><Submit className="btn primary" pending="Saving…">Save</Submit>
+              {githubAppConfigured() && install ? <a className="btn lime" href={install}>{app.installationId ? 'GitHub access' : 'Private repo? Connect GitHub'}</a> : null}</div>
+          </form>
+        </Dialog>
+      </div>
+
       {skill?.acts.length ? (
-        <section>
-          <h2>Acts</h2>
-          <p className="muted">Choose a layer for each act: <strong>L2</strong>, Entoli AI answers and makes the change on the card; <strong>L1</strong>, only the device can trigger it, the AI never sees it; <strong>off</strong>, not connected at all (keep sensitive things manual).</p>
-          <table className="rtable"><thead><tr><th>Act</th><th>Phrases</th><th>Slots</th><th>Radius</th><th>Contract</th><th>Layer</th></tr></thead>
-            <tbody>{skill.acts.map((a) => (
-              <tr key={a.name}><td><code>{a.name}</code><div className="muted">{a.title}</div></td>
-                <td data-label="Phrases">{a.phrases.slice(0, 3).join(', ')}</td>
-                <td data-label="Slots" className="mono">{Object.entries(a.slots ?? {}).map(([k, s]) => `${k}:${s.type}`).join(' ')}</td>
-                <td data-label="Radius"><span className={`pill ${a.radius === 'external' ? 'warn' : ''}`}>{a.radius}</span></td>
-                <td data-label="Contract" className="muted">{[a.undo ? 'undo' : 'no undo', a.kind === 'setting' ? 'setting' : '', a.exact ? 'exact' : '', a.voiceOnly ? 'voice only' : ''].filter(Boolean).join(' · ')}</td>
-                <td data-label="Layer">
-                  <form key={`${a.name}-${actLayer(skill, a)}`} action={setActLayerAction.bind(null, app.id, a.name)} style={{ display: 'flex', gap: 6 }}>
+        <section className="stack">
+          <div className="page-head">
+            <h2 style={{ margin: 0 }}>Features <span className="muted" style={{ fontWeight: 400 }}>{skill.acts.length}</span>
+              <Info label="About layers"><strong>Layer 2</strong>: Entoli&apos;s AI understands sentences and acts. <strong>Layer 1</strong>: the device matches what people say; no AI. <strong>Off</strong>: not connected (keep sensitive things manual).</Info>
+            </h2>
+            <div className="row-actions">
+              {prop?.applied ? <form action={undoProposalFormAction.bind(null, app.id)}><Submit className="btn small ghost">Undo suggestions</Submit></form> : null}
+              {prop && !prop.applied && (prop.items as { change: boolean }[]).some((i) => i.change) ? <form action={acceptProposalFormAction.bind(null, app.id)}><Submit className="btn small primary" pending="Applying…">Apply suggestions</Submit></form> : null}
+              <form action={proposeFormAction.bind(null, app.id)}><Submit className="btn small" pending="Thinking…" disabled={!canPropose}>{prop ? 'Suggest again' : 'Suggest layers'}</Submit></form>
+            </div>
+          </div>
+          <ul className="feature-list">
+            {skill.acts.map((a) => {
+              const r = rec.get(a.name);
+              return (
+                <li key={a.name}>
+                  <div className="feature-main">
+                    <strong>{a.title ?? a.name}</strong>
+                    <Info label={`Details for ${a.title ?? a.name}`}>
+                      <span className="mono">{a.name}</span><br />
+                      Says: {a.phrases.slice(0, 4).map((p) => `“${p}”`).join(', ')}<br />
+                      {Object.keys(a.slots ?? {}).length ? <>Asks for: {Object.entries(a.slots ?? {}).map(([k, s2]) => `${k} (${s2.type})`).join(', ')}<br /></> : null}
+                      {contract(a)}
+                    </Info>
+                    {r && r.change ? <span className="pill" title={r.reason}>suggest {r.recommend === 'off' ? 'off' : r.recommend}</span> : null}
+                  </div>
+                  <form key={`${a.name}-${actLayer(skill, a)}`} action={setActLayerAction.bind(null, app.id, a.name)} className="feature-layer">
                     <AutoSelect name="layer" defaultValue={actLayer(skill, a)} label={`Layer for ${a.name}`} options={[
-                      { value: 'L2', label: 'L2 · AI answers', disabled: !PLANS[app.plan].ai },
-                      { value: 'L1', label: 'L1 · device only' },
-                      { value: 'off', label: 'off · not connected' },
+                      { value: 'L2', label: 'Layer 2 · AI', disabled: !PLANS[app.plan].ai },
+                      { value: 'L1', label: 'Layer 1 · menus' },
+                      { value: 'off', label: 'Off' },
                     ]} />
                   </form>
-                </td></tr>
-            ))}</tbody></table>
+                </li>
+              );
+            })}
+          </ul>
         </section>
+      ) : (
+        <div className="empty">No features yet. <a href={`/dashboard/apps/${app.id}/studio`}>Read your app</a> first.</div>
+      )}
+
+      {skill?.map.length ? (
+        <details className="card">
+          <summary><strong>Screens and controls</strong> <span className="muted">{skill.map.length}</span></summary>
+          <Tree nodes={skill.map} parent={undefined} acts={new Set(skill.acts.map((a) => a.name))} />
+        </details>
       ) : null}
     </div>
   );

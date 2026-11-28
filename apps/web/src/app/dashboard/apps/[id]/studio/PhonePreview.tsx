@@ -43,12 +43,12 @@ export function PhonePreview({ appId, skill, appUrl, verdicts: initial, wanted }
       <div>
         <div className="phone" aria-label="Phone preview">
           <div className="phone-notch" aria-hidden="true" />
-          <div className="phone-banner" role="note">Preview · a simulation of your voice menus</div>
+          <div className="phone-banner" role="note">Preview · simulation</div>
           {mode === 'app' && appUrl ? <iframe title="Your app in the sandbox" src={appUrl} className="phone-screen" /> : (
             <div className="phone-screen phone-sim">
               <div className="phone-app">
                 <strong>{skill.app.name}</strong>
-                <p className="muted" style={{ fontSize: 13 }}>Say or type what you want, as your users would: “{exposed[0]?.phrases[0] ?? 'help'}”.</p>
+                <p className="muted" style={{ fontSize: 13 }}>Try: “{exposed[0]?.phrases[0] ?? 'help'}”</p>
               </div>
               <div ref={host} className="phone-bar" />
             </div>
@@ -62,11 +62,11 @@ export function PhonePreview({ appId, skill, appUrl, verdicts: initial, wanted }
         ) : null}
       </div>
       <div className="stack">
-        <p className="muted" style={{ margin: 0 }}>This is a preview, not your real app: each feature says what it would do. When a menu feels right, mark it. The integration is only finished once you have said the menus work.</p>
+        <p className="lead">Try a menu on the phone, then mark it.</p>
         <ul className="feedback-list">
           {exposed.map((a) => (
             <li key={a.name} className={wanted.includes(a.name) ? 'wanted' : ''}>
-              <div><strong>{a.title ?? a.name}</strong> <span className="muted mono">“{a.phrases[0]}”</span>{tried.includes(a.name) ? <span className="pill ok">tried</span> : null}</div>
+              <div><strong>{a.title ?? a.name}</strong>{tried.includes(a.name) ? <span className="pill ok" style={{ marginLeft: 6 }}>tried</span> : null}</div>
               <div style={{ display: 'flex', gap: 6 }}>
                 <button type="button" className={`btn small ${verdicts[a.name] === 'good' ? 'primary' : ''}`} aria-pressed={verdicts[a.name] === 'good'} disabled={pending} onClick={() => judge(a.name, 'good')}>Works</button>
                 <button type="button" className={`btn small ${verdicts[a.name] === 'fix' ? 'danger' : ''}`} aria-pressed={verdicts[a.name] === 'fix'} disabled={pending} onClick={() => judge(a.name, 'fix')}>Needs a fix</button>

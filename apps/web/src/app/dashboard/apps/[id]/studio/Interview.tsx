@@ -58,7 +58,7 @@ export function Interview({ appId, initial }: { appId: string; initial: Intervie
   if (!v) {
     return (
       <div className="stack">
-        <p style={{ margin: 0 }}>Entoli asks about your app, one question at a time, starting from what it found in your code. Speaking is fastest: turn the microphone on and just answer.</p>
+        <p className="lead">A few questions about your app. Speaking is fastest.</p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="btn primary" onClick={() => void micOn()} disabled={pending}>Start by voice</button>
           <button type="button" className="btn" onClick={begin} disabled={pending}>Start by typing</button>
@@ -71,7 +71,7 @@ export function Interview({ appId, initial }: { appId: string; initial: Intervie
   return (
     <div className="stack interview">
       <div className="context" aria-label="How well Entoli understands your app">
-        <div className="context-head"><strong>Context</strong><span className="mono">{v.context}%</span><span className="muted">{v.category}</span></div>
+        <div className="context-head"><strong>Understanding</strong><span className="mono">{v.context}%</span><span className="pill">{v.category}</span></div>
         <div className="meter big" role="progressbar" aria-valuenow={v.context} aria-valuemin={0} aria-valuemax={99}><i style={{ width: `${v.context}%` }} /></div>
       </div>
 
@@ -80,7 +80,7 @@ export function Interview({ appId, initial }: { appId: string; initial: Intervie
           <span className="kicker">Entoli asks</span>
           <p>{v.question}</p>
         </div>
-      ) : <p className="notice" role="status">Entoli has asked everything it needed. You can still add anything by voice or text below, or start again to go deeper.</p>}
+      ) : <p className="notice" role="status">That is everything for now. Add anything else below.</p>}
 
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <button type="button" className={`orb ${listening ? (pending ? 'speaking' : 'listening') : 'off'}`} aria-pressed={listening} aria-label={listening ? 'Turn the microphone off' : 'Answer by voice'} onClick={() => (listening ? micOff() : void micOn())}>
@@ -91,7 +91,7 @@ export function Interview({ appId, initial }: { appId: string; initial: Intervie
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); send(typed, 'text'); setTyped(''); }} style={{ display: 'flex', gap: 8 }}>
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={v.question ? 'Or type your answer (say "skip" to come back later)' : 'Anything else Entoli should know?'} aria-label="Your answer" />
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={v.question ? 'Or type… ("skip" works)' : 'Anything else?'} aria-label="Your answer" />
         <button className="btn" disabled={pending || !typed.trim()}>{pending ? 'Thinking…' : 'Answer'}</button>
       </form>
       {note ? <p className="field-err" role="alert">{note}</p> : null}

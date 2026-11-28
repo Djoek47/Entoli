@@ -1,9 +1,9 @@
 import { getDb } from '@/db';
 import { listApps } from '@/lib/apps';
-import { PLANS } from '@/lib/plans';
 import { requireMember } from '@/lib/session';
 import { createAppAction, startProjectAction } from './actions';
 import { NewApp } from './NewApp';
+import { Dialog } from '@/components/Dialog';
 import { HomeBar } from './HomeBar';
 import { isAdmin, subscribed, tokensEnforced } from '@/lib/credits';
 import { Submit } from '@/components/Submit';
@@ -16,26 +16,26 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const apps = await listApps(await getDb(), user.id);
   return (
     <div className="stack">
-      <div><span className="kicker">Dashboard</span><h1>Your apps</h1></div>
-      {sp.error ? <p className="notice err">{sp.error}</p> : null}
+      <div className="page-head">
+        <h1 style={{ margin: 0 }}>Your apps</h1>
+        <Dialog trigger="+ New app" title="New app" className="btn primary" open={apps.length === 0 || sp.new === '1'}>
+          <NewApp connect={createAppAction} start={startProjectAction} first={apps.length === 0} />
+        </Dialog>
+      </div>
+      {sp.error ? <p className="notice err" role="alert">{sp.error}</p> : null}
       {apps.length === 0 ? (
-        <div className="empty">No apps yet. Connect one you have, or start one from a sentence.</div>
+        <div className="empty">No apps yet.</div>
       ) : (
         <div className="grid apps">
           {apps.map((a) => (
-            <a key={a.id} className="card" href={`/dashboard/apps/${a.id}/studio`}>
-              <div className="kicker">{PLANS[a.plan].name}</div>
-              <h2 className="sub"  style={{ margin: '6px 0' }}>{a.name}</h2>
-              <div className="muted mono">{a.origin?.kind === 'blank' ? 'started from empty' : a.origin?.kind === 'rebuild' ? `rebuild of ${a.repo}` : a.repo ? `${a.repo}${a.subdir ? `#${a.subdir}` : ''}` : 'no repository yet'}</div>
-              <div style={{ marginTop: 10 }}>
-                <span className={`pill ${a.skillStatus === 'published' ? 'ok' : ''}`}>skill: {a.skillStatus}</span>{' '}
-                {a.installationId ? <span className="pill ok">repo connected</span> : null}
-              </div>
+            <a key={a.id} className="card app-card" href={`/dashboard/apps/${a.id}/studio`}>
+              <strong className="app-name">{a.name}</strong>
+              <span className="muted mono app-meta">{a.origin?.kind === 'blank' ? 'from an idea' : a.origin?.kind === 'rebuild' ? 'rebuild' : a.repo ?? 'no repository'}</span>
+              <span className="pill">{a.level === 'L2' ? 'Layer 2' : 'Layer 1'}</span>
             </a>
           ))}
         </div>
       )}
-      <NewApp connect={createAppAction} start={startProjectAction} first={apps.length === 0} />
       <HomeBar apps={apps.map((a) => ({ id: a.id, name: a.name }))} voice={isAdmin(user) || subscribed(user) || !tokensEnforced()} />
     </div>
   );

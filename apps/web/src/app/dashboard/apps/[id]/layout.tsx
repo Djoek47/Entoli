@@ -19,7 +19,7 @@ export default async function AppLayout({ children, params }: { children: React.
   const voiceTool = isAdmin(user) || subscribed(user) || !tokensEnforced();
   return (
     <div>
-      <div className="kicker"><a href="/dashboard">Apps</a> / {plan.name}</div>
+      <div className="kicker"><a href="/dashboard">Apps</a></div>
       <h1>{app.name}</h1>
       <div className="muted mono">{app.origin?.kind === 'blank' ? 'a project started from empty' : app.origin?.kind === 'rebuild' ? `rebuilding ${app.repo}` : app.repo ? `${app.repo}${app.subdir ? `#${app.subdir}` : ''}` : 'no repository yet'} {app.installationId ? '· connected (read-only)' : ''}</div>
       <Tabs id={app.id} project={app.origin?.kind === 'blank' || app.origin?.kind === 'rebuild'} />
