@@ -1,5 +1,6 @@
 import { addKnowledgeAction, removeKnowledgeAction } from '../../../actions';
 import { loadApp } from '@/lib/app-page';
+import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Knowledge' };
 
@@ -15,7 +16,7 @@ export default async function KnowledgePage({ params, searchParams }: { params: 
           <table><thead><tr><th>Topic</th><th>Can?</th><th>Answer</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>{skill.knowledge.map((k, i) => (
               <tr key={i}><td>{k.topic}</td><td><span className={`pill ${k.can ? 'ok' : 'warn'}`}>{k.can ? 'can' : "can't"}</span></td><td>{k.answer}</td>
-                <td><form action={removeKnowledgeAction.bind(null, app.id, i)}><button className="btn small ghost" aria-label={`Remove ${k.topic}`}>Remove</button></form></td></tr>
+                <td><form action={removeKnowledgeAction.bind(null, app.id, i)}><Submit className="btn small ghost" aria-label={`Remove ${k.topic}`}>Remove</Submit></form></td></tr>
             ))}</tbody></table>
           <form action={addKnowledgeAction.bind(null, app.id)} className="card stack">
             <h2 className="sub"  style={{ margin: 0 }}>Teach it something</h2>
@@ -24,7 +25,7 @@ export default async function KnowledgePage({ params, searchParams }: { params: 
               <label style={{ maxWidth: 140 }}>Can it?<select name="can"><option value="yes">Yes</option><option value="no">No</option></select></label>
             </div>
             <label>Answer (optional)<input name="answer" placeholder="No. Notes can't be exported to PDF yet." /></label>
-            <div><button className="btn primary">Add</button></div>
+            <div><Submit className="btn primary">Add</Submit></div>
           </form>
         </>
       )}

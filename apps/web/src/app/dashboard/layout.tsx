@@ -2,6 +2,7 @@ import { Footer, Logo } from '@/components/Logo';
 import { authConfigured } from '@/lib/auth';
 import { requireUser } from '@/lib/session';
 import { signOutAction } from './actions';
+import { Submit } from '@/components/Submit';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <span className="who">
           {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : null}
           {user.login}
-          {authConfigured ? <form action={signOutAction}><button className="btn ghost small">Sign out</button></form> : <span className="pill warn">dev mode</span>}
+          {authConfigured ? <form action={signOutAction}><Submit className="btn ghost small">Sign out</Submit></form> : <span className="pill warn">dev mode</span>}
         </span>
       </div></header>
       <main className="wrap">{children}</main>

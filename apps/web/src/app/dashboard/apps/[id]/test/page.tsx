@@ -1,6 +1,7 @@
 import { runTestAction, setPreviewAction } from '../../../actions';
 import { loadApp } from '@/lib/app-page';
 import { listRuns, type StoredReport } from '@/lib/test-runs';
+import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Test' };
 export const maxDuration = 300;
@@ -15,10 +16,10 @@ export default async function TestPage({ params, searchParams }: { params: Promi
       <p className="muted" style={{ margin: 0 }}>A real browser walks the map on your running app: every screen must load without errors, and every mapped control must be found where the skill says it is. Coverage is verified ÷ checkable; screens with route parameters and nodes without a selector are listed, not counted.</p>
       <form action={setPreviewAction.bind(null, app.id)} className="row card">
         <label>Preview URL<input name="url" type="url" defaultValue={app.previewUrl ?? ''} placeholder="https://my-app-git-main.vercel.app" /></label>
-        <button className="btn">Save</button>
+        <Submit className="btn">Save</Submit>
       </form>
       <form action={runTestAction.bind(null, app.id)}>
-        <button className="btn primary" disabled={!app.previewUrl || !skill}>Run the walk now</button>
+        <Submit className="btn primary" pending="Walking…" disabled={!app.previewUrl || !skill}>Run the walk now</Submit>
       </form>
       <details className="card">
         <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Run it in CI instead</summary>

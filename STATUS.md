@@ -298,5 +298,16 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 
 **Known limits**: Qwik-style inline handlers (`onClick$={() => count.value++}`) have no function name to find; compiled-from-another-language apps (GWT, Dart) are recognised but their UI is only found if it is in plain markup; unknown libraries are reported as "plain HTML and JavaScript (no framework Entoli knows)".
 
+## Dashboard UI and client behaviour — done
+
+**Real, checked in a real browser** (`pnpm --filter @entoli/web ux`, 16 checks; `pnpm --filter @entoli/web a11y` still clean on 21 pages × 2 widths)
+- **Add an app**: one card with three ways in (connect a repository / start from empty / copy and rebuild). Only the fields for the chosen way show; the repository is checked as you type with the server's own rules (`lib/repo-spec.ts`, now shared), the name is suggested from the repo or folder, and "Copy and start" stays disabled until there is an original. Templates are choice cards, not a dropdown.
+- **Working states everywhere**: every server-action button (41 of them) shows it is working and cannot be double-clicked (`components/Submit`, `useFormStatus`); slow ones say what is happening ("Writing the skill and the starter… (up to a minute)", "Walking the map and trying every phrase…").
+- **Layer choices save themselves** (`components/AutoSelect`): pick L2/L1/off and it is saved, with a "Saving…" status; without JavaScript the Set button comes back.
+- **Getting started** collapses to a one-line progress strip with the next step once you are under way; open/closed is remembered per app (this browser only).
+- **Tabs** in the order people use them; "Project" only for apps started on Entoli; the current tab scrolls into view on a phone. The voice bar knows "go to project".
+- **Phone**: the acts table becomes labelled cards; no sideways scrolling.
+- **Fixed on the way**: the Repository box on the Map tab dropped `#folder`, so saving it again would have silently moved a monorepo app back to the repository root. App cards and headers now say what each app is (repo#folder, started from empty, rebuilding X).
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

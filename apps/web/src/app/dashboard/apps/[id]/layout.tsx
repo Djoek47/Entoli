@@ -6,6 +6,7 @@ import { getUsage } from '@/lib/apps';
 import { checklist } from '@/lib/checklist';
 import { PLANS } from '@/lib/plans';
 import { latestSandbox } from '@/lib/sandbox-boot';
+import { GettingStarted } from './GettingStarted';
 import { StudioBar } from './StudioBar';
 import { Tabs } from './Tabs';
 
@@ -21,22 +22,9 @@ export default async function AppLayout({ children, params }: { children: React.
     <div>
       <div className="kicker"><a href="/dashboard">Apps</a> / {plan.name}</div>
       <h1>{app.name}</h1>
-      <div className="muted mono">{app.repo ?? 'no repository'} {app.installationId ? '· connected (read-only)' : ''}</div>
-      {progress.next ? (
-        <section className="card" aria-label="Getting started" style={{ margin: '12px 0' }}>
-          <div><strong>Getting started</strong> <span className="muted">· {progress.doneCount} of {progress.steps.length} · next: <a href={progress.next.href}>{progress.next.title}</a></span></div>
-          <ol style={{ margin: '10px 0 0', paddingLeft: 20 }}>
-            {progress.steps.map((st) => (
-              <li key={st.id} style={{ margin: '4px 0' }}>
-                <span aria-label={st.done ? 'done' : 'to do'}>{st.done ? '✓' : '○'}</span>{' '}
-                {st.done ? <span className="muted">{st.title}</span> : <a href={st.href}><strong>{st.title}</strong></a>}
-                {!st.done && st.id === progress.next?.id ? <div className="muted">{st.hint}</div> : null}
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
-      <Tabs id={app.id} />
+      <div className="muted mono">{app.origin?.kind === 'blank' ? 'a project started from empty' : app.origin?.kind === 'rebuild' ? `rebuilding ${app.repo}` : app.repo ? `${app.repo}${app.subdir ? `#${app.subdir}` : ''}` : 'no repository yet'} {app.installationId ? '· connected (read-only)' : ''}</div>
+      <GettingStarted appId={app.id} steps={progress.steps} />
+      <Tabs id={app.id} project={app.origin?.kind === 'blank' || app.origin?.kind === 'rebuild'} />
       {children}
       <StudioBar
         appId={app.id}

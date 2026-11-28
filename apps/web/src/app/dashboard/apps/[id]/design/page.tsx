@@ -3,6 +3,7 @@ import { describeTokens, themeCss, type DesignTokens } from '@entoli/design';
 import { extractDesignAction, resetDesignTweaksAction, sampleDesignAction, tweakDesignAction } from '../../../actions';
 import { loadApp } from '@/lib/app-page';
 import { designAllowed, tokensOf, type Stored } from '@/lib/design';
+import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Design' };
 export const maxDuration = 300;
@@ -21,7 +22,7 @@ function Preview({ tokens, dark }: { tokens: DesignTokens; dark?: boolean }) {
         <div className="entoli-bar" role="search">
           <span className="entoli-mark" aria-hidden>{'>'}<span className="entoli-wave"><i /><i /><i /></span></span>
           <input className="entoli-input" placeholder="Ask this app" readOnly aria-label="Preview of the Entoli bar" />
-          <button type="button" className="entoli-btn primary">Go</button>
+          <Submit type="button" className="entoli-btn primary">Go</Submit>
         </div>
         <div className="entoli-stage">
           <p className="entoli-said">You: <q>change my email to ana@example.com</q></p>
@@ -30,7 +31,7 @@ function Preview({ tokens, dark }: { tokens: DesignTokens; dark?: boolean }) {
             <div className="entoli-title">Change email</div>
             <ul className="entoli-args"><li><span>New email</span><code>ana@example.com</code></li></ul>
             <p className="entoli-why">It reaches outside the app, so it needs a yes to exactly this.</p>
-            <div className="entoli-actions"><button type="button" className="entoli-btn go">Do exactly this</button><button type="button" className="entoli-btn">Not that</button></div>
+            <div className="entoli-actions"><Submit type="button" className="entoli-btn go">Do exactly this</Submit><Submit type="button" className="entoli-btn">Not that</Submit></div>
           </div>
         </div>
       </div>
@@ -57,8 +58,8 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
       <p className="muted" style={{ margin: 0 }}>So the Entoli bar and card look like they belong to your app. Entoli reads your code (CSS variables, Tailwind and theme files, font imports) and, when a sandbox is running, looks at what people actually see. Then tweak it in plain words.</p>
       {!allowed ? <p className="notice err">The design extractor is part of the L2 plan. <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a></p> : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <form action={extractDesignAction.bind(null, app.id)}><button className="btn primary" disabled={!allowed || !app.repo}>{tokens ? 'Extract again' : 'Extract my design'}</button></form>
-        <form action={sampleDesignAction.bind(null, app.id)}><button className="btn" disabled={!allowed}>Look at the running app</button></form>
+        <form action={extractDesignAction.bind(null, app.id)}><Submit className="btn primary" pending="Reading your styles…" disabled={!allowed || !app.repo}>{tokens ? 'Extract again' : 'Extract my design'}</Submit></form>
+        <form action={sampleDesignAction.bind(null, app.id)}><Submit className="btn" pending="Looking…" disabled={!allowed}>Look at the running app</Submit></form>
       </div>
 
       {tokens ? (
@@ -72,10 +73,10 @@ export default async function DesignPage({ params, searchParams }: { params: Pro
 
           <form action={tweakDesignAction.bind(null, app.id)} className="row card">
             <label>Adjust in your own words<input name="instruction" placeholder="rounder · no shadow · make the accent blue · use #2563eb as the accent" maxLength={200} /></label>
-            <button className="btn primary">Apply</button>
+            <Submit className="btn primary">Apply</Submit>
           </form>
           {stored?.tweaks.length ? (
-            <p className="muted" style={{ margin: 0 }}>Applied: {stored.tweaks.map((t) => `“${t}”`).join(', ')}. <form action={resetDesignTweaksAction.bind(null, app.id)} style={{ display: 'inline' }}><button className="btn small ghost">Undo all</button></form></p>
+            <p className="muted" style={{ margin: 0 }}>Applied: {stored.tweaks.map((t) => `“${t}”`).join(', ')}. <form action={resetDesignTweaksAction.bind(null, app.id)} style={{ display: 'inline' }}><Submit className="btn small ghost">Undo all</Submit></form></p>
           ) : null}
 
           <table><thead><tr><th>Token</th><th><span className="sr-only">Actions</span></th><th>Value</th><th>Where it came from</th></tr></thead>

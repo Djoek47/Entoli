@@ -5,6 +5,7 @@ import { loadApp } from '@/lib/app-page';
 import { integrationAllowed, QUESTIONS, type Answers } from '@/lib/integration';
 import { Refresh } from '../analyze/Refresh';
 import { listAgentEvents } from '@/lib/mcp';
+import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Guided integration' };
 export const maxDuration = 300;
@@ -70,9 +71,9 @@ export default async function IntegratePage({ params, searchParams }: { params: 
               <Diff text={c.diff} />
               {latest.status !== 'pr_opened' ? (
                 <div style={{ display: 'flex', gap: 8 }}>
-                  {c.status !== 'approved' ? <form action={changeStatusAction.bind(null, app.id, latest.id, c.id, 'approved')}><button className="btn primary small">Approve this change</button></form> : null}
-                  {c.status !== 'rejected' ? <form action={changeStatusAction.bind(null, app.id, latest.id, c.id, 'rejected')}><button className="btn small">Reject</button></form> : null}
-                  {c.status !== 'pending' ? <form action={changeStatusAction.bind(null, app.id, latest.id, c.id, 'pending')}><button className="btn ghost small">Undo</button></form> : null}
+                  {c.status !== 'approved' ? <form action={changeStatusAction.bind(null, app.id, latest.id, c.id, 'approved')}><Submit className="btn primary small">Approve this change</Submit></form> : null}
+                  {c.status !== 'rejected' ? <form action={changeStatusAction.bind(null, app.id, latest.id, c.id, 'rejected')}><Submit className="btn small">Reject</Submit></form> : null}
+                  {c.status !== 'pending' ? <form action={changeStatusAction.bind(null, app.id, latest.id, c.id, 'pending')}><Submit className="btn ghost small">Undo</Submit></form> : null}
                 </div>
               ) : null}
             </div>
@@ -80,7 +81,7 @@ export default async function IntegratePage({ params, searchParams }: { params: 
           {latest.status !== 'pr_opened' ? (
             <form action={openPrAction.bind(null, app.id, latest.id)} className="row card">
               <p className="muted" style={{ margin: 0 }}>{approved ? `${approved} approved change${approved > 1 ? 's' : ''} will go into one pull request.` : 'Approve at least one change.'} Nothing else is written.</p>
-              <button className="btn lime" disabled={!approved}>Open pull request</button>
+              <Submit className="btn lime" disabled={!approved}>Open pull request</Submit>
             </form>
           ) : <p className="muted"><a href={`/dashboard/apps/${app.id}/integrate?new=1`}>Start a new integration</a></p>}
         </section>
@@ -111,7 +112,7 @@ export default async function IntegratePage({ params, searchParams }: { params: 
               ))}
             </fieldset>
           ))}
-          <div><button className="btn primary">Prepare the changes</button></div>
+          <div><Submit className="btn primary" pending="Preparing…">Prepare the changes</Submit></div>
         </form>
       ) : null}
     </div>

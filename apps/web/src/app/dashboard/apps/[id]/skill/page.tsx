@@ -2,6 +2,7 @@ import { saveSkillAction } from '../../../actions';
 import { loadApp } from '@/lib/app-page';
 import { AGENT_FILES } from '@/lib/agent-skill';
 import { PLANS } from '@/lib/plans';
+import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Skill' };
 
@@ -28,10 +29,10 @@ export default async function SkillPage({ params, searchParams }: { params: Prom
         ) : <p className="muted" style={{ margin: 0 }}>Part of the L1 and L2 plans. <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a></p>}
       </section>
       <form action={saveSkillAction.bind(null, app.id)} className="stack">
-        <textarea name="skill" defaultValue={json} spellCheck={false} aria-label="entoli.skill.json" />
+        <textarea className="code" name="skill" defaultValue={json} spellCheck={false} aria-label="entoli.skill.json" />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button className="btn">Save draft</button>
-          <button className="btn primary" name="publish" value="1">Save and publish</button>
+          <Submit className="btn">Save draft</Submit>
+          <Submit className="btn primary" name="publish" value="1">Save and publish</Submit>
           <a className="btn ghost" href={`data:application/json;charset=utf-8,${encodeURIComponent(json)}`} download="entoli.skill.json">Download</a>
         </div>
       </form>

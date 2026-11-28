@@ -3,6 +3,7 @@ import { startAnalysisAction } from '../../../actions';
 import { loadApp } from '@/lib/app-page';
 import { ANALYSIS_LIMITS, listAnalyses } from '@/lib/analysis';
 import { Refresh } from './Refresh';
+import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Analyze' };
 export const maxDuration = 300;
@@ -27,7 +28,7 @@ export default async function AnalyzePage({ params, searchParams }: { params: Pr
           {' '}The result is saved as a draft: nothing is published until you do it in the Skill tab.
         </p>
         <form action={startAnalysisAction.bind(null, app.id)}>
-          <button className="btn primary" disabled={!app.repo || live}>{live ? 'Analyzing…' : runs.length ? 'Analyze again' : 'Analyze'}</button>
+          <Submit className="btn primary" pending="Starting the analysis…" disabled={!app.repo || live}>{live ? 'Analyzing…' : runs.length ? 'Analyze again' : 'Analyze'}</Submit>
           {!app.repo ? <span className="muted"> Add the repository in the <a href={`/dashboard/apps/${app.id}/map`}>Map</a> tab first.</span> : null}
         </form>
       </section>

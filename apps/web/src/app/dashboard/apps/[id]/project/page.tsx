@@ -4,6 +4,7 @@ import { PLANS } from '@/lib/plans';
 import { compare, isProject, projectFilesOf, type Side } from '@/lib/project';
 import { explainFailure } from '@/lib/sandbox-hints';
 import { Refresh } from '../analyze/Refresh';
+import { Submit } from '@/components/Submit';
 
 export const metadata = { title: 'Project' };
 export const maxDuration = 300;
@@ -22,7 +23,7 @@ function SideCard({ title, side, appId, original }: { title: string; side: Side;
       {side.error ? (() => { const h = explainFailure(side.error); return <p className="notice err" role="alert" style={{ margin: 0 }}><strong>{h?.what}</strong> {h?.fix}</p>; })() : null}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {ready ? <a className="btn small" href={side.url!} target="_blank" rel="noreferrer">Open</a> : null}
-        {ready ? <form action={(original ? checkOriginalAction : runChecksAction).bind(null, appId, side.sandboxId!)}><button className="btn small">Run the checks</button></form> : null}
+        {ready ? <form action={(original ? checkOriginalAction : runChecksAction).bind(null, appId, side.sandboxId!)}><Submit className="btn small" pending="Checking…">Run the checks</Submit></form> : null}
       </div>
     </div>
   );
@@ -50,8 +51,8 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
       {!allowed ? <p className="notice err">Running a project in the sandbox and connecting your agent are part of the L2 plan. <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a></p> : null}
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <form action={startSandboxAction.bind(null, app.id)}><button className="btn primary" disabled={!allowed || booting}>Run the new app</button></form>
-        {rebuild ? <form action={startOriginalSandboxAction.bind(null, app.id)}><button className="btn" disabled={!allowed || booting}>Run the original</button></form> : null}
+        <form action={startSandboxAction.bind(null, app.id)}><Submit className="btn primary" pending="Starting…" disabled={!allowed || booting}>Run the new app</Submit></form>
+        {rebuild ? <form action={startOriginalSandboxAction.bind(null, app.id)}><Submit className="btn" pending="Starting…" disabled={!allowed || booting}>Run the original</Submit></form> : null}
         <a className="btn" href={`/api/apps/${app.id}/project`}>Download as zip</a>
       </div>
       {booting ? <Refresh everyMs={2500} /> : null}

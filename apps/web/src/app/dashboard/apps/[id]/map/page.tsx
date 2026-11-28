@@ -5,6 +5,8 @@ import { actLayer } from '@entoli/sdk/skill';
 import { PLANS } from '@/lib/plans';
 import { loadApp } from '@/lib/app-page';
 import { githubAppConfigured, installUrl } from '@/lib/github';
+import { Submit } from '@/components/Submit';
+import { AutoSelect } from '@/components/AutoSelect';
 
 export const metadata = { title: 'Map' };
 
@@ -37,8 +39,8 @@ export default async function MapPage({ params, searchParams }: { params: Promis
       <section className="card stack">
         <h2 style={{ margin: 0 }}>Repository</h2>
         <form action={setRepoAction.bind(null, app.id)} className="row">
-          <label>owner/name<input name="repo" defaultValue={app.repo ?? ''} required /></label>
-          <button className="btn">Save</button>
+          <label>owner/name, or owner/name#folder<input name="repo" defaultValue={app.repo ? `${app.repo}${app.subdir ? `#${app.subdir}` : ''}` : ''} required spellCheck={false} /></label>
+          <Submit className="btn">Save</Submit>
         </form>
         {githubAppConfigured() && install ? (
           <p style={{ margin: 0 }}><a className="btn lime" href={install}>{app.installationId ? 'Change GitHub access' : 'Connect with GitHub (read-only)'}</a> <span className="muted">Needed for private repositories.</span></p>
@@ -57,7 +59,7 @@ export default async function MapPage({ params, searchParams }: { params: Promis
           <section className="card stack">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <h2 style={{ margin: 0 }}>What should Entoli take over?</h2>
-              <form action={proposeFormAction.bind(null, app.id)}><button className="btn small" disabled={!PLANS[app.plan].integration}>{prop ? 'Propose again' : 'Propose'}</button></form>
+              <form action={proposeFormAction.bind(null, app.id)}><Submit className="btn small" pending="Thinking…" disabled={!PLANS[app.plan].integration}>{prop ? 'Propose again' : 'Propose'}</Submit></form>
             </div>
             {!PLANS[app.plan].integration ? <p className="notice err" style={{ margin: 0 }}>The proposal conversation is part of the L2 plan. <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a></p> : null}
             {prop ? (
@@ -74,8 +76,8 @@ export default async function MapPage({ params, searchParams }: { params: Promis
                 })}
                 <div style={{ display: 'flex', gap: 8 }}>
                   {prop.applied
-                    ? <><span className="pill ok">applied</span><form action={undoProposalFormAction.bind(null, app.id)}><button className="btn small ghost">Undo</button></form></>
-                    : <form action={acceptProposalFormAction.bind(null, app.id)}><button className="btn primary" disabled={!(prop.items as { change: boolean }[]).some((i) => i.change)}>Accept the proposal</button></form>}
+                    ? <><span className="pill ok">applied</span><form action={undoProposalFormAction.bind(null, app.id)}><Submit className="btn small ghost">Undo</Submit></form></>
+                    : <form action={acceptProposalFormAction.bind(null, app.id)}><Submit className="btn primary" pending="Applying…" disabled={!(prop.items as { change: boolean }[]).some((i) => i.change)}>Accept the proposal</Submit></form>}
                 </div>
                 <p className="muted" style={{ margin: 0 }}>You can still set any feature yourself in the table below, or by voice: “why is delete manual?”, “move search to layer one”.</p>
               </>
@@ -87,21 +89,20 @@ export default async function MapPage({ params, searchParams }: { params: Promis
         <section>
           <h2>Acts</h2>
           <p className="muted">Choose a layer for each act: <strong>L2</strong>, Entoli AI answers and makes the change on the card; <strong>L1</strong>, only the device can trigger it, the AI never sees it; <strong>off</strong>, not connected at all (keep sensitive things manual).</p>
-          <table><thead><tr><th>Act</th><th>Phrases</th><th>Slots</th><th>Radius</th><th>Contract</th><th>Layer</th></tr></thead>
+          <table className="rtable"><thead><tr><th>Act</th><th>Phrases</th><th>Slots</th><th>Radius</th><th>Contract</th><th>Layer</th></tr></thead>
             <tbody>{skill.acts.map((a) => (
               <tr key={a.name}><td><code>{a.name}</code><div className="muted">{a.title}</div></td>
-                <td>{a.phrases.slice(0, 3).join(', ')}</td>
-                <td className="mono">{Object.entries(a.slots ?? {}).map(([k, s]) => `${k}:${s.type}`).join(' ')}</td>
-                <td><span className={`pill ${a.radius === 'external' ? 'warn' : ''}`}>{a.radius}</span></td>
-                <td className="muted">{[a.undo ? 'undo' : 'no undo', a.kind === 'setting' ? 'setting' : '', a.exact ? 'exact' : '', a.voiceOnly ? 'voice only' : ''].filter(Boolean).join(' · ')}</td>
-                <td>
+                <td data-label="Phrases">{a.phrases.slice(0, 3).join(', ')}</td>
+                <td data-label="Slots" className="mono">{Object.entries(a.slots ?? {}).map(([k, s]) => `${k}:${s.type}`).join(' ')}</td>
+                <td data-label="Radius"><span className={`pill ${a.radius === 'external' ? 'warn' : ''}`}>{a.radius}</span></td>
+                <td data-label="Contract" className="muted">{[a.undo ? 'undo' : 'no undo', a.kind === 'setting' ? 'setting' : '', a.exact ? 'exact' : '', a.voiceOnly ? 'voice only' : ''].filter(Boolean).join(' · ')}</td>
+                <td data-label="Layer">
                   <form key={`${a.name}-${actLayer(skill, a)}`} action={setActLayerAction.bind(null, app.id, a.name)} style={{ display: 'flex', gap: 6 }}>
-                    <select name="layer" defaultValue={actLayer(skill, a)} aria-label={`Layer for ${a.name}`} style={{ minHeight: 32, padding: '4px 8px', width: 'auto' }}>
-                      <option value="L2" disabled={!PLANS[app.plan].ai}>L2 · AI answers</option>
-                      <option value="L1">L1 · device only</option>
-                      <option value="off">off · not connected</option>
-                    </select>
-                    <button className="btn small">Set</button>
+                    <AutoSelect name="layer" defaultValue={actLayer(skill, a)} label={`Layer for ${a.name}`} options={[
+                      { value: 'L2', label: 'L2 · AI answers', disabled: !PLANS[app.plan].ai },
+                      { value: 'L1', label: 'L1 · device only' },
+                      { value: 'off', label: 'off · not connected' },
+                    ]} />
                   </form>
                 </td></tr>
             ))}</tbody></table>

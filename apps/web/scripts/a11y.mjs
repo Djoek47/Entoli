@@ -15,7 +15,7 @@ const browser = await chromium.launch(process.env.ENTOLI_CHROMIUM_PATH ? { execu
 const setup = await (await browser.newContext()).newPage();
 await setup.goto(`${base}/dashboard`);
 await setup.fill('input[name=name]', 'A11y audit');
-await setup.click('form[aria-label="New app"] button');
+await setup.click('button:has-text("Create the app")');
 await setup.waitForURL(/\/dashboard\/apps\/.+\/map/);
 const id = setup.url().match(/apps\/([^/]+)/)[1];
 
