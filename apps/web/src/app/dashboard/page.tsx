@@ -21,7 +21,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       ) : (
         <div className="grid apps">
           {apps.map((a) => (
-            <a key={a.id} className="card" href={`/dashboard/apps/${a.id}/map`}>
+            <a key={a.id} className="card" href={`/dashboard/apps/${a.id}/studio`}>
               <div className="kicker">{PLANS[a.plan].name}</div>
               <h2 className="sub"  style={{ margin: '6px 0' }}>{a.name}</h2>
               <div className="muted mono">{a.origin?.kind === 'blank' ? 'started from empty' : a.origin?.kind === 'rebuild' ? `rebuild of ${a.repo}` : a.repo ? `${a.repo}${a.subdir ? `#${a.subdir}` : ''}` : 'no repository yet'}</div>

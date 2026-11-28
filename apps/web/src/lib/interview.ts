@@ -18,7 +18,7 @@ import type { Skill } from '@entoli/sdk/skill';
 import { categoryOf, classify, type Classification, type CategoryId } from './classify';
 
 export type TopicKind = 'purpose' | 'audience' | 'top-task' | 'cannot' | 'tone' | 'category' | 'act' | 'screen';
-export type Topic = { id: string; kind: TopicKind; weight: number; ask: string; act?: string; screen?: string; why?: string };
+export type Topic = { id: string; kind: TopicKind; weight: number; ask: string; act?: string; screen?: string; why?: string; covers?: string[] };
 
 export type Turn = { topic: string; q: string; a: string | null; via: 'voice' | 'text'; at: string };
 
@@ -56,7 +56,7 @@ export function buildTopics(skill: Skill | null, c: Classification, sources: Rec
     { id: 'audience', kind: 'audience', weight: 8, ask: 'Who uses it? Anything about them I should know, like whether they are on the move, at a desk, or new to apps like this?' },
     { id: 'top-task', kind: 'top-task', weight: 9, ask: 'If people could do only one thing by voice, what should it be?' },
   ];
-  for (const cq of categoryOf(c.category).questions) topics.push({ id: `cat:${cq.id}`, kind: 'category', weight: cq.weight, ask: cq.ask, why: cq.why });
+  for (const cq of categoryOf(c.category).questions) topics.push({ id: `cat:${cq.id}`, kind: 'category', weight: cq.weight, ask: cq.ask, why: cq.why, ...(cq.covers ? { covers: cq.covers } : {}) });
   for (const a of (skill?.acts ?? []).filter((x) => !x.name.startsWith('nav.')).slice(0, MAX_ACT_TOPICS)) {
     const where = sources[a.name]?.[0];
     const found = where ? `I found "${a.title ?? a.name}" in ${where.file}` : `There is "${a.title ?? a.name}"`;
@@ -153,6 +153,8 @@ export async function answer(s: InterviewState, text: string, opts: { via?: 'voi
   const skipped = SKIP.test(text) || !text.trim();
   const next: InterviewState = { ...s, phrased: undefined, answered: { ...s.answered, [t.id]: skipped ? null : text.trim() }, turns: [...s.turns, { topic: t.id, q: phrase(t, s), a: skipped ? null : text.trim(), via: opts.via ?? 'text', at: (opts.now ?? new Date()).toISOString() }] };
   next.profile = skipped ? s.profile : readAnswer(t, text, s.profile);
+  // A question that also answers a generic one ("what do people do most" ≈ "the one thing by voice").
+  if (!skipped) for (const id of t.covers ?? []) if (!(id in next.answered)) { next.answered[id] = text.trim(); if (id === 'top-task') next.profile = { ...next.profile, topTask: text.trim() }; }
   // A long answer often covers more than was asked: a model notices; without one, the purpose answer can reclassify.
   if (!skipped && opts.brain) {
     try {

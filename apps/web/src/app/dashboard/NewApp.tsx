@@ -100,11 +100,24 @@ export function NewApp({ connect, start, first }: { connect: Action; start: Acti
         </>
       ) : null}
 
+      <fieldset className="choice">
+        <legend style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>How deep should Entoli go?</legend>
+        <label className="choice-card">
+          <input type="radio" name="level" value="L1" defaultChecked />
+          <strong>Layer 1: the menus answer</strong>
+          <span className="muted">People say or type what they want; their device matches it to one of your features and the menu does it. No AI at runtime, so no running cost. Best for apps with clear, short actions.</span>
+        </label>
+        <label className="choice-card">
+          <input type="radio" name="level" value="L2" />
+          <strong>Layer 2: Entoli's AI answers</strong>
+          <span className="muted">Entoli understands whole sentences ("book Maya for Friday at 3"), answers questions about your app and fills in the details, then makes the change through your menus. Deeper interview and integration, so it uses about twice the tokens.</span>
+        </label>
+      </fieldset>
+
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <Submit className="btn primary" pending={pendingText} disabled={!!repoError || (needsRepo && !spec)}>
           {mode === 'connect' ? 'Create the app' : mode === 'blank' ? 'Start the project' : 'Copy and start'}
         </Submit>
-        {mode !== 'connect' ? <span className="muted" style={{ fontSize: 13 }}>Running it and connecting your agent are on the L2 plan; starting is free.</span> : null}
       </div>
     </form>
   );

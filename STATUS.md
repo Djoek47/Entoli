@@ -319,5 +319,21 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Admin** (`ADMIN_LOGINS=login1,login2`): never blocked, unlimited tokens, and `/dashboard/admin` lists accounts and can give tokens or give/remove access without Stripe (for testers). In local development the dev user is the admin.
 - Tests: 6 new (ledger, idempotent grants, enforcement on/off, admin, refusal message on a real action, the whole Stripe path with real signing: subscribe → apps open → monthly grants once per invoice → cancel keeps tokens; packs once paid, once).
 
+## Launch step 3 — the Studio: read, interview by voice, style, integrate, try on a phone, feedback — done
+
+**Real, driven end to end in a real browser** (create an app from the real GitHub repo → read and map → interview → phone preview → feedback)
+- **Integration level chosen at the start** (Add an app): **Layer 1, the menus answer** (the device matches what people say to a feature; no AI at runtime, no running cost) or **Layer 2, Entoli's AI answers** (whole sentences, answers about the app, fills in details; deeper interview and integration, about twice the tokens). It is written into the skill.
+- **App categories** (`lib/classify.ts`): store, restaurant/menu, booking, social, messaging, productivity, media, game, dashboard, finance, health, education, travel, CRM, developer tool, marketplace, general: classified from the features, screens, routes and dependencies the scan found, and re-classified from what the owner says. Each category brings its own questions (a store is asked whether people may buy by voice; a game whether "pause" must always work; a dashboard which filters matter).
+- **The interview** (`lib/interview.ts`, pattern from Circe et Venus' mimic interview: answers → a structured profile patch): what the app is for, the category's questions, then each feature found in the code by name and file ("I found "Add note" in src/App.tsx: what does it do, can it be undone?"), what the app cannot do, the tone. Natural phrasing, no question asked twice in other words, "skip" works and is acknowledged kindly. With `ANTHROPIC_API_KEY`, Claude reads long answers that cover several topics and phrases the next question from what was just said. **Context bar** 0-99%.
+- Answers are **written into the skill**, only ever stricter: "it cannot be undone" removes undo, "it notifies the team" makes it affect other people, descriptions, an "about this app" answer, and honest "No, Fieldnotes can't print" answers.
+- **Voice first**: turn the microphone on once; Entoli asks out loud, the answer is heard, the next question is asked. Typing works too. Each turn costs 5 tokens (10 on Layer 2).
+- **Studio** tab (first tab; new apps open on it): an **integration progress bar** across read → interview → style → integrate → try → feedback. It stops at 99% until the owner says the menus work: on the main features for Layer 1, on every exposed feature for Layer 2.
+- **Phone preview**: the real Entoli bar with the app's skill inside a phone frame, clearly labelled as a simulation (each feature says what it would do); with a sandbox running, the real app can be shown in the frame instead. "Works" / "Needs a fix" per feature.
+- SDK: `mount({ global: false })` so a local bar (the preview) never takes over the page's own instance.
+- Fixed on the way: the dashboard header overflowed on a phone; "Read my code" from the Studio jumped to another tab.
+- Tests: 9 interview/classification tests, 1 SDK test; accessibility audit clean on 24 pages × 2 widths; UX checks updated.
+
+**Not yet**: the Ship step still uses the existing pull-request page (approve-and-merge from Entoli comes next); voice across the whole site for paid accounts comes next; the interview's model path is not run live (no key here).
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

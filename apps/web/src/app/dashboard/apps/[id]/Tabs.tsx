@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 
 /** In the order people use them. "Project" only exists for apps started on Entoli. */
 export const TABS = [
-  ['project', 'Project'], ['analyze', 'Analyze'], ['map', 'Map'], ['knowledge', 'Knowledge'], ['skill', 'Skill'],
+  ['studio', 'Studio'], ['project', 'Project'], ['analyze', 'Analyze'], ['map', 'Map'], ['knowledge', 'Knowledge'], ['skill', 'Skill'],
   ['design', 'Design'], ['integrate', 'Integrate'], ['sandbox', 'Sandbox'], ['test', 'Test'],
   ['keys', 'Keys'], ['usage', 'Usage'],
 ] as const;

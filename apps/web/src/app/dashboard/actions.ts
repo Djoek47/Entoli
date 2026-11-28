@@ -14,12 +14,12 @@ export async function createAppAction(form: FormData) {
   const db = await getDb();
   let id: string;
   try {
-    const { app } = await createApp(db, user.id, { name: String(form.get('name') ?? ''), repo: String(form.get('repo') ?? '') });
+    const { app } = await createApp(db, user.id, { name: String(form.get('name') ?? ''), repo: String(form.get('repo') ?? ''), level: form.get('level') === 'L2' ? 'L2' : 'L1' });
     id = app.id;
   } catch (e) {
     redirect(`/dashboard?error=${q((e as Error).message)}`);
   }
-  redirect(`/dashboard/apps/${id}/map`);
+  redirect(`/dashboard/apps/${id}/studio`);
 }
 
 export async function startProjectAction(form: FormData) {
@@ -34,15 +34,15 @@ export async function startProjectAction(form: FormData) {
     if (how === 'rebuild') {
       const spec = parseRepoSpec(String(form.get('repo') ?? ''));
       if (!spec) throw new Error('Choose the original repository (owner/name, or owner/name#folder for an app inside a monorepo).');
-      id = (await startRebuild(db, user.id, { name, repo: spec.repo, subdir: spec.subdir })).appId;
+      id = (await startRebuild(db, user.id, { name, repo: spec.repo, subdir: spec.subdir, level: form.get('level') === 'L2' ? 'L2' : 'L1' })).appId;
     } else {
       const t = String(form.get('template') ?? 'static');
-      id = (await startBlank(db, user.id, { name, description: String(form.get('description') ?? ''), template: t === 'vite' || t === 'next' ? t : 'static' })).appId;
+      id = (await startBlank(db, user.id, { name, description: String(form.get('description') ?? ''), template: t === 'vite' || t === 'next' ? t : 'static', level: form.get('level') === 'L2' ? 'L2' : 'L1' })).appId;
     }
   } catch (e) {
     redirect(`/dashboard?error=${q((e as Error).message)}`);
   }
-  redirect(`/dashboard/apps/${id}/project`);
+  redirect(`/dashboard/apps/${id}/studio`);
 }
 
 /** For the voice act: starts a blank project and returns where to go (no redirect, so the bar can say what happened). */
@@ -177,20 +177,21 @@ export async function signOutAction() {
 }
 
 
-export async function startAnalysisAction(appId: string) {
+export async function startAnalysisAction(appId: string, form?: FormData) {
+  const page = form?.get('back') === 'studio' ? 'studio' : 'analyze';
   const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
   if (!app) redirect('/dashboard');
   const { hit } = await import('@/lib/ratelimit');
-  if (!(await hit(db, `analyze:${user.id}`, 10, 3_600_000)).ok) redirect(`/dashboard/apps/${appId}/analyze?error=${encodeURIComponent('Ten analyses an hour at most. Try again later.')}`);
+  if (!(await hit(db, `analyze:${user.id}`, 10, 3_600_000)).ok) redirect(`/dashboard/apps/${appId}/${page}?error=${encodeURIComponent('Ten analyses an hour at most. Try again later.')}`);
   const { queueAnalysis, runAnalysis } = await import('@/lib/analysis');
   const q = await queueAnalysis(db, app);
-  if ('error' in q) redirect(`/dashboard/apps/${appId}/analyze?error=${encodeURIComponent(q.error)}`);
+  if ('error' in q) redirect(`/dashboard/apps/${appId}/${page}?error=${encodeURIComponent(q.error)}`);
   const { after } = await import('next/server');
   // Runs after the response is sent; the page polls the job row.
   after(() => runAnalysis(db, app, q.id));
-  redirect(`/dashboard/apps/${appId}/analyze`);
+  redirect(`/dashboard/apps/${appId}/${page}`);
 }
 
 export async function setOriginsAction(appId: string, form: FormData) {
@@ -402,7 +403,8 @@ export async function stopSandboxAction(appId: string, sandboxId: string) {
   revalidatePath(`/dashboard/apps/${appId}/sandbox`);
 }
 
-export async function extractDesignAction(appId: string) {
+export async function extractDesignAction(appId: string, form?: FormData) {
+  const page = form?.get('back') === 'studio' ? 'studio' : 'design';
   const user = await requireMember();
   const db = await getDb();
   const app = await getApp(db, user.id, appId);
@@ -414,8 +416,8 @@ export async function extractDesignAction(appId: string) {
     // If a sandbox is running, also look at what people actually see.
     const [sbx] = await latestSandbox(db, appId);
     if (sbx?.status === 'ready' && sbx.url) await sampleFromUrl(db, (await getApp(db, user.id, appId))!, sbx.url);
-  } catch (e) { redirect(`/dashboard/apps/${appId}/design?error=${encodeURIComponent((e as Error).message.slice(0, 300))}`); }
-  revalidatePath(`/dashboard/apps/${appId}/design`);
+  } catch (e) { redirect(`/dashboard/apps/${appId}/${page}?error=${encodeURIComponent((e as Error).message.slice(0, 300))}`); }
+  revalidatePath(`/dashboard/apps/${appId}/${page}`);
 }
 
 export async function sampleDesignAction(appId: string) {

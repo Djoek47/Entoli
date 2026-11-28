@@ -1,0 +1,1 @@
+ALTER TABLE "apps" ADD COLUMN "level" text DEFAULT 'L1' NOT NULL;

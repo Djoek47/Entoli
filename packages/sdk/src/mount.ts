@@ -13,6 +13,8 @@ import { webSpeech, type SpeechProvider } from './voice.js';
 export type MountOptions = Omit<EntoliOptions, 'skill' | 'mode'> & StageOptions & {
   /** Where to draw the command bar and Stage. Left out, nothing is drawn (headless). */
   el?: string | HTMLElement | null;
+  /** false: this bar is local (a preview); `defineAct`, `useEntoli` and `getEntoli` keep using the page's main instance. Default true. */
+  global?: boolean;
   /** The parsed entoli.skill.json. Validated on mount; an invalid skill throws. */
   skill: unknown;
   mode?: Mode;
@@ -43,7 +45,7 @@ function setCurrent(e: Entoli | null): void {
 
 export function mount(opts: MountOptions): Mounted {
   const skill = assertSkill(opts.skill);
-  const { el, fonts, placeholder, speech, speak, document: doc, ...rest } = opts;
+  const { el, fonts, placeholder, speech, speak, document: doc, global: isGlobal = true, ...rest } = opts;
   const entoli = new Entoli({ ...rest, skill, ...(opts.mode ? { mode: opts.mode } : {}) }) as Mounted;
 
   let stage: StageHandle | null = null;
@@ -66,7 +68,8 @@ export function mount(opts: MountOptions): Mounted {
     entoli.reset();
     if (current === entoli) setCurrent(null);
   };
-  setCurrent(entoli);
+  // A second, local bar (a preview, a demo inside a page) must not take over the page's own instance.
+  if (isGlobal) setCurrent(entoli);
   return entoli;
 }
 

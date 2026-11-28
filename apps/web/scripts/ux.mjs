@@ -33,22 +33,17 @@ await (async () => {
   await page.fill('input[name=repo]', 'Djoek47/entoli#examples/notes-app');
   await page.fill('input[name=name]', 'UX check');
   await page.click('button:has-text("Create the app")');
-  await page.waitForURL(/\/map/);
-  ok(true, 'created, landed on the map');
-  ok((await page.locator('.tabs a').allInnerTexts()).join(',') === 'Analyze,Map,Knowledge,Skill,Design,Integrate,Sandbox,Test,Keys,Usage,Billing', 'tabs in workflow order, no Project tab for a repo app');
+  await page.waitForURL(/\/studio/);
+  ok(true, 'created, landed on the Studio');
+  await page.goto(page.url().replace(/studio$/, 'map'));
+  ok((await page.locator('.tabs a').allInnerTexts()).join(',') === 'Studio,Analyze,Map,Knowledge,Skill,Design,Integrate,Sandbox,Test,Keys,Usage', 'tabs in workflow order, no Project tab for a repo app');
   // analyze with the pending state visible
   await page.goto(page.url().replace(/map$/, 'analyze'));
   const btn = page.locator('button:has-text("Analyze")');
   await btn.click();
   await page.waitForSelector('text=Recognised', { timeout: 120000 });
   ok(true, 'analysis ran and recognised the app');
-  // checklist: collapsed after 2 steps, toggle remembered
   await page.goto(page.url().replace(/analyze$/, 'map')); await page.waitForTimeout(600);
-  ok(await page.locator('.checklist ol').isHidden(), 'checklist collapsed to a progress strip once under way');
-  await page.click('.checklist button'); ok(await page.locator('.checklist ol').isVisible(), 'all steps on request');
-  await page.reload(); await page.waitForTimeout(600);
-  ok(await page.locator('.checklist ol').isVisible(), 'remembered after reload');
-  await page.click('.checklist button');
   // layer select saves itself
   const sel = page.locator('select[aria-label^="Layer for"]').first();
   const actName = (await sel.getAttribute('aria-label')).replace('Layer for ', '');

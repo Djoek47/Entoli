@@ -391,3 +391,19 @@ describe('runtime: readOnly', () => {
     expect(fn).not.toHaveBeenCalled();
   });
 });
+
+describe('mount: a local bar does not take over the page', async () => {
+  const { mount, defineAct, getEntoli } = await import('../src/mount.js');
+  const { skill } = await import('./fixture.js');
+  it('global: false leaves the main instance and its acts alone', () => {
+    const main = mount({ skill });
+    const off = defineAct('note.create', {}, () => null);
+    const local = mount({ skill, global: false });
+    expect(getEntoli()).toBe(main);
+    expect(main.registered()).toContain('note.create');
+    expect(local.registered()).not.toContain('note.create');
+    local.unmount();
+    expect(getEntoli()).toBe(main);
+    off(); main.unmount();
+  });
+});

@@ -16,11 +16,11 @@ const setup = await (await browser.newContext()).newPage();
 await setup.goto(`${base}/dashboard`);
 await setup.fill('input[name=name]', 'A11y audit');
 await setup.click('button:has-text("Create the app")');
-await setup.waitForURL(/\/dashboard\/apps\/.+\/map/);
+await setup.waitForURL(/\/dashboard\/apps\/.+\/studio/);
 const id = setup.url().match(/apps\/([^/]+)/)[1];
 
-const tabs = ['map', 'project', 'analyze', 'knowledge', 'skill', 'keys', 'usage', 'billing', 'design', 'integrate', 'sandbox', 'test'];
-const paths = ['/', '/pricing', '/docs', '/docs/voice', '/docs/skill', '/docs/safety', '/privacy', '/terms', '/dashboard', ...tabs.map((t) => `/dashboard/apps/${id}/${t}`)];
+const tabs = ['studio', 'map', 'project', 'analyze', 'knowledge', 'skill', 'keys', 'usage', 'billing', 'design', 'integrate', 'sandbox', 'test'];
+const paths = ['/', '/pricing', '/docs', '/docs/voice', '/docs/skill', '/docs/safety', '/privacy', '/terms', '/dashboard', '/dashboard/billing', '/dashboard/admin', ...tabs.map((t) => `/dashboard/apps/${id}/${t}`)];
 let problems = 0;
 for (const [label, viewport] of [['phone', { width: 375, height: 800 }], ['desktop', { width: 1280, height: 900 }]]) {
   const ctx = await browser.newContext({ viewport });

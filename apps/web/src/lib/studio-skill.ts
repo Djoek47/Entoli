@@ -1,7 +1,7 @@
 /** The dashboard's own skill (the voice tool). Client-safe: no server imports. */
 import { validateSkill, type Skill } from '@entoli/sdk/skill';
 
-const TABS = ['project', 'analyze', 'map', 'knowledge', 'skill', 'keys', 'usage', 'billing', 'design', 'integrate', 'sandbox', 'test'];
+const TABS = ['studio', 'project', 'analyze', 'map', 'knowledge', 'skill', 'keys', 'usage', 'billing', 'design', 'integrate', 'sandbox', 'test'];
 
 export const STUDIO_SKILL: Skill = {
   entoli: '0.1',

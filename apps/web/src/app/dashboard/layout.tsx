@@ -16,15 +16,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <>
       <header className="top"><div className="wrap">
         <Logo href="/dashboard" />
-        <a href="/dashboard" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Apps</a>
-        <a href="/dashboard/billing" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Billing</a>
-        {admin ? <a href="/dashboard/admin" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Admin</a> : null}
-        <a href="/docs" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Docs</a>
+        <nav className="topnav" aria-label="Main">
+          <a href="/dashboard" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Apps</a>
+          <a href="/dashboard/billing" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Billing</a>
+          {admin ? <a href="/dashboard/admin" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Admin</a> : null}
+          <a href="/docs" className="muted" style={{ textDecoration: 'none', fontWeight: 600 }}>Docs</a>
+        </nav>
         <span className="spacer" />
         <a className="pill tokens" href="/dashboard/billing" title="Your tokens">{tokens === null ? '∞' : tokens.toLocaleString()} tokens</a>
         <span className="who">
           {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : null}
-          {user.login}
+          <span className="who-name">{user.login}</span>
           {authConfigured ? <form action={signOutAction}><Submit className="btn ghost small">Sign out</Submit></form> : <span className="pill warn">dev mode</span>}
         </span>
       </div></header>

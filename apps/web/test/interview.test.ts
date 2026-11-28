@@ -124,3 +124,17 @@ describe('stored, charged, written into the skill', () => {
     expect((await getInterview(db, app.id))!.context).toBe(r.state.context);
   });
 });
+
+describe('no question asked twice in other words', () => {
+  it('"what do people do most" also answers "the one thing by voice"', async () => {
+    let s = startState(notes);
+    s = await answer(s, 'Notes for the field.');
+    expect(s.current).toBe('cat:capture');
+    s = await answer(s, 'Adding a note, by far.');
+    expect(s.answered['top-task']).toBe('Adding a note, by far.');
+    expect(s.profile.topTask).toBe('Adding a note, by far.');
+    let asked = [s.current];
+    while (s.current) { s = await answer(s, 'skip'); asked.push(s.current); }
+    expect(asked).not.toContain('top-task');
+  });
+});

@@ -242,21 +242,21 @@ export function nameFromDescription(description: string): string {
   return words.length ? words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ') : 'New app';
 }
 
-export async function startBlank(db: DB, ownerId: string, input: { name: string; description: string; template?: Template }, deps: { drafter?: SkillDrafter; bundle?: string } = {}) {
+export async function startBlank(db: DB, ownerId: string, input: { name: string; description: string; template?: Template; level?: 'L1' | 'L2' }, deps: { drafter?: SkillDrafter; bundle?: string } = {}) {
   const description = input.description.trim().slice(0, 2000);
   if (!description) throw new Error('Describe the app you want to build, in a sentence or two.');
   // Drafting costs money: more for people who pay.
   const paid = (await listApps(db, ownerId)).some((a) => PLANS[a.plan].priceUsd > 0);
   const perDay = paid ? 10 : 2;
   if (!(await hit(db, `blank:${ownerId}`, perDay, 86_400_000)).ok) throw new Error(`${perDay} new projects a day at most${paid ? '' : ' on the free plan'}. Try again tomorrow.`);
-  const { app } = await createApp(db, ownerId, { name: input.name });
+  const { app } = await createApp(db, ownerId, { name: input.name, ...(input.level ? { level: input.level } : {}) });
   await db.update(apps).set({ origin: { kind: 'blank', description, template: input.template ?? 'static' } }).where(eq(apps.id, app.id));
   if (deps.drafter || hasAnthropicKey()) {
     const out = await charge(db, app.id, 'draftSkill');
     if (out) { await db.delete(apps).where(eq(apps.id, app.id)); throw new Error(out); }
   }
   const { skill, drafted, note } = await draftSkill(app.name, description, deps.drafter);
-  const saved = await saveSkill(db, ownerId, app.id, skill, 'draft');
+  const saved = await saveSkill(db, ownerId, app.id, { ...skill, layer: input.level ?? skill.layer }, 'draft');
   if (!saved.ok) throw new Error(saved.errors.join(' '));
   const bundle = deps.bundle ?? (await sdkBundle());
   for (const f of scaffold(app.name, skill, bundle, input.template ?? 'static')) await writeProjectFile(db, app.id, f.path, f.content);
@@ -295,12 +295,12 @@ async function readSource(f: Fetched): Promise<{ path: string; content: string }
   return out;
 }
 
-export async function startRebuild(db: DB, ownerId: string, input: { name: string; repo: string; subdir?: string | null }, deps: { source?: (repo: string) => Promise<Fetched> } = {}) {
+export async function startRebuild(db: DB, ownerId: string, input: { name: string; repo: string; subdir?: string | null; level?: 'L1' | 'L2' }, deps: { source?: (repo: string) => Promise<Fetched> } = {}) {
   // Copying downloads a whole repository: limit it per person, more for people who pay.
   const paid = (await listApps(db, ownerId)).some((a) => PLANS[a.plan].priceUsd > 0);
   const perDay = paid ? 20 : 3;
   if (!(await hit(db, `rebuild:${ownerId}`, perDay, 86_400_000)).ok) throw new Error(`${perDay} copies a day at most${paid ? '' : ' on the free plan'}. Try again tomorrow.`);
-  const { app } = await createApp(db, ownerId, { name: input.name, repo: input.repo, subdir: input.subdir ?? null });
+  const { app } = await createApp(db, ownerId, { name: input.name, repo: input.repo, subdir: input.subdir ?? null, ...(input.level ? { level: input.level } : {}) });
   if (!app.repo) throw new Error('Choose the original repository to rebuild.');
   await db.update(apps).set({ origin: { kind: 'rebuild' } }).where(eq(apps.id, app.id));
   let fetched: Fetched | null = null;

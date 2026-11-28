@@ -38,7 +38,7 @@ export async function getApp(db: DB, ownerId: string, appId: string) {
 export { parseRepo, parseRepoSpec } from './repo-spec';
 import { parseRepoSpec } from './repo-spec';
 
-export async function createApp(db: DB, ownerId: string, input: { name: string; repo?: string | null; subdir?: string | null }) {
+export async function createApp(db: DB, ownerId: string, input: { name: string; repo?: string | null; subdir?: string | null; level?: 'L1' | 'L2' }) {
   const name = input.name.trim().slice(0, 80);
   if (!name) throw new Error('Give the app a name.');
   let repo: string | null = null;
@@ -55,7 +55,7 @@ export async function createApp(db: DB, ownerId: string, input: { name: string; 
   // A subscribed account opens every paid feature on every app it owns, new ones included.
   const [owner] = await db.select({ status: users.subscriptionStatus }).from(users).where(eq(users.id, ownerId));
   const plan = ['active', 'trialing', 'past_due'].includes(owner?.status ?? '') ? 'l2' as const : 'developer' as const;
-  const [row] = await db.insert(apps).values({ ownerId, name, repo, subdir, plan }).returning();
+  const [row] = await db.insert(apps).values({ ownerId, name, repo, subdir, plan, level: input.level === 'L2' ? 'L2' : 'L1' }).returning();
   return { app: row!, overFreeLimit: existing.filter((a) => a.plan === 'developer').length >= (PLANS.developer.maxApps ?? 1) };
 }
 

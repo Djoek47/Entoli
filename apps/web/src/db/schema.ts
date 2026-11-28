@@ -42,6 +42,8 @@ export const apps = pgTable('apps', {
   repo: text('repo'),
   /** A folder inside the repository (a monorepo's app): the sandbox and the rebuild start there. */
   subdir: text('subdir'),
+  /** The integration level chosen at the start: L1 (the device answers, no AI cost) or L2 (Entoli's AI answers; deeper, costs more). */
+  level: text('level').$type<'L1' | 'L2'>().notNull().default('L1'),
   installationId: text('installation_id'),
   plan: text('plan').$type<PlanId>().notNull().default('developer'),
   /** One Stripe customer per app: meters aggregate per customer, so apps never share usage. */
