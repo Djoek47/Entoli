@@ -38,6 +38,7 @@ export const STUDIO_SKILL: Skill = {
     { name: 'studio.home', title: 'Back to my apps', phrases: ['my apps', 'back to my apps', 'all apps', 'leave this app'], radius: 'self', undo: true, slots: {} },
     { name: 'studio.look', title: 'Pick a style', phrases: ['pick a style', 'use the style', 'change the look', 'switch the style'], radius: 'self', undo: true,
       slots: { preset: { type: 'choice', required: true, label: 'Style', options: [{ value: 'entoli', label: 'Entoli' }, { value: 'midnight', label: 'Midnight', aliases: ['dark'] }, { value: 'soft', label: 'Soft' }, { value: 'bold', label: 'Bold' }, { value: 'ocean', label: 'Ocean', aliases: ['blue'] }, { value: 'mono', label: 'Mono', aliases: ['black and white', 'plain'] }] } } },
+    { name: 'studio.download', title: 'Download my code', phrases: ['download my code', 'download it', 'give me the files', 'export my code'], radius: 'self', undo: true, slots: {} },
     { name: 'studio.analyze', title: 'Analyze the repository', phrases: ['analyze', 'analyse', 'scan my repo', 'read my code', 'map my app'], radius: 'self',
       slots: {} },
     { name: 'studio.integrate', title: 'Prepare the integration', phrases: ['integrate', 'prepare the integration', 'wire up', 'expose'], radius: 'self',

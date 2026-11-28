@@ -336,3 +336,23 @@ describe('abuse limits on copying', () => {
     expect(checkProjectFile('src/app.js').ok).toBe(true);
   });
 });
+
+describe('download everything Entoli made', () => {
+  it('a repo app: the skill, approved changes at their paths, pending ones under pending/, a README', async () => {
+    const { exportAppZip } = await import('@/lib/project');
+    const { integrations } = await import('@/db/schema');
+    const u = await user();
+    const { createApp } = await import('@/lib/apps');
+    const { app } = await createApp(db, u.id, { name: 'Shop', repo: 'acme/shop' });
+    await saveSkill(db, u.id, app.id, drafted, 'draft');
+    await expect(exportAppZip(db, (await getApp(db, u.id, 'nope'.padEnd(36, '0')).catch(() => null)) ?? { ...(await getApp(db, u.id, app.id))!, skill: null })).rejects.toThrow(/Nothing to download/);
+    await db.insert(integrations).values({ appId: app.id, answers: {}, status: 'generated', changes: [
+      { id: 'a', title: 'A', file: 'src/App.tsx', diff: '', content: 'approved', status: 'approved' },
+      { id: 'b', title: 'B', file: 'src/b.ts', diff: '', content: 'waiting', status: 'pending' },
+      { id: 'c', title: 'C', file: 'src/c.ts', diff: '', content: 'no', status: 'rejected' },
+    ] });
+    const zip = unzipSync(await exportAppZip(db, (await getApp(db, u.id, app.id))!));
+    expect(Object.keys(zip).sort()).toEqual(['ENTOLI-README.md', 'entoli.skill.json', 'pending/src/b.ts', 'src/App.tsx']);
+    expect(strFromU8(zip['src/App.tsx']!)).toBe('approved');
+  });
+});

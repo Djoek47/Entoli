@@ -1,0 +1,40 @@
+# Token economics
+
+Internal. Numbers and the reasoning behind them.
+
+## The model
+
+- One subscription: **$49 / month** (`ENTOLI_PRICE_CENTS`) grants **20,000 tokens** each paid month (`ENTOLI_TOKENS_PER_PERIOD`), on `invoice.paid`. Packs: **10,000 tokens for $25** (`ENTOLI_PACK_CENTS`, `ENTOLI_TOKENS_PER_PACK`). Unused tokens never expire.
+- **Value of a token** = price / tokens per period = $49 / 20,000 = **$0.00245**. Packs sell tokens at $0.0025: never cheaper than the subscription.
+- **Price of an action, in tokens** = ⌈ what it costs us × margin ÷ value of a token ⌉, with a margin of **2.5×** (`ENTOLI_MARGIN`). A test fails if any action would sell below cost × margin.
+- What costs us nothing (looking around, editing by hand, the deterministic layer proposal, typing to a bar on the device) costs **0 tokens** and leaves no ledger row.
+
+## Current prices
+
+| Action | Our cost (estimate) | Tokens | Charged |
+|---|---|---|---|
+| Read the code (static) | $0.003 | 4 | $0.010 |
+| Read the code, with the model review | $0.60 | 613 | $1.50 |
+| Interview turn (×2 on Layer 2) | $0.02 | 21 | $0.05 |
+| Live voice, per started minute | $0.05 | 52 | $0.13 |
+| Start a sandbox (up to 30 min) | $0.06 | 62 | $0.15 |
+| Prepare one changed file | $0.08 | 82 | $0.20 |
+| Draft a skill from a description | $0.06 | 62 | $0.15 |
+| Voice command understood by the AI | $0.01 | 11 | $0.03 |
+| Layer proposal | $0 | 0 | free |
+
+**What 20,000 tokens buy** (any mix): about 950 interview turns, or 380 minutes of live voice, or 320 sandboxes, or 32 full model reviews. A typical first app (one model review, 30 interview turns, 3 sandboxes, 10 prepared files, 30 minutes of voice) uses about 3,800 tokens, so a month covers about five apps like it.
+
+## Where the cost estimates come from
+
+They are estimates from provider list prices and typical sizes. **Re-check them when provider prices change** and update `ENTOLI_COST_ASSUMPTIONS` (JSON, USD per action), e.g. `{"liveVoiceMinute": 0.08}`; the token prices follow automatically. To pin one price regardless of cost: `ENTOLI_COSTS='{"interviewTurn": 15}'`.
+
+- Model calls: input + output tokens at the configured model's list price. A model review reads up to `ANALYSIS_MAX_INPUT_TOKENS` and writes up to `ANALYSIS_MAX_OUTPUT_TOKENS`: the largest single cost.
+- Live voice: the realtime provider's audio-in and audio-out minutes. Entoli's sessions mostly listen and speak short confirmations.
+- Sandboxes: VM time, bounded by the 30-minute session cap.
+
+## Watching it
+
+- Every grant and spend is a row in `credit_ledger` (the account's History in Billing; all accounts in Admin).
+- Real model spend per app is metered separately (`usage.cost_micros`, from the provider's reported tokens): compare it with tokens charged to check the estimates.
+- Admins are never charged and can give tokens to testers (`/dashboard/admin`).

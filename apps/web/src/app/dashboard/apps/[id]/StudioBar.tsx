@@ -79,6 +79,7 @@ export function StudioBar(props: StudioProps) {
       }, { describe: () => 'Merge Entoli\'s pull request into your main branch', say: () => 'Merged. The voice menus are in your code base.' }),
       defineAct('studio.home', {}, () => { router.push('/dashboard'); return null; }, { readOnly: true, describe: () => 'Your apps' }),
       defineAct('studio.look', { preset: 'choice' }, async ({ preset }) => { await applyPresetAction(props.appId, String(preset)); refresh(); }, { undo: async () => { await extractDesignAction(props.appId); refresh(); }, describe: ({ preset }) => `Style: ${String(preset)}` }),
+      defineAct('studio.download', {}, () => { location.href = `/api/apps/${props.appId}/export`; return null; }, { readOnly: true, describe: () => 'Download', say: () => 'Downloading your files.' }),
       defineAct('studio.analyze', {}, async () => { await startAnalysisAction(props.appId); }, { describe: () => `Analysis of ${p().repo ?? 'the repository'} started`, say: () => 'Reading your repository. When it is done, ask me what to expose.' }),
       defineAct('studio.integrate', { features: 'freeText', layer: 'choice', mode: 'choice', settingsBy: 'choice' }, async (s) => {
         await startIntegrationAction(props.appId, form({

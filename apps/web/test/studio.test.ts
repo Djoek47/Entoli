@@ -55,9 +55,9 @@ describe('the voice tool (dashboard, L2 plan)', () => {
     try {
       const r = await handleStudioIntent(db, user.id, { appId: app.id, phrase: 'go to map', acts: wired }, { modelAvailable: true, choose: chooser(null) });
       expect(r.status).toBe(402);
-      expect(r.body.error).toMatch(/needs 2 tokens and you have 0/);
-      const { grant, balance } = await import('@/lib/credits');
-      await grant(db, user.id, 10, 'test');
+      const { grant, balance, COSTS } = await import('@/lib/credits');
+      expect(r.body.error).toMatch(new RegExp(`needs ${COSTS.voiceToolTurn} tokens and you have 0`));
+      await grant(db, user.id, COSTS.voiceToolTurn + 8, 'test');
       expect((await handleStudioIntent(db, user.id, { appId: app.id, phrase: 'go to map', acts: wired }, { modelAvailable: true, choose: chooser(null) })).status).toBe(200);
       expect(await balance(db, user.id)).toBe(8);
     } finally { delete process.env.ENTOLI_REQUIRE_TOKENS; }

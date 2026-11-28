@@ -11,7 +11,7 @@ const RULES: [RegExp, Hint][] = [
   [/did not answer on its port|exited before it was ready/i, { what: 'The app started but never answered.', fix: 'It may need a database or an API key the sandbox does not have (no secrets are copied in), or it listens on a fixed port. Use process.env.PORT, and let it start without external services.' }],
   [/too large/i, { what: 'The repository is bigger than a test sandbox accepts.', fix: 'Connect the app folder (owner/name#folder) instead of the whole repository.' }],
   [/Six sandboxes an hour|already starting/i, { what: 'Too many sandboxes at once.', fix: 'Wait a few minutes; one sandbox runs per app at a time.' }],
-  [/No browser on this deployment|BROWSER_WS_ENDPOINT/i, { what: 'The checks need a browser and this deployment has none.', fix: 'Set BROWSER_WS_ENDPOINT (see docs/SETUP.md).' }],
+  [/No browser on this deployment|BROWSER_WS_ENDPOINT|Executable doesn'?t exist|browserType\.launch/i, { what: 'The checks need a browser and this deployment has none.', fix: 'Set BROWSER_WS_ENDPOINT (see docs/SETUP.md).' }],
   [/project has no files/i, { what: 'The project is empty.', fix: 'Start it again, or approve a change from your agent first.' }],
 ];
 

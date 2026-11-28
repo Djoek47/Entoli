@@ -83,7 +83,7 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
       default: return (
         <>
           <p className="lead">Entoli pushes to its own branch, then you approve. <Info>Entoli pushes to a branch named entoli/… in your repository, as the Entoli GitHub App (its name and logo), never to your main branch, and opens a pull request. It lands in your code base only when you approve it.</Info></p>
-          <div className="row-actions"><a className="btn primary" href={`${base}/integrate`}>Review and ship</a></div>
+          <div className="row-actions"><a className="btn primary" href={`${base}/integrate`}>Review and ship</a><a className="btn ghost" href={`/api/apps/${app.id}/export`}>Download instead</a></div>
         </>
       );
     }

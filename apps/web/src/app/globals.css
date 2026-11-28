@@ -288,3 +288,23 @@ details.card summary{cursor:pointer}
 .chip-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font:600 13px var(--sans);color:inherit;cursor:pointer}
 .chip-btn.on{border-color:var(--ink)}
 .chip-btn i{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+/* Sandbox */
+.sbx-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}
+.sbx-head .row-actions{margin-left:auto}
+.sbx-state{display:grid;gap:2px;min-width:0}.sbx-state .muted{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:420px}
+.sbx-dot{width:12px;height:12px;border-radius:50%;background:var(--line);flex:0 0 auto}
+.sbx-head.ready .sbx-dot{background:var(--lime);box-shadow:0 0 0 4px color-mix(in srgb,var(--lime) 30%,transparent)}
+.sbx-head.booting .sbx-dot{background:var(--lime);animation:spin-pulse 1s ease-in-out infinite alternate}
+.sbx-head.failed .sbx-dot{background:var(--warn)}
+@keyframes spin-pulse{from{opacity:.3}to{opacity:1}}
+.sbx-results{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.stat{display:grid}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;padding:2px;background:var(--card);flex-wrap:wrap}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:999px;font:600 13px var(--sans);color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.desk{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.desk-bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--card)}
+.desk-bar i{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block}.desk-bar span{margin-left:10px;color:var(--muted);font-size:12px}
+.desk iframe{display:block;width:100%;height:560px;border:0}
+@media (prefers-reduced-motion:reduce){.sbx-head.booting .sbx-dot{animation:none}}

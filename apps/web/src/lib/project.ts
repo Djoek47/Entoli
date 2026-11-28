@@ -327,6 +327,27 @@ export async function exportZip(db: DB, appId: string): Promise<Uint8Array> {
   return zipSync(Object.fromEntries(files.map((f) => [f.path, strToU8(f.content)])));
 }
 
+/**
+ * Everything Entoli made for an app, as one zip, so nobody depends on GitHub access to get it: the skill, every
+ * prepared change at its real path (approved ones at the root, ones still waiting under pending/), and a README.
+ * A project started on Entoli downloads its whole file set instead.
+ */
+export async function exportAppZip(db: DB, app: AppRow): Promise<Uint8Array> {
+  if (isProject(app)) return exportZip(db, app.id);
+  const { integrations } = await import('@/db/schema');
+  const [row] = await db.select().from(integrations).where(eq(integrations.appId, app.id)).orderBy(desc(integrations.createdAt)).limit(1);
+  const files: Record<string, Uint8Array> = {};
+  if (app.skill) files['entoli.skill.json'] = strToU8(JSON.stringify(app.skill, null, 2) + '\n');
+  for (const c of row?.changes ?? []) {
+    if (c.status === 'rejected') continue;
+    files[c.status === 'approved' ? c.file : `pending/${c.file}`] = strToU8(c.content);
+  }
+  if (!Object.keys(files).length) throw new Error('Nothing to download yet: read your app first.');
+  const approved = (row?.changes ?? []).filter((c) => c.status === 'approved').length;
+  files['ENTOLI-README.md'] = strToU8(`# ${app.name}: Entoli files\n\n- \`entoli.skill.json\`: what your app can do, and the rules for each feature.\n${approved ? `- ${approved} approved change(s), at their real paths: copy them over your code.\n` : ''}${(row?.changes ?? []).some((c) => c.status === 'pending') ? '- \`pending/\`: changes still waiting for your yes in Entoli.\n' : ''}\nThen: \`npm i @entoli/sdk\`, add your public app key (Keys tab), and try a phrase in the bar.\n`);
+  return zipSync(files);
+}
+
 // ---- compare ----------------------------------------------------------------------------------------------------------------------
 
 export type Side = { role: 'new' | 'original'; sandboxId: string | null; status: string; url: string | null; walkCoverage: number | null; phrasePercent: number | null; broken: number; checkedAt: string | null; error: string | null };

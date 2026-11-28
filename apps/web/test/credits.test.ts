@@ -71,8 +71,12 @@ describe('tokens', () => {
     await grant(db, u.id, 1000, 'top up');
     expect(await queueAnalysis(db, (await getApp(db, u.id, app.id))!)).toHaveProperty('id');
     expect(await balance(db, u.id)).toBe(1000 - COSTS.analyzeStatic);
+    await spendForApp(db, app.id, 'sandboxStart');
+    expect((await ledger(db, u.id))[0]).toMatchObject({ appId: app.id, delta: -COSTS.sandboxStart });
+    // A free action records nothing.
+    const before = (await ledger(db, u.id)).length;
     await spendForApp(db, app.id, 'proposal');
-    expect((await ledger(db, u.id))[0]).toMatchObject({ appId: app.id, delta: -COSTS.proposal });
+    expect((await ledger(db, u.id)).length).toBe(before);
   });
 });
 
@@ -113,5 +117,21 @@ describe('paying with Stripe', () => {
     expect(await applyEvent(db, s, ev('checkout.session.completed', { ...session, payment_status: 'paid' }))).toBe(`pack +${GRANTS.pack}`);
     expect(await applyEvent(db, s, ev('checkout.session.completed', { ...session, payment_status: 'paid' }))).toBe('pack already granted');
     expect(await balance(db, u.id)).toBe(GRANTS.pack);
+  });
+});
+
+describe('the economics', () => {
+  it('prices every action from its cost × the margin, at the value of a token, and never sells below cost', async () => {
+    const { COSTS, COST_ASSUMPTIONS_USD, TOKEN_VALUE_USD, MARGIN } = await import('@/lib/credits');
+    expect(TOKEN_VALUE_USD).toBeCloseTo(49 / 20_000, 8);
+    for (const [k, tokens] of Object.entries(COSTS)) {
+      const cost = COST_ASSUMPTIONS_USD[k]!;
+      if (cost === 0) { expect(tokens).toBe(0); continue; }
+      expect(tokens * TOKEN_VALUE_USD, k).toBeGreaterThanOrEqual(cost * MARGIN - 1e-9);
+      expect(tokens * TOKEN_VALUE_USD, k).toBeLessThan(cost * MARGIN + TOKEN_VALUE_USD + 1e-9);
+    }
+    // A month's tokens buy a sensible amount of work.
+    expect(Math.floor(20_000 / COSTS.interviewTurn)).toBeGreaterThan(500);
+    expect(Math.floor(20_000 / COSTS.liveVoiceMinute)).toBeGreaterThan(300);
   });
 });

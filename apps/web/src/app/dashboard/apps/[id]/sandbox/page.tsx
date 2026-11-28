@@ -4,6 +4,8 @@ import { PLANS } from '@/lib/plans';
 import { latestSandbox, type Checks } from '@/lib/sandbox-boot';
 import { isProject } from '@/lib/project';
 import { explainFailure } from '@/lib/sandbox-hints';
+import { Info } from '@/components/Info';
+import { Frame } from './Frame';
 import { Refresh } from '../analyze/Refresh';
 import { Submit } from '@/components/Submit';
 
@@ -23,67 +25,54 @@ export default async function SandboxPage({ params, searchParams }: { params: Pr
   const checks = (sbx?.results ?? null) as Checks | null;
   const screens = (skill?.map ?? []).filter((n) => n.kind === 'screen' && n.path && !n.path.includes(':') && !n.path.includes('*')).slice(0, 4);
   const pending = sbx?.applied?.filter((a) => a.status === 'pending').length ?? 0;
+  const hint = sbx?.status === 'failed' ? explainFailure(sbx.error) : null;
+  const state = !sbx || sbx.status === 'stopped' ? 'off' : sbx.status;
   return (
     <div className="stack">
-      {sp.error ? <p className="notice err">{sp.error}</p> : null}
-      <p className="muted" style={{ margin: 0 }}>Your app, running in an isolated sandbox with the Entoli layer applied, so you can try it before approving anything. Changes still waiting for your approval are included: the sandbox is where you judge them. Type or speak to the bar inside each window.</p>
-      {!allowed ? <p className="notice err">The test sandbox is part of the L2 plan. <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a></p> : null}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <form action={startSandboxAction.bind(null, app.id)}><Submit className="btn primary" pending="Starting…" disabled={!allowed || (!app.repo && !isProject(app)) || booting}>{booting ? 'Starting…' : ready ? 'Restart the sandbox' : 'Start the test sandbox'}</Submit></form>
-        {ready ? <form action={runChecksAction.bind(null, app.id, sbx.id)}><Submit className="btn" pending="Walking the map and trying every phrase…">Run the checks</Submit></form> : null}
-        {ready ? <form action={stopSandboxAction.bind(null, app.id, sbx.id)}><Submit className="btn ghost" pending="Stopping…">Stop it</Submit></form> : null}
-      </div>
+      {sp.error ? (() => { const h = explainFailure(sp.error); return <p className="notice err" role="alert">{h && h.what !== 'The sandbox failed.' ? <><strong>{h.what}</strong> {h.fix}</> : sp.error.split('\n')[0]}</p>; })() : null}
+      {!allowed ? <p className="notice err">The sandbox is for members. <a href="/dashboard/billing">Billing</a></p> : null}
+
+      <section className={`sbx-head ${state}`} aria-live="polite">
+        <span className="sbx-dot" aria-hidden="true" />
+        <div className="sbx-state">
+          <strong>{state === 'off' ? 'Not running' : state === 'booting' ? 'Starting your app…' : state === 'ready' ? 'Running' : 'It did not start'}</strong>
+          <span className="muted">{state === 'booting' ? sbx?.log.at(-1) : state === 'ready' ? `With Entoli${pending ? ` · ${pending} change${pending > 1 ? 's' : ''} waiting for your yes` : ''}` : state === 'failed' ? hint?.what : 'Your app, isolated, with the Entoli layer.'}</span>
+        </div>
+        <div className="row-actions">
+          {ready ? <form action={runChecksAction.bind(null, app.id, sbx.id)}><Submit className="btn primary" pending="Trying every feature…">Test the menus</Submit></form> : null}
+          <form action={startSandboxAction.bind(null, app.id)}><Submit className={`btn ${ready ? 'ghost' : 'primary'}`} pending="Starting…" disabled={!allowed || (!app.repo && !isProject(app)) || booting}>{booting ? 'Starting…' : ready ? 'Restart' : 'Start'}</Submit></form>
+          {ready ? <form action={stopSandboxAction.bind(null, app.id, sbx.id)}><Submit className="btn ghost" pending="Stopping…">Stop</Submit></form> : null}
+          <Info>A disposable copy of your app runs here with the Entoli layer, including changes still waiting for your yes, so you judge them before they reach your code. No secrets are copied in.</Info>
+        </div>
+      </section>
       {booting ? <Refresh everyMs={2500} /> : null}
+      {hint ? <p className="notice err" role="alert"><strong>{hint.what}</strong> {hint.fix}</p> : null}
 
-      {sbx ? (
-        <section className="card stack">
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <span className={`pill ${sbx.status === 'ready' ? 'ok' : sbx.status === 'failed' ? 'warn' : ''}`}>{sbx.status}</span>
-            <span className="muted mono">{sbx.provider} · {sbx.createdAt.toISOString().slice(11, 16)} UTC{sbx.expiresAt && ready ? ` · until ${sbx.expiresAt.toISOString().slice(11, 16)}` : ''}</span>
-            {ready ? <a className="btn small" href={sbx.url!} target="_blank" rel="noreferrer">Open in a tab</a> : null}
-          </div>
-          <pre tabIndex={0} className="block" style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{sbx.log.map((l) => `› ${l}`).join('\n')}</pre>
-          {sbx.error ? (() => { const h = explainFailure(sbx.error); return (
-            <div className="notice err" role="alert" style={{ margin: 0 }}>
-              {h ? <p style={{ margin: 0 }}><strong>{h.what}</strong> {h.fix}</p> : null}
-              <details><summary>Technical detail</summary><pre tabIndex={0} style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0' }}>{sbx.error}</pre></details>
-            </div>); })() : null}
-          {sbx.applied?.length ? (
-            <div>
-              <strong>Applied in this sandbox</strong>
-              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{sbx.applied.map((a) => <li key={a.file}><code>{a.file}</code> <span className={`pill ${a.status === 'approved' ? 'ok' : ''}`}>{a.status === 'approved' ? 'approved' : 'waiting for you'}</span></li>)}</ul>
-              {pending ? <p className="muted" style={{ margin: '6px 0 0' }}>Happy with it? Approve those in <a href={`/dashboard/apps/${app.id}/integrate`}>Guided integration</a>.</p> : null}
-            </div>
-          ) : null}
-        </section>
-      ) : <div className="empty">No sandbox yet.</div>}
-
-      {ready ? (
-        <section className="stack">
-          <h2 style={{ margin: 0 }}>Windows</h2>
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(420px,1fr))' }}>
-            {(screens.length ? screens : [{ id: 'home', title: 'Your app', path: '/' }]).map((n) => (
-              <div key={n.id} className="card stack" style={{ padding: 10 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}><strong>{n.title}</strong><a className="muted mono" href={`${sbx.url}${n.path}`} target="_blank" rel="noreferrer">{n.path}</a></div>
-                <iframe title={`${n.title} in the sandbox`} src={`${sbx.url}${n.path}`} allow="microphone" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" style={{ width: '100%', height: 420, border: '1px solid var(--line)', borderRadius: 10, background: '#fff' }} />
-              </div>
-            ))}
-          </div>
+      {checks ? (
+        <section className="sbx-results" aria-label="Test results">
+          <div className="stat"><span className="big-num">{checks.walk ? `${checks.walk.coverage}%` : '–'}</span><span className="muted">screens reached</span></div>
+          <div className="stat"><span className="big-num">{checks.hasBar ? `${checks.summary.good}/${checks.summary.checked}` : '–'}</span><span className="muted">menus understood</span></div>
+          {!checks.hasBar ? <p className="muted" style={{ margin: 0 }}>{skill?.acts.length ? 'No Entoli bar in the app yet: integrate first, then restart.' : 'No features to try yet: tell Entoli about your app in the Studio first.'}</p> : null}
+          {checks.phrases.some((p) => !['ok', 'ran', 'skipped'].includes(p.status)) ? (
+            <details>
+              <summary>{checks.phrases.filter((p) => !['ok', 'ran', 'skipped'].includes(p.status)).length} to fix</summary>
+              <ul className="feature-list" style={{ marginTop: 8 }}>
+                {checks.phrases.filter((p) => !['ok', 'ran', 'skipped'].includes(p.status)).map((p) => <li key={p.act}><span><strong>{p.title}</strong> <span className="muted">“{p.phrase}”</span></span><span className="pill warn">{WORDS[p.status]}</span></li>)}
+              </ul>
+            </details>
+          ) : checks.hasBar ? <span className="pill ok">every menu understood</span> : null}
         </section>
       ) : null}
 
-      {checks ? (
-        <section className="stack">
-          <h2 style={{ margin: 0 }}>Checks</h2>
-          {!checks.hasBar ? <p className="notice err">The app has no Entoli bar yet, so nothing could be tried. Wire it (your coding agent, or the integration) and restart the sandbox.</p> : (
-            <p style={{ margin: 0 }}><strong>{checks.summary.percent}%</strong> of the acts did what they should ({checks.summary.good} of {checks.summary.checked}){checks.walk ? <> · map walk {checks.walk.coverage}% ({checks.walk.verified}/{checks.walk.checked})</> : null}</p>
-          )}
-          <table><thead><tr><th><span className="sr-only">Actions</span></th><th>Act</th><th>Said</th><th>Result</th></tr></thead>
-            <tbody>{checks.phrases.map((p) => (
-              <tr key={p.act}><td>{ICON[p.status]}</td><td>{p.title}<div className="muted mono">{p.act}</div></td><td>“{p.phrase}”</td><td><span className={`pill ${p.status === 'ok' || p.status === 'ran' ? 'ok' : p.status === 'skipped' ? '' : 'warn'}`}>{WORDS[p.status]}</span>{p.reason ? <div className="muted">{p.reason}</div> : null}</td></tr>
-            ))}</tbody></table>
-          {checks.walk?.broken.length ? <p className="muted">Broken on the map: {checks.walk.broken.map((b) => `${b.title}${b.reason ? ` (${b.reason})` : ''}`).join('; ')}</p> : null}
-        </section>
+      {ready ? <Frame url={sbx.url!} screens={(screens.length ? screens : [{ id: 'home', title: 'Home', path: '/' }]).map((n) => ({ id: n.id, title: n.title, path: n.path ?? '/' }))} /> : null}
+
+      {sbx ? (
+        <details className="card">
+          <summary className="muted">Details</summary>
+          <pre tabIndex={0} className="block" style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap' }}>{sbx.log.map((l) => `› ${l}`).join('\n')}</pre>
+          {sbx.error ? <pre tabIndex={0} className="block" style={{ whiteSpace: 'pre-wrap' }}>{sbx.error}</pre> : null}
+          {sbx.applied?.length ? <p className="muted">Applied: {sbx.applied.map((a) => `${a.file}${a.status === 'pending' ? ' (waiting)' : ''}`).join(', ')}</p> : null}
+        </details>
       ) : null}
     </div>
   );

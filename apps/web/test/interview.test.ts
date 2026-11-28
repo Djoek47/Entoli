@@ -119,7 +119,8 @@ describe('stored, charged, written into the skill', () => {
     expect(question).toMatch(/what is Fieldnotes for/);
     const r = await answerInterview(db, await get(), 'Notes for researchers in the field.', { brain: null, via: 'voice' });
     expect(r.state.turns[0]).toMatchObject({ via: 'voice', a: 'Notes for researchers in the field.' });
-    expect(await balance(db, u.id)).toBe(-10);
+    const { COSTS } = await import('@/lib/credits');
+    expect(await balance(db, u.id)).toBe(-2 * COSTS.interviewTurn);
     expect(skillOf(await get())!.knowledge.some((k) => k.answer === 'Notes for researchers in the field.')).toBe(true);
     expect((await getInterview(db, app.id))!.context).toBe(r.state.context);
   });

@@ -368,5 +368,11 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Style presets**: Entoli, Midnight, Soft, Bold, Ocean, Mono, as a small gallery on the Style page and as chips in the Studio's style step, or "pick a style midnight". Or keep "Use my app's style". Plain-word tweaks still apply on top.
 - Checked in a real browser: both tours end to end (including the voice "next" and "stop the tour"); tests for presets and the new voice commands.
 
+## Launch step 9 — sandbox polish, download anything, the economics, docs for agents — done
+- **Sandbox**: one status line (Not running / Starting… with the current step / Running / It did not start, with the reason in plain words), **Test the menus**, Restart, Stop; your app in a **phone** or a **desktop** window with the map's screens one tap away; results as two numbers (screens reached, menus understood) and only what needs fixing; logs folded under Details. Checked end to end in a real browser.
+- **Download**: every app downloads as one zip (Integrate page, the Studio's Ship step, or "download my code"): the skill, approved changes at their real paths, pending ones under `pending/`, a short README. Projects download their full file set.
+- **Economics** (`lib/credits.ts`, `docs/ECONOMICS.md`): a token is worth price ÷ tokens per month ($0.00245); each action is priced from its estimated cost × a 2.5× margin, rounded up; free things cost 0 and leave no row. The earlier placeholder prices were below cost for model work (a full model review was 50 tokens ≈ $0.12 for about $0.60 of cost); it is now 613. Tunable without code: `ENTOLI_COST_ASSUMPTIONS`, `ENTOLI_COSTS`, `ENTOLI_MARGIN`, prices and grants. A test fails if anything sells below cost × margin.
+- **Docs for another AI**: `AGENTS.md` (map of the repo, the rules that must not break, how to run and check) and `docs/ECONOMICS.md`. Kept short on purpose.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

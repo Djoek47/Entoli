@@ -14,7 +14,8 @@ Enough for the site and dashboard to run:
 
 | Variable | Where it comes from |
 |---|---|
-| `DATABASE_URL` | Vercel Marketplace → Neon (Postgres) → connect to the project; it sets this for you |
+| `DATABASE_URL` | **Supabase**: Project Settings → Database → Connection string (URI). Or Neon from the Vercel Marketplace. Any Postgres works. |
+| `ADMIN_LOGINS` | your GitHub login: you skip the paywall, have unlimited tokens, and get `/dashboard/admin` to give testers access and tokens |
 | `AUTH_SECRET` | `openssl rand -base64 32` |
 | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | github.com/settings/developers → New OAuth App. Homepage `https://entoli.dev`, callback `https://entoli.dev/api/auth/callback/github` |
 | `APP_URL` | `https://entoli.dev` |

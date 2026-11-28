@@ -70,6 +70,7 @@ export default async function IntegratePage({ params, searchParams }: { params: 
               </Dialog>
             </> : null}
             {latest.status === 'merged' ? <span className="pill ok">in your code base</span> : null}
+            <a className="btn small ghost" href={`/api/apps/${app.id}/export`}>Download</a>
           </div>
           {latest.error ? <div className="notice"><strong>Notes</strong><ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{latest.error.split('\n').map((n, i) => <li key={i}>{n}</li>)}</ul></div> : null}
           {latest.changes.map((c) => (

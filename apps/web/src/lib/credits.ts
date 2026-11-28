@@ -17,23 +17,44 @@ import { apps, creditLedger, users } from '@/db/schema';
 
 type UserRow = typeof users.$inferSelect;
 
-/** What each action costs, in tokens. One place to tune. */
-export const COSTS = {
-  analyzeStatic: 10,
-  analyzeWithModel: 50,
-  interviewTurn: 5,
-  liveVoiceMinute: 10,
-  sandboxStart: 25,
-  integrationFile: 20,
-  draftSkill: 20,
-  proposal: 5,
-  voiceToolTurn: 2,
-} as const;
+/**
+ * The economics, in one place.
+ *
+ * A token is worth what the subscription charges for it: price / tokens per period (by default $49 / 20,000 =
+ * $0.00245). Each action's price in tokens = what it costs us to run (an ESTIMATE, from provider prices: update
+ * ENTOLI_COST_ASSUMPTIONS when they change) × MARGIN, rounded up. Admins can override any single price with
+ * ENTOLI_COSTS='{"interviewTurn": 15}'. docs/ECONOMICS.md explains every number.
+ */
+export const PRICE_USD = Number(process.env.ENTOLI_PRICE_CENTS ?? 4900) / 100;
+export const TOKENS_PER_PERIOD = Number(process.env.ENTOLI_TOKENS_PER_PERIOD ?? 20_000);
+export const TOKEN_VALUE_USD = PRICE_USD / TOKENS_PER_PERIOD;
+export const MARGIN = Number(process.env.ENTOLI_MARGIN ?? 2.5);
+
+/** What one of each action costs us to run, in USD (estimates; see docs/ECONOMICS.md). */
+export const COST_ASSUMPTIONS_USD: Record<string, number> = {
+  analyzeStatic: 0.003,      // download + static scan: compute only
+  analyzeWithModel: 0.6,     // + one large model review of the scan (tens of thousands of tokens in, a long draft out)
+  interviewTurn: 0.02,       // one model call: read the answer, phrase the next question
+  liveVoiceMinute: 0.05,     // realtime speech in (mostly listening) + short spoken replies
+  sandboxStart: 0.06,        // a disposable VM for up to 30 minutes
+  integrationFile: 0.08,     // the model rewrites one file
+  draftSkill: 0.06,          // the model drafts a skill from a description
+  proposal: 0,               // deterministic, no model
+  voiceToolTurn: 0.01,       // a small model call choosing among the dashboard's own acts
+  ...JSON.parse(process.env.ENTOLI_COST_ASSUMPTIONS ?? '{}'),
+};
+
+const priced = (usd: number) => (usd <= 0 ? 0 : Math.max(1, Math.ceil((usd * MARGIN) / TOKEN_VALUE_USD)));
+const OVERRIDES = JSON.parse(process.env.ENTOLI_COSTS ?? '{}') as Record<string, number>;
+const KEYS = ['analyzeStatic', 'analyzeWithModel', 'interviewTurn', 'liveVoiceMinute', 'sandboxStart', 'integrationFile', 'draftSkill', 'proposal', 'voiceToolTurn'] as const;
+
+/** What each action costs, in tokens. */
+export const COSTS = Object.fromEntries(KEYS.map((k) => [k, Number.isFinite(OVERRIDES[k]) ? OVERRIDES[k]! : priced(COST_ASSUMPTIONS_USD[k] ?? 0)])) as Record<(typeof KEYS)[number], number>;
 export type CostKey = keyof typeof COSTS;
 
 export const GRANTS = {
   /** Every paid subscription period. */
-  subscription: Number(process.env.ENTOLI_TOKENS_PER_PERIOD ?? 20_000),
+  subscription: TOKENS_PER_PERIOD,
   /** One top-up pack. */
   pack: Number(process.env.ENTOLI_TOKENS_PER_PACK ?? 10_000),
 } as const;
@@ -84,6 +105,7 @@ export async function grant(db: DB, userId: string, delta: number, reason: strin
  */
 export async function spend(db: DB, userId: string, what: CostKey, opts: { appId?: string; times?: number; note?: string } = {}): Promise<number> {
   const cost = COSTS[what] * Math.max(1, Math.floor(opts.times ?? 1));
+  if (cost === 0) return balance(db, userId);
   const [u] = await db.select().from(users).where(eq(users.id, userId));
   if (!u) throw new Error('Unknown account.');
   const have = await balance(db, userId);

@@ -99,7 +99,8 @@ describe('POST /api/voice/heartbeat', () => {
     expect((await heartbeat(db, user.id, { seconds: 50 })).status).toBe(200);
     expect(await balance(db, user.id)).toBe(0);
     await heartbeat(db, user.id, { seconds: 20 });   // crosses the first minute
-    expect(await balance(db, user.id)).toBe(-10);
+    const { COSTS } = await import('@/lib/credits');
+    expect(await balance(db, user.id)).toBe(-COSTS.liveVoiceMinute);
   });
 
   it('limits how often beats may arrive', async () => {
