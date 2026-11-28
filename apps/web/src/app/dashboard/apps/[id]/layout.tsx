@@ -36,7 +36,8 @@ export default async function AppLayout({ children, params }: { children: React.
         used={usage.toolTurns}
         acts={(skill?.acts ?? []).map((a) => ({ name: a.name, title: a.title ?? a.name, layer: actLayer(skill!, a) }))}
         sandboxId={sbx?.status === 'ready' ? sbx.id : null}
-        integration={latest && latest.status !== 'pr_opened' ? { id: latest.id, changes: latest.changes.map((c) => ({ id: c.id, title: c.title, file: c.file, status: c.status })) } : null}
+        mergeable={latest && latest.status === 'pr_opened' ? latest.id : null}
+        integration={latest && latest.status !== 'pr_opened' && latest.status !== 'merged' ? { id: latest.id, changes: latest.changes.map((c) => ({ id: c.id, title: c.title, file: c.file, status: c.status })) } : null}
       />
     </div>
   );

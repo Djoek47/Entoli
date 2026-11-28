@@ -6,7 +6,7 @@
 import { defineAct, mount, type Mounted, type RemoteChoice } from '@entoli/sdk';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-import { startBlankByVoiceAction, acceptProposalAction, proposeAction, undoProposalAction, whyAction, extractDesignAction, resetDesignTweaksAction, tweakDesignAction, changeStatusAction, openPrAction, publishSkillAction, runChecksAction, setActLayerAction, startAnalysisAction, startIntegrationAction, startSandboxAction } from '../../actions';
+import { mergePrAction, startBlankByVoiceAction, acceptProposalAction, proposeAction, undoProposalAction, whyAction, extractDesignAction, resetDesignTweaksAction, tweakDesignAction, changeStatusAction, openPrAction, publishSkillAction, runChecksAction, setActLayerAction, startAnalysisAction, startIntegrationAction, startSandboxAction } from '../../actions';
 import { pickFeatures, STUDIO_SKILL } from '@/lib/studio-skill';
 import { LiveOrb } from './LiveOrb';
 import { Dock } from '@/components/Dock';
@@ -25,6 +25,8 @@ export type StudioProps = {
   acts: { name: string; title: string; layer: string }[];
   sandboxId: string | null;
   integration: { id: string; changes: { id: string; title: string; file: string; status: string }[] } | null;
+  /** Entoli's open pull request, ready to merge on a yes. */
+  mergeable: string | null;
 };
 
 const form = (entries: Record<string, string | string[]>) => {
@@ -69,6 +71,10 @@ export function StudioBar(props: StudioProps) {
       defineAct('studio.fix', { act: { type: 'choice', options: () => p().acts.map((a) => ({ value: a.name, label: a.title, aliases: [a.name] })) } }, async ({ act }) => {
         await feedbackAction(props.appId, String(act), 'fix'); refresh(); return String(act);
       }, { undo: async (a) => { await feedbackAction(props.appId, String(a), 'good'); refresh(); }, describe: ({ act }) => `${String(act)} needs a fix` }),
+      defineAct('studio.merge', {}, async () => {
+        const id = p().mergeable; if (!id) throw new Error('There is no pull request from Entoli to merge yet. Say "open the pull request" first.');
+        await mergePrAction(props.appId, id);
+      }, { describe: () => 'Merge Entoli\'s pull request into your main branch', say: () => 'Merged. The voice menus are in your code base.' }),
       defineAct('studio.analyze', {}, async () => { await startAnalysisAction(props.appId); }, { describe: () => `Analysis of ${p().repo ?? 'the repository'} started`, say: () => 'Reading your repository. When it is done, ask me what to expose.' }),
       defineAct('studio.integrate', { features: 'freeText', layer: 'choice', mode: 'choice', settingsBy: 'choice' }, async (s) => {
         await startIntegrationAction(props.appId, form({

@@ -339,6 +339,17 @@ export async function openPrAction(appId: string, integrationId: string) {
   redirect(`/dashboard/apps/${appId}/integrate?pr=${encodeURIComponent(url)}`);
 }
 
+export async function mergePrAction(appId: string, integrationId: string) {
+  const user = await requireMember();
+  const db = await getDb();
+  const app = await getApp(db, user.id, appId);
+  if (!app) redirect('/dashboard');
+  const { mergePullRequest } = await import('@/lib/integration');
+  try { await mergePullRequest(db, app, integrationId); }
+  catch (e) { redirect(`/dashboard/apps/${appId}/integrate?error=${q((e as Error).message)}`); }
+  redirect(`/dashboard/apps/${appId}/integrate?merged=1`);
+}
+
 export async function setActLayerAction(appId: string, act: string, form: FormData) {
   const layer = String(form.get('layer') ?? '');
   if (layer !== 'L1' && layer !== 'L2' && layer !== 'off') return;

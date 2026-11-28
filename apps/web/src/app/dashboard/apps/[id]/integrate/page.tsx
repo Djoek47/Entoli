@@ -1,11 +1,12 @@
 import { desc, eq } from 'drizzle-orm';
-import { changeStatusAction, openPrAction, startIntegrationAction } from '../../../actions';
+import { changeStatusAction, openPrAction, startIntegrationAction , mergePrAction } from '../../../actions';
 import { integrations } from '@/db/schema';
 import { loadApp } from '@/lib/app-page';
 import { integrationAllowed, QUESTIONS, type Answers } from '@/lib/integration';
 import { Refresh } from '../analyze/Refresh';
 import { listAgentEvents } from '@/lib/mcp';
 import { Submit } from '@/components/Submit';
+import { Dialog } from '@/components/Dialog';
 
 export const metadata = { title: 'Guided integration' };
 export const maxDuration = 300;
@@ -29,11 +30,12 @@ export default async function IntegratePage({ params, searchParams }: { params: 
   const events = await listAgentEvents(db, app.id, 12);
   const busy = latest?.status === 'generating' || latest?.status === 'interview';
   const approved = latest?.changes.filter((c) => c.status === 'approved').length ?? 0;
-  const showInterview = !latest || latest.status === 'failed' || sp.new === '1' || latest.status === 'pr_opened';
+  const showInterview = !latest || latest.status === 'failed' || sp.new === '1' || latest.status === 'pr_opened' || latest.status === 'merged';
 
   return (
     <div className="stack">
       {sp.error ? <p className="notice err">{sp.error}</p> : null}
+      {sp.merged ? <p className="notice" role="status">Merged. Entoli's voice menus are in your code base.</p> : null}
       {sp.pr ? <p className="notice">Pull request opened: <a href={sp.pr}>{sp.pr}</a></p> : null}
       <p className="muted" style={{ margin: 0 }}>Answer a few questions. Entoli prepares the integration feature by feature; you review every change as a diff and approve it on its own. Approved changes open as one pull request on {app.repo ?? 'your repository'}. Write access to GitHub is requested only for that pull request.</p>
       {blocked ? <p className="notice err">{blocked} {app.plan === 'developer' ? <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a> : null}</p> : null}
@@ -58,7 +60,16 @@ export default async function IntegratePage({ params, searchParams }: { params: 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <h2 style={{ margin: 0 }}>Changes</h2>
             <span className="pill">{latest.changes.length} prepared · {approved} approved</span>
-            {latest.status === 'pr_opened' && latest.prUrl ? <a className="btn small lime" href={latest.prUrl}>Open the pull request</a> : null}
+            {latest.status === 'pr_opened' && latest.prUrl ? <>
+              <a className="btn small ghost" href={latest.prUrl}>See it on GitHub</a>
+              <Dialog trigger="Approve and add to my code" title="Add it to your code base?" className="btn small primary">
+                <div className="stack">
+                  <p style={{ margin: 0 }}>Entoli merges its pull request into your main branch. You can revert it on GitHub like any other change.</p>
+                  <form action={mergePrAction.bind(null, app.id, latest.id)}><Submit className="btn primary" pending="Merging…">Yes, merge it</Submit></form>
+                </div>
+              </Dialog>
+            </> : null}
+            {latest.status === 'merged' ? <span className="pill ok">in your code base</span> : null}
           </div>
           {latest.error ? <div className="notice"><strong>Notes</strong><ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>{latest.error.split('\n').map((n, i) => <li key={i}>{n}</li>)}</ul></div> : null}
           {latest.changes.map((c) => (

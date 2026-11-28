@@ -357,5 +357,10 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - The previous long page is kept at `/classic`.
 - Checked in a real browser (voice command scrolled to Pricing, knowledge answered, no sideways scrolling on a phone); accessibility audit clean; production build clean.
 
+## Launch step 7 — Ship: approve and merge from Entoli — done
+- The pull request Entoli opens is titled "Entoli: voice menus for this app" and starts with the Entoli logo (served from `APP_URL/entoli-mark.svg`). Commits and the PR come from the Entoli GitHub App, so they carry the App's name and avatar (set the Entoli mark as the App's logo in GitHub's App settings).
+- **Approve and add to my code** (Integrate tab, behind a confirm dialog) or say **"approve and merge"** (always asks for a yes): Entoli squash-merges its own pull request into the default branch. It refuses a pull request whose branch is not `entoli/…`, one GitHub cannot merge cleanly, a closed one, or one already merged.
+- Test: the whole approve path against a scripted GitHub (refusals, merge, merged once).
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

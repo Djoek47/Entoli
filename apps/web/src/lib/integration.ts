@@ -400,6 +400,32 @@ export async function setChangeStatus(db: DB, integrationId: string, changeId: s
   }
 }
 
+// ---- approve: merge Entoli's pull request into the code base ----------------------------------
+
+/**
+ * The owner approved in Entoli: merge the pull request (squash) into the default branch. Refuses when GitHub says it
+ * cannot be merged cleanly, and never touches anything but the pull request Entoli opened.
+ */
+export async function mergePullRequest(db: DB, app: AppRow, integrationId: string, deps: PrDeps = {}): Promise<{ sha: string; url: string }> {
+  const [row] = await db.select().from(integrations).where(and(eq(integrations.id, integrationId), eq(integrations.appId, app.id)));
+  if (!row || !row.prUrl) throw new Error('There is no pull request from Entoli to approve yet.');
+  if (row.status === 'merged') throw new Error('Already in your code base.');
+  if (!app.repo || !app.installationId) throw new Error('Install the Entoli GitHub App on this repository first.');
+  const m = /\/pull\/(\d+)$/.exec(row.prUrl);
+  if (!m || !row.prUrl.includes(`github.com/${app.repo}/`)) throw new Error('That pull request is not on this repository.');
+  const token = await (deps.token ?? ((id, repo) => installationToken(id, { repo, write: true })))(app.installationId, app.repo);
+  const api = <T>(path: string, init: RequestInit = {}) => gh<T>(path, token, init, deps.fetch ?? fetch);
+  const pr = await api<{ state: string; merged: boolean; mergeable: boolean | null; head: { ref: string } }>(`/repos/${app.repo}/pulls/${m[1]}`);
+  if (!pr.head.ref.startsWith('entoli/')) throw new Error('Entoli only merges the branches it pushed itself.');
+  if (pr.merged) { await db.update(integrations).set({ status: 'merged' }).where(eq(integrations.id, integrationId)); throw new Error('It was already merged on GitHub.'); }
+  if (pr.state !== 'open') throw new Error('The pull request is closed on GitHub.');
+  if (pr.mergeable === false) throw new Error('GitHub cannot merge it cleanly (a conflict with your branch). Prepare the changes again.');
+  const r = await api<{ sha: string; merged: boolean }>(`/repos/${app.repo}/pulls/${m[1]}/merge`, { method: 'PUT', body: JSON.stringify({ merge_method: 'squash', commit_title: 'Entoli: voice menus for this app' }) });
+  if (!r.merged) throw new Error('GitHub did not merge it.');
+  await db.update(integrations).set({ status: 'merged' }).where(eq(integrations.id, integrationId));
+  return { sha: r.sha, url: row.prUrl };
+}
+
 // ---- the pull request -------------------------------------------------------------------
 
 export type PrDeps = { fetch?: typeof fetch; token?: (installationId: string, repo: string) => Promise<string> };
@@ -448,10 +474,10 @@ export async function openPullRequest(db: DB, app: AppRow, integrationId: string
   const pr = await api<{ html_url: string }>(`/repos/${repo}/pulls`, {
     method: 'POST',
     body: JSON.stringify({
-      title: 'Make the app operable by intent with Entoli',
+      title: 'Entoli: voice menus for this app',
       head: branch,
       base,
-      body: `This pull request was prepared in the Entoli dashboard. Every change below was reviewed and approved there, one by one.\n\n${approved.map((c) => `- **${c.title}** (\`${c.file}\`)`).join('\n')}\n\nAfter merging: install dependencies, add your public app key (\`VITE_ENTOLI_KEY\` or \`NEXT_PUBLIC_ENTOLI_KEY\`) from the dashboard's Keys tab, and try a phrase in the bar.\n\nThe AI only chooses among the acts declared in \`entoli.skill.json\`; small, reversible actions run after a short visible hold, everything else waits for a yes.`,
+      body: `${process.env.APP_URL ? `<img src="${process.env.APP_URL.replace(/\/$/, '')}/entoli-mark.svg" alt="Entoli" height="40">\n\n` : ''}This pull request was prepared in the Entoli dashboard. Every change below was reviewed and approved there, one by one.\n\n${approved.map((c) => `- **${c.title}** (\`${c.file}\`)`).join('\n')}\n\nAfter merging: install dependencies, add your public app key (\`VITE_ENTOLI_KEY\` or \`NEXT_PUBLIC_ENTOLI_KEY\`) from the dashboard's Keys tab, and try a phrase in the bar.\n\nThe AI only chooses among the acts declared in \`entoli.skill.json\`; small, reversible actions run after a short visible hold, everything else waits for a yes.`,
     }),
   });
   await db.update(integrations).set({ status: 'pr_opened', prUrl: pr.html_url }).where(eq(integrations.id, integrationId));

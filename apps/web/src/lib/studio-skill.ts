@@ -31,6 +31,7 @@ export const STUDIO_SKILL: Skill = {
       slots: { act: { type: 'choice', required: true, label: 'Feature', prompt: 'Which feature works?' } } },
     { name: 'studio.fix', title: 'Say a feature needs a fix', phrases: ['needs a fix', 'that is wrong', 'does not work', 'needs work'], radius: 'self', undo: true,
       slots: { act: { type: 'choice', required: true, label: 'Feature', prompt: 'Which feature needs a fix?' } } },
+    { name: 'studio.merge', title: 'Add it to my code base', phrases: ['approve and merge', 'merge it', 'add it to my code'], radius: 'external', exact: true, slots: {} },
     { name: 'studio.analyze', title: 'Analyze the repository', phrases: ['analyze', 'analyse', 'scan my repo', 'read my code', 'map my app'], radius: 'self',
       slots: {} },
     { name: 'studio.integrate', title: 'Prepare the integration', phrases: ['integrate', 'prepare the integration', 'wire up', 'expose'], radius: 'self',

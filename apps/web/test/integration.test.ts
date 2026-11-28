@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { memoryDb, type DB } from '@/db';
 import { analyses, integrations } from '@/db/schema';
 import { createApp, getApp, saveSkill, setPlan, setRepo, upsertUser } from '@/lib/apps';
-import { blobSha, dirFiles, withDependency, generateIntegration, integrationAllowed, openPullRequest, parseAnswers, setChangeStatus, skillForAnswers, startIntegration, syntaxErrors, themeCss, type Answers, type Editor } from '@/lib/integration';
+import { mergePullRequest, blobSha, dirFiles, withDependency, generateIntegration, integrationAllowed, openPullRequest, parseAnswers, setChangeStatus, skillForAnswers, startIntegration, syntaxErrors, themeCss, type Answers, type Editor } from '@/lib/integration';
 import skill from '../../../examples/notes-app/entoli.skill.json';
 
 const notesDir = fileURLToPath(new URL('../../../examples/notes-app', import.meta.url));
@@ -163,6 +163,33 @@ describe('pull request', () => {
     expect(gh.calls.find((c) => c.path.endsWith('/pulls'))!.body).toMatchObject({ head: `entoli/integration-${row.id.slice(0, 8)}`, base: 'main' });
     const [after] = await db.select().from(integrations).where(eq(integrations.id, row.id));
     expect(after).toMatchObject({ status: 'pr_opened', prUrl: url });
+  });
+
+  it("approve: merges only Entoli's own pull request, once, and refuses what GitHub cannot merge", async () => {
+    const { app, row, files } = await prepared();
+    await setChangeStatus(db, row.id, row.changes.find((c) => c.file === 'src/App.tsx')!.id, 'approved');
+    const gh = github({ 'src/App.tsx': (await files.read('src/App.tsx'))! });
+    await openPullRequest(db, app, row.id, { fetch: gh.f, token: async () => 't' });
+    expect(String((gh.calls.find((c) => c.path.endsWith('/pulls'))!.body as { title: string }).title)).toBe('Entoli: voice menus for this app');
+    let pr = { state: 'open', merged: false, mergeable: true as boolean | null, head: { ref: `entoli/integration-${row.id.slice(0, 8)}` } };
+    const calls: { method: string; path: string; body?: unknown }[] = [];
+    const f = (async (url: string, init: RequestInit = {}) => {
+      const path = url.replace('https://api.github.com', '');
+      calls.push({ method: init.method ?? 'GET', path, ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
+      if (path === '/repos/acme/fieldnotes/pulls/7') return new Response(JSON.stringify(pr));
+      if (path === '/repos/acme/fieldnotes/pulls/7/merge') return new Response(JSON.stringify({ merged: true, sha: 'm1' }));
+      return new Response('{}', { status: 500 });
+    }) as unknown as typeof fetch;
+    pr = { ...pr, mergeable: false };
+    await expect(mergePullRequest(db, app, row.id, { fetch: f, token: async () => 't' })).rejects.toThrow(/cannot merge it cleanly/);
+    pr = { ...pr, mergeable: true, head: { ref: 'main' } };
+    await expect(mergePullRequest(db, app, row.id, { fetch: f, token: async () => 't' })).rejects.toThrow(/only merges the branches it pushed/);
+    pr = { ...pr, head: { ref: `entoli/integration-${row.id.slice(0, 8)}` } };
+    expect(await mergePullRequest(db, app, row.id, { fetch: f, token: async () => 't' })).toEqual({ sha: 'm1', url: 'https://github.com/acme/fieldnotes/pull/7' });
+    expect(calls.find((c) => c.method === 'PUT')!.body).toMatchObject({ merge_method: 'squash' });
+    const [after] = await db.select().from(integrations).where(eq(integrations.id, row.id));
+    expect(after!.status).toBe('merged');
+    await expect(mergePullRequest(db, app, row.id, { fetch: f, token: async () => 't' })).rejects.toThrow(/Already in your code base/);
   });
 
   it('refuses a file that changed on GitHub since it was read', async () => {

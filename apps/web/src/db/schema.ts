@@ -143,7 +143,7 @@ export const integrations = pgTable('integrations', {
   appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
   answers: jsonb('answers').$type<Record<string, unknown>>().notNull().default({}),
   changes: jsonb('changes').$type<IntegrationChange[]>().notNull().default([]),
-  status: text('status').$type<'interview' | 'generating' | 'generated' | 'pr_opened' | 'failed'>().notNull().default('interview'),
+  status: text('status').$type<'interview' | 'generating' | 'generated' | 'pr_opened' | 'merged' | 'failed'>().notNull().default('interview'),
   prUrl: text('pr_url'),
   error: text('error'),
   createdAt: created(),
