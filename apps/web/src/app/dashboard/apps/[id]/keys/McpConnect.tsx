@@ -1,6 +1,7 @@
 'use client';
 import { useActionState, useEffect, useState } from 'react';
 import { createMcpTokenAction } from '../../../actions';
+import { Info } from '@/components/Info';
 
 export function McpConnect({ appId, allowed }: { appId: string; allowed: boolean }) {
   const [state, action, pending] = useActionState(createMcpTokenAction.bind(null, appId), {});
@@ -10,8 +11,7 @@ export function McpConnect({ appId, allowed }: { appId: string; allowed: boolean
   const t = state.token ?? 'em_…your token…';
   return (
     <section className="card stack">
-      <h2 className="sub"  style={{ margin: 0 }}>Connect your coding agent</h2>
-      <p className="muted" style={{ margin: 0 }}>Your own agent (Claude Code, Cursor, anything that speaks MCP) does the coding. Entoli tells it what to wire, keeps it inside the lines, and brings every change back here as a diff you approve. It cannot write to your repository.</p>
+      <h2 className="sub" style={{ margin: 0 }}>Your coding agent <Info label="About your coding agent">Your own agent (Claude Code, Cursor, anything that speaks MCP) does the coding. Entoli tells it what to wire, keeps it inside the lines, and brings every change back here as a diff you approve. It cannot write to your repository.</Info></h2>
       {!allowed ? <p className="notice err">Part of the L2 plan. <a href={`/dashboard/apps/${appId}/billing`}>See plans</a></p> : (
         <>
           {state.token ? <div className="notice"><strong>Copy this token now. It will not be shown again.</strong><div className="secret" style={{ marginTop: 8 }}>{state.token}</div></div> : null}

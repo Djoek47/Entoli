@@ -7,6 +7,7 @@ import { Refresh } from '../analyze/Refresh';
 import { listAgentEvents } from '@/lib/mcp';
 import { Submit } from '@/components/Submit';
 import { Dialog } from '@/components/Dialog';
+import { Info } from '@/components/Info';
 
 export const metadata = { title: 'Guided integration' };
 export const maxDuration = 300;
@@ -30,6 +31,21 @@ export default async function IntegratePage({ params, searchParams }: { params: 
   const events = await listAgentEvents(db, app.id, 12);
   const busy = latest?.status === 'generating' || latest?.status === 'interview';
   const approved = latest?.changes.filter((c) => c.status === 'approved').length ?? 0;
+  // Defaults follow what was already chosen: the last answers, else the app's layer, its mode, the Studio's style.
+  const prev = (latest?.answers ?? null) as Partial<Answers> | null;
+  const chosen: Record<keyof typeof QUESTIONS, string> = {
+    layer: prev?.layer ?? app.level,
+    mode: prev?.mode ?? (skill?.mode === 'voice' ? 'voice' : 'text'),
+    design: prev?.design ?? (app.design ? 'theirs' : 'entoli'),
+    settingsBy: prev?.settingsBy ?? 'admins',
+    confirm: prev?.confirm ?? 'contract',
+  };
+  const SHORT: Record<keyof typeof QUESTIONS, Record<string, string>> = {
+    layer: { L1: 'Layer 1', L2: 'Layer 2' }, mode: { text: 'text only', voice: 'voice and text' },
+    design: { entoli: "Entoli's look", theirs: app.design ? 'your style' : 'your fonts and colours', generate: 'theme from your CSS' },
+    settingsBy: { anyone: 'anyone changes settings', admins: 'admins change settings', nobody: 'settings stay manual' },
+    confirm: { contract: 'hold with undo', always: 'always ask' },
+  };
   const showInterview = !latest || latest.status === 'failed' || sp.new === '1' || latest.status === 'pr_opened' || latest.status === 'merged';
 
   return (
@@ -37,7 +53,7 @@ export default async function IntegratePage({ params, searchParams }: { params: 
       {sp.error ? <p className="notice err">{sp.error}</p> : null}
       {sp.merged ? <p className="notice" role="status">Merged. Entoli's voice menus are in your code base.</p> : null}
       {sp.pr ? <p className="notice">Pull request opened: <a href={sp.pr}>{sp.pr}</a></p> : null}
-      <p className="muted" style={{ margin: 0 }}>Answer a few questions. Entoli prepares the integration feature by feature; you review every change as a diff and approve it on its own. Approved changes open as one pull request on {app.repo ?? 'your repository'}. Write access to GitHub is requested only for that pull request.</p>
+      <p className="lead" style={{ margin: 0 }}>Pick the features; Entoli prepares each change, and you approve them one by one. <Info label="How integration works">Every change is a diff you approve on its own. Approved changes open as one pull request on {app.repo ?? 'your repository'}, on a branch of its own. Write access to GitHub is asked for only for that pull request.</Info></p>
       {blocked ? <p className="notice err">{blocked} {app.plan === 'developer' ? <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a> : null}</p> : null}
       {!skill ? <div className="empty">No skill yet. <a href={`/dashboard/apps/${app.id}/analyze`}>Analyze the repository</a> first.</div> : null}
 
@@ -102,28 +118,33 @@ export default async function IntegratePage({ params, searchParams }: { params: 
 
       {showInterview && skill && !blocked && !busy ? (
         <form action={startIntegrationAction.bind(null, app.id)} className="card stack">
-          <h2 style={{ margin: 0 }}>Interview</h2>
+          <h2 style={{ margin: 0 }}>Prepare the changes</h2>
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend style={{ fontWeight: 600, marginBottom: 6 }}>Which features should Entoli be able to run?</legend>
             <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 6 }}>
               {skill.acts.map((a) => (
                 <label key={a.name} style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 500 }}>
                   <input type="checkbox" name="features" value={a.name} defaultChecked style={{ width: 'auto', minHeight: 0 }} />
-                  <span>{a.title ?? a.name} {a.kind === 'setting' ? <span className="pill">setting</span> : null}{a.radius !== 'self' ? <span className="pill warn">{a.radius}</span> : null}</span>
+                  <span>{a.title ?? a.name} {a.kind === 'setting' ? <span className="pill">setting</span> : null}{a.radius !== 'self' ? <span className="pill warn">{a.radius === 'external' ? 'asks first' : a.radius}</span> : null}</span>
                 </label>
               ))}
             </div>
           </fieldset>
-          {(Object.keys(QUESTIONS) as (keyof typeof QUESTIONS)[]).map((k) => (
-            <fieldset key={k} style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend style={{ fontWeight: 600, marginBottom: 6 }}>{QUESTIONS[k].q}</legend>
-              {QUESTIONS[k].options.map(([value, label], i) => (
-                <label key={value} style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400 }}>
-                  <input type="radio" name={k} value={value} defaultChecked={(latest?.answers as Answers | undefined)?.[k as keyof Answers] === value || (!latest && i === (k === 'settingsBy' ? 1 : 0))} style={{ width: 'auto', minHeight: 0 }} /> {label}
-                </label>
+          <details className="int-options">
+            <summary><strong>Options</strong> <span className="muted">· {(Object.keys(QUESTIONS) as (keyof typeof QUESTIONS)[]).map((k) => SHORT[k][chosen[k]] ?? chosen[k]).join(' · ')}</span></summary>
+            <div className="stack" style={{ marginTop: 12 }}>
+              {(Object.keys(QUESTIONS) as (keyof typeof QUESTIONS)[]).map((k) => (
+                <fieldset key={k} style={{ border: 0, padding: 0, margin: 0 }}>
+                  <legend style={{ fontWeight: 600, marginBottom: 6 }}>{QUESTIONS[k].q}</legend>
+                  {QUESTIONS[k].options.map(([value, label]) => (
+                    <label key={value} style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 400 }}>
+                      <input type="radio" name={k} value={value} defaultChecked={chosen[k] === value} style={{ width: 'auto', minHeight: 0 }} /> {k === 'design' && value === 'theirs' && app.design ? 'The style chosen in the Studio' : label}
+                    </label>
+                  ))}
+                </fieldset>
               ))}
-            </fieldset>
-          ))}
+            </div>
+          </details>
           <div><Submit className="btn primary" pending="Preparing…">Prepare the changes</Submit></div>
         </form>
       ) : null}

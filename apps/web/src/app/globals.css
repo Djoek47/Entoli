@@ -396,3 +396,7 @@ details.card summary{cursor:pointer}
 .app-next{flex:1;min-width:0;font-size:13px;color:var(--muted)}
 .app-tags{display:flex;gap:6px}.app-card .app-tags .pill{justify-self:auto}
 .app-search input{max-width:360px}
+.int-options{border-top:1px solid var(--line);padding-top:12px}.int-options summary{cursor:pointer}
+/* Short pages: the footer stays at the bottom of the screen */
+main.wrap{min-height:calc(100vh - 150px)}
+@media (max-width:640px){main.wrap{min-height:calc(100vh - 210px)}}

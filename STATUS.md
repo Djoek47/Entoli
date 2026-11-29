@@ -411,6 +411,9 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Studio**: a finished step says what it came to ("7 features · 1 screen", "53% · Productivity", the style's name, "Built in").
 - **Billing**: your balance first (with "What uses tokens?" beside it), then the plans. History names the app ("Start a sandbox: Fieldnotes"), not an internal label.
 - **Phone header**: Apps, Billing, Admin, Docs move to their own row instead of being cut off.
+- **Integrate**: one short card, "Prepare the changes": the features, then one Options line that says the choices (open it to change them). Defaults follow the app: its layer, its mode, and the style picked in the Studio (it used to default to Entoli's look and drop that style). "external" reads "asks first".
+- **Keys**: three short cards (App key, Allowed sites, Your coding agent), explanations behind ⓘ, "No keys yet" instead of an empty table.
+- Short pages keep the footer at the bottom of the screen.
 - Checked: accessibility clean (26 pages × 2 widths), usability checks green, no page errors, all tests pass.
 
 ## Static site
