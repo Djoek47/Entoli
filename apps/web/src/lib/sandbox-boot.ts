@@ -14,15 +14,15 @@
  * run only as far as they can without one; the log says where it stopped.
  */
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { join, posix, relative, sep } from 'node:path';
 import { skillOf } from './apps';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import type { DB } from '@/db';
-import { apps, integrations, sandboxes, testRuns } from '@/db/schema';
+import { apps, integrations, sandboxes, testRuns, users } from '@/db/schema';
 import { fetchRepo, type Fetched } from './repo-fetch';
 import { freePort, sandboxProvider, SANDBOX_TIMEOUT_MS, type Sandbox, type SandboxFile, type SandboxProvider } from './sandbox';
 import { hit } from './ratelimit';
-import { charge } from './credits';
+import { charge, isAdmin } from './credits';
 import { appRoot, projectFilesOf } from './project';
 import { PLANS } from './plans';
 
@@ -46,7 +46,9 @@ export async function queueSandbox(db: DB, app: AppRow, role: 'new' | 'original'
   const project = app.origin?.kind === 'blank' || app.origin?.kind === 'rebuild';
   if (role === 'original' && app.origin?.kind !== 'rebuild') return { error: 'Only a rebuild has an original to run.' };
   if (!app.repo && !project) return { error: 'Connect a repository first.' };
-  if (!(await hit(db, `sandbox:${app.ownerId}`, 6, 3_600_000)).ok) return { error: 'Six sandboxes an hour at most. Try again later.' };
+  // Admins test everything: no hourly cap for them (tokens are not charged to them either).
+  const [owner] = await db.select({ login: users.login, githubId: users.githubId }).from(users).where(eq(users.id, app.ownerId));
+  if (!(owner && isAdmin(owner)) && !(await hit(db, `sandbox:${app.ownerId}`, 6, 3_600_000)).ok) return { error: 'Six sandboxes an hour at most. Try again later.' };
   const [busy] = await db.select({ id: sandboxes.id }).from(sandboxes).where(and(eq(sandboxes.appId, app.id), eq(sandboxes.status, 'booting'), eq(sandboxes.role, role)));
   if (busy) return { error: 'A sandbox is already starting for this app.' };
   const out = await charge(db, app.id, 'sandboxStart', { note: role });
@@ -85,7 +87,7 @@ export function detectStack(files: SandboxFile[], port: number): Stack {
   try { pkg = JSON.parse(pkgText); } catch { throw new Error('package.json is not valid JSON.'); }
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   // Packages that live elsewhere in the same monorepo cannot be installed from a registry.
-  const local = Object.entries(deps).filter(([, v]) => /^(workspace:|link:|file:\.\.|portal:)/.test(String(v))).map(([k]) => k);
+  const local = Object.entries(deps).filter(([k, v]) => k !== '@entoli/sdk' && /^(workspace:|link:|file:\.\.|portal:)/.test(String(v))).map(([k]) => k);
   if (local.length) throw new Error(`This app depends on packages inside its own monorepo (${local.slice(0, 4).join(', ')}${local.length > 4 ? ', …' : ''}), which a sandbox cannot install from a registry. Run it from the monorepo's own tooling, or point Entoli at an app that installs on its own.`);
   const has = (p: string) => files.some((f) => f.path === p);
   const install: Stack['install'] = has('pnpm-lock.yaml') ? ['npx', ['--yes', 'pnpm', 'install', '--no-frozen-lockfile']]
@@ -127,14 +129,20 @@ export async function bootSandbox(db: DB, app: AppRow, sandboxId: string, deps: 
     const [row] = await db.select().from(integrations).where(eq(integrations.appId, app.id)).orderBy(desc(integrations.createdAt)).limit(1);
     const applied: Applied[] = [];
     if (row && row.status !== 'pr_opened' && (project || role === 'new')) {
+      // Changes are written from the repository root; the sandbox runs the app from its own folder (owner/name#apps/web).
+      const sub = (app.subdir ?? '').replace(/^\/+|\/+$/g, '');
       for (const c of row.changes.filter((c) => c.status !== 'rejected')) {
-        const i = files.findIndex((f) => f.path === c.file);
-        if (i >= 0) files[i] = { path: c.file, content: c.content }; else files.push({ path: c.file, content: c.content });
+        const path = sub && c.file.startsWith(`${sub}/`) ? c.file.slice(sub.length + 1) : c.file;
+        const i = files.findIndex((f) => f.path === path);
+        if (i >= 0) files[i] = { path, content: c.content }; else files.push({ path, content: c.content });
         applied.push({ file: c.file, status: c.status === 'approved' ? 'approved' : 'pending' });
       }
     }
     await say(applied.length ? `Applied ${applied.length} change${applied.length > 1 ? 's' : ''} (${applied.filter((a) => a.status === 'pending').length} still waiting for your approval).` : 'No Entoli changes yet: this is your app as it is.');
 
+    await withLocalSdk(files);
+    const root = fetched ? await appRoot(fetched.dir, app.subdir) : null;
+    if (await selfContainedTsconfigs(files, root ? (p) => readFile(join(root, p), 'utf8').catch(() => null) : null)) await say('Folded the monorepo\'s shared TypeScript settings into the app (the sandbox only has the app\'s folder).');
     const stack = detectStack(files, port);
     await say(`Starting an isolated ${provider.name === 'vercel' ? 'Vercel Sandbox' : 'local sandbox'} (${stack.framework}).`);
     sbx = await provider.create({ timeoutMs: SANDBOX_TIMEOUT_MS, port });
@@ -217,4 +225,76 @@ export async function runChecks(db: DB, app: AppRow, sandboxId: string, deps: { 
 
 export function latestSandbox(db: DB, appId: string, role: 'new' | 'original' = 'new') {
   return db.select().from(sandboxes).where(and(eq(sandboxes.appId, appId), eq(sandboxes.role, role))).orderBy(desc(sandboxes.createdAt)).limit(1);
+}
+
+/**
+ * The sandbox installs @entoli/sdk from a copy of the tarball it is given, whatever package.json says
+ * (workspace:*, Entoli's own URL, a version not yet on npm): the app runs with exactly this Entoli.
+ */
+export async function withLocalSdk(files: SandboxFile[]): Promise<boolean> {
+  const i = files.findIndex((f) => f.path === 'package.json');
+  if (i < 0) return false;
+  let pkg: { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+  try { pkg = JSON.parse(Buffer.from(files[i]!.content).toString('utf8')); } catch { return false; }
+  const where = pkg.dependencies?.['@entoli/sdk'] !== undefined ? 'dependencies' : pkg.devDependencies?.['@entoli/sdk'] !== undefined ? 'devDependencies' : null;
+  if (!where) return false;
+  const { SDK_TARBALL } = await import('./sdk-spec');
+  let tgz: Buffer | null = null;
+  for (const p of [join(process.cwd(), 'public/sdk', SDK_TARBALL), join(process.cwd(), 'apps/web/public/sdk', SDK_TARBALL)]) {
+    try { tgz = await readFile(p); break; } catch { /* next */ }
+  }
+  if (!tgz) {
+    const base = (process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '')).replace(/\/$/, '');
+    const r = base ? await fetch(`${base}/sdk/${SDK_TARBALL}`).catch(() => null) : null;
+    if (r?.ok) tgz = Buffer.from(await r.arrayBuffer());
+  }
+  if (!tgz) return false;
+  pkg[where]!['@entoli/sdk'] = `file:./.entoli/${SDK_TARBALL}`;
+  files[i] = { path: 'package.json', content: `${JSON.stringify(pkg, null, 2)}\n` };
+  files.push({ path: `.entoli/${SDK_TARBALL}`, content: new Uint8Array(tgz) });
+  return true;
+}
+
+/** JSON with comments and trailing commas, as tsconfig files are written. */
+function parseJsonc(text: string): Record<string, unknown> | null {
+  const clean = text.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m.startsWith('"') ? m : '')).replace(/,(\s*[}\]])/g, '$1');
+  try { const v = JSON.parse(clean); return v && typeof v === 'object' ? v : null; } catch { return null; }
+}
+
+/**
+ * An app inside a monorepo often has `"extends": "../../tsconfig.base.json"`: a file outside its folder, which the
+ * sandbox does not have, and Vite refuses to start without it. Fold the parent settings in (read from the repository
+ * when there is one), or drop the reference and keep what the app itself says.
+ */
+export async function selfContainedTsconfigs(files: SandboxFile[], readOutside: ((relPath: string) => Promise<string | null>) | null): Promise<boolean> {
+  let changed = false;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i]!;
+    if (!/^tsconfig[^/]*\.json$/.test(f.path)) continue;
+    const first = parseJsonc(Buffer.from(f.content).toString('utf8'));
+    if (!first || typeof first.extends !== 'string') continue;
+    let cfg: Record<string, unknown> = first;
+    let ext: string | undefined = first.extends as string;
+    let from = '';
+    for (let depth = 0; ext && depth < 4; depth++) {
+      const rel = posix.normalize(posix.join(posix.dirname(from || f.path), ext));
+      if (!rel.startsWith('..') && files.some((x) => x.path === rel)) break; // inside the app: fine as it is
+      const parentText = rel.startsWith('..') && readOutside ? await readOutside(rel) : null;
+      const parent = parentText ? parseJsonc(parentText) : null;
+      const own: Record<string, unknown> = { ...cfg };
+      delete own.extends;
+      cfg = parent
+        ? { ...parent, ...own, compilerOptions: { ...(parent.compilerOptions as object ?? {}), ...(own.compilerOptions as object ?? {}) }, ...(typeof parent.extends === 'string' ? { extends: parent.extends } : {}) }
+        : own;
+      from = rel;
+      ext = typeof cfg.extends === 'string' ? cfg.extends : undefined;
+      changed = true;
+    }
+    if (!changed) continue;
+    const co = (cfg.compilerOptions ?? {}) as Record<string, unknown>;
+    if (!co.jsx) co.jsx = 'react-jsx';
+    cfg.compilerOptions = co;
+    files[i] = { path: f.path, content: `${JSON.stringify(cfg, null, 2)}\n` };
+  }
+  return changed;
 }

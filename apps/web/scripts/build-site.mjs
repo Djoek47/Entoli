@@ -31,6 +31,9 @@ if (!process.env.ENTOLI_SKIP_SDK_BUILD || !existsSync(join(tester, 'dist', 'inde
   execSync('pnpm run build', { cwd: tester, stdio: 'inherit' });
 }
 copyFileSync(join(sdk, 'dist', 'entoli.min.js'), join(pub, 'entoli.min.js'));
+// The SDK as an npm tarball, served at /sdk/entoli-sdk-<version>.tgz: what integrated apps install (see lib/sdk-spec.ts).
+mkdirSync(join(pub, 'sdk'), { recursive: true });
+execSync(`npm pack --silent --pack-destination ${JSON.stringify(join(pub, 'sdk'))}`, { cwd: sdk, stdio: 'inherit' });
 copyFileSync(join(web, 'site', 'site.skill.json'), join(pub, 'site.skill.json'));
 copyFileSync(join(web, 'site', 'site-entoli.js'), join(pub, 'site-entoli.js'));
 

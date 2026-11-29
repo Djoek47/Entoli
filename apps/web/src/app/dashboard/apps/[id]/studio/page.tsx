@@ -30,6 +30,7 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
   const { app, db, skill } = await loadApp(params);
   const sp = await searchParams;
   const base = `/dashboard/apps/${app.id}`;
+  const builtIn = app.origin?.kind === 'blank' && !app.repo;
   const [progress, runs, plan, iv, [sbx], fb] = await Promise.all([
     progressOf(db, app), listAnalyses(db, app.id, 1), latestPlan(db, app.id), getInterview(db, app.id), latestSandbox(db, app.id),
     db.select({ act: feedback.act, verdict: feedback.verdict }).from(feedback).where(eq(feedback.appId, app.id)).orderBy(desc(feedback.createdAt)),
@@ -71,7 +72,12 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
           </div>
         </>
       );
-      case 'integrate': return (
+      case 'integrate': return builtIn ? (
+        <>
+          <p className="lead">Built in already. <Info>Entoli wrote this project with its voice menus wired from the first file. Your coding agent builds the features through Entoli's guardrails; every feature you add to the skill appears in the menus.</Info></p>
+          <div className="row-actions"><a className="btn primary" href={`${base}/keys`}>Use my coding agent</a><a className="btn ghost" href={`${base}/project`}>See the files</a></div>
+        </>
+      ) : (
         <>
           <p className="lead">Wire each feature, one by one. <Info>Entoli prepares the change for each feature, or your own coding agent (Claude Code, Cursor) does it through Entoli's guardrails. Nothing changes without your yes.</Info></p>
           <div className="row-actions"><a className="btn primary" href={`${base}/integrate`}>Prepare changes</a><a className="btn ghost" href={`${base}/keys`}>Use my coding agent</a></div>
@@ -80,7 +86,12 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
       case 'try': return skill
         ? <PhonePreview appId={app.id} skill={skill} appUrl={sbx?.status === 'ready' ? sbx.url : null} verdicts={verdicts} wanted={progress.feedbackNeeded} />
         : <p className="lead">Read your app first.</p>;
-      default: return (
+      default: return builtIn ? (
+        <>
+          <p className="lead">Take it with you. <Info>The download holds the whole project: its code, the skill and the Entoli bar. Push it to a new repository, then connect that repository here to ship further changes as pull requests.</Info></p>
+          <div className="row-actions"><a className="btn primary" href={`/api/apps/${app.id}/export`}>Download the project</a><a className="btn ghost" href={`${base}/project`}>See the files</a></div>
+        </>
+      ) : (
         <>
           <p className="lead">Entoli pushes to its own branch, then you approve. <Info>Entoli pushes to a branch named entoli/… in your repository, as the Entoli GitHub App (its name and logo), never to your main branch, and opens a pull request. It lands in your code base only when you approve it.</Info></p>
           <div className="row-actions"><a className="btn primary" href={`${base}/integrate`}>Review and ship</a><a className="btn ghost" href={`/api/apps/${app.id}/export`}>Download instead</a></div>

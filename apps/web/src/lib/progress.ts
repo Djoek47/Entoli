@@ -32,7 +32,8 @@ export async function progressOf(db: DB, app: AppRow): Promise<{ percent: number
     { id: 'read', label: 'Read and map', weight: 15, done: an || app.origin?.kind === 'blank' ? 1 : skill ? 0.5 : 0, hint: 'Entoli reads your code and maps every screen and feature.' },
     { id: 'interview', label: 'Interview', weight: 25, done: (iv?.context ?? 0) / 99, hint: 'Answer Entoli\'s questions, by voice or typing, until the context bar is full.' },
     { id: 'style', label: 'Style', weight: 10, done: app.design ? 1 : 0, hint: 'Take your app\'s own look, or pick one.' },
-    { id: 'integrate', label: 'Integrate', weight: 15, done: changes.some((c) => c.status === 'approved') || ints.some((i) => i.status === 'pr_opened') ? 1 : changes.length ? 0.5 : 0, hint: 'Entoli (or your own coding agent) wires each feature.' },
+    // A project Entoli started from an idea has the voice menus built in from the first file.
+    { id: 'integrate', label: 'Integrate', weight: 15, done: (app.origin?.kind === 'blank' && !app.repo) || changes.some((c) => c.status === 'approved') || ints.some((i) => i.status === 'pr_opened') ? 1 : changes.length ? 0.5 : 0, hint: 'Entoli (or your own coding agent) wires each feature.' },
     { id: 'try', label: 'Try on a phone', weight: 10, done: sbx.length || latest.size ? 1 : 0, hint: 'Try the voice menus in the phone preview.' },
     { id: 'feedback', label: 'Your feedback', weight: 25, done: wanted.length ? good / wanted.length : 0, hint: app.level === 'L2' ? 'Say "works" or "needs a fix" for every feature (Layer 2 goes deeper).' : 'Say "works" or "needs a fix" for the main features.' },
   ];

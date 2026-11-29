@@ -11,6 +11,7 @@
  * requested at that moment only. A file that changed on GitHub since it was
  * read is refused rather than overwritten.
  */
+import { sdkSpec } from './sdk-spec';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join, posix } from 'node:path';
@@ -213,7 +214,7 @@ export function withDependency(pkgJson: string): string | null {
   try { pkg = JSON.parse(pkgJson) as typeof pkg; } catch { return null; }
   if (pkg.dependencies?.['@entoli/sdk']) return pkgJson;
   const indent = /\n(\s+)"/.exec(pkgJson)?.[1] ?? '  ';
-  pkg.dependencies = { ...(pkg.dependencies ?? {}), '@entoli/sdk': '^0.1.0' };
+  pkg.dependencies = { ...(pkg.dependencies ?? {}), '@entoli/sdk': sdkSpec() };
   pkg.dependencies = Object.fromEntries(Object.entries(pkg.dependencies).sort(([x], [y]) => x.localeCompare(y)));
   return `${JSON.stringify(pkg, null, indent)}\n`;
 }
@@ -269,10 +270,11 @@ export async function latestSources(db: DB, appId: string) {
   return a?.sources ?? {};
 }
 
-type AppRow = { id: string; plan: keyof typeof PLANS; skill: unknown; repo: string | null; installationId: string | null; design?: unknown };
+type AppRow = { id: string; plan: keyof typeof PLANS; skill: unknown; repo: string | null; installationId: string | null; design?: unknown; subdir?: string | null; origin?: { kind?: string } | null };
 
 export function integrationAllowed(app: AppRow): string | null {
   if (!PLANS[app.plan].integration) return 'Integration (by voice, or by answering a few questions) is part of the L2 plan. On L1, export the skill to your coding agent instead (Skill tab).';
+  if (!app.repo && app.origin?.kind === 'blank') return 'Entoli wrote this project with the voice menus already built in, so there is nothing to wire. Build the features with your coding agent (Keys tab), try them on a phone, then download it.';
   if (!app.repo) return 'Connect a repository first.';
   return null;
 }
@@ -308,7 +310,9 @@ export async function generateIntegration(db: DB, app: AppRow, integrationId: st
     if (!v.ok) throw new Error(`The selected features do not form a valid skill: ${v.errors.slice(0, 2).join('; ')}`);
     const sources = await latestSources(db, app.id);
     const firstSource = Object.values(sources).flat()[0]?.file;
-    const layout = await detectLayout(deps.files, firstSource);
+    // An app inside a monorepo (owner/name#apps/web): sources are relative to its folder, changes to the repository root.
+    const sub = (app.subdir ?? '').replace(/^\/+|\/+$/g, '');
+    const layout = await detectLayout(deps.files, sub ? posix.join(sub, firstSource ?? 'package.json') : firstSource);
     if (!layout) throw new Error('Could not find the app entry (src/main.tsx, src/index.tsx or app/layout.tsx).');
 
     // 1. The skill, next to the app's package.json.
@@ -334,7 +338,10 @@ export async function generateIntegration(db: DB, app: AppRow, integrationId: st
       add('Theme the Entoli bar to match the app', themePath, await deps.files.read(themePath), css);
     }
 
-    // 4. Bootstrap and entry.
+    // 4. Bootstrap and entry (unless the app already mounts Entoli itself: never two bars).
+    const entryNow = await deps.files.read(layout.entry);
+    if (entryNow && /from ['"]@entoli\/sdk['"]/.test(entryNow) && /\bmount\(|<EntoliBar|<Entoli\b/.test(entryNow)) notes.push(`${layout.entry} already mounts Entoli; the bar was left as it is.`);
+    else {
     const boot = layout.kind === 'vite' ? bootstrapVite(layout, answers, skillPath, themePath) : bootstrapNext(layout, answers, skillPath, themePath);
     add(`Mount Entoli (${layout.kind === 'vite' ? 'Vite / React' : 'Next.js'})`, boot.path, await deps.files.read(boot.path), boot.content);
     const entryBefore = await deps.files.read(layout.entry);
@@ -348,13 +355,14 @@ export async function generateIntegration(db: DB, app: AppRow, integrationId: st
       }
       add(`Load Entoli from ${layout.entry}`, layout.entry, entryBefore, entryAfter);
     }
+    }
 
     // 5. Each feature file: wire useEntoli (Claude).
     const byFile = new Map<string, { act: Skill['acts'][number]; srcs: { line: number; component?: string; handler?: string }[] }[]>();
     for (const act of skill.acts) {
       const srcs = sources[act.name] ?? [];
       if (!srcs.length) { notes.push(`${act.name}: no source location from the analysis; wire it by hand (see the README).`); continue; }
-      const file = srcs[0]!.file;
+      const file = sub ? posix.join(sub, srcs[0]!.file) : srcs[0]!.file;
       (byFile.get(file) ?? byFile.set(file, []).get(file)!).push({ act, srcs });
     }
     const modelAvailable = deps.modelAvailable ?? hasAnthropicKey();

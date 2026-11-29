@@ -8,6 +8,10 @@ import { mergePullRequest, blobSha, dirFiles, withDependency, generateIntegratio
 import skill from '../../../examples/notes-app/entoli.skill.json';
 
 const notesDir = fileURLToPath(new URL('../../../examples/notes-app', import.meta.url));
+
+// The notes app, as it was before Entoli: its entry is plain React (the real one already mounts Entoli itself).
+const PLAIN_MAIN = "import { StrictMode } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport { App } from './App.js';\nimport './styles.css';\n\ncreateRoot(document.getElementById('root')!).render(<StrictMode><App onExample={() => {}} /></StrictMode>);\n";
+const notesFiles = () => { const f = dirFiles(notesDir); return { exists: f.exists, read: (p: string) => (p === 'src/main.tsx' ? Promise.resolve(PLAIN_MAIN) : f.read(p)) }; };
 let db: DB;
 beforeAll(async () => { db = await memoryDb(); });
 
@@ -68,7 +72,7 @@ describe('generation', () => {
   it('prepares deterministic setup changes plus one Claude edit per file', async () => {
     const { app } = await setup();
     const row = await startIntegration(db, app, answers);
-    await generateIntegration(db, app, row.id, { files: dirFiles(notesDir), edit: wiring, modelAvailable: true });
+    await generateIntegration(db, app, row.id, { files: notesFiles(), edit: wiring, modelAvailable: true });
     const [r] = await db.select().from(integrations).where(eq(integrations.id, row.id));
     expect(r!.status).toBe('generated');
     const files = r!.changes.map((c) => c.file);
@@ -95,7 +99,7 @@ describe('generation', () => {
     const { app } = await setup();
     const row = await startIntegration(db, app, answers);
     const broken: Editor = async ({ content }) => ({ content: `${content}\nfunction (`, summary: 'oops' });
-    await generateIntegration(db, app, row.id, { files: dirFiles(notesDir), edit: broken, modelAvailable: true });
+    await generateIntegration(db, app, row.id, { files: notesFiles(), edit: broken, modelAvailable: true });
     const [r] = await db.select().from(integrations).where(eq(integrations.id, row.id));
     expect(r!.changes.map((c) => c.file)).not.toContain('src/App.tsx');
     expect(r!.error).toMatch(/did not parse/);
@@ -105,10 +109,18 @@ describe('generation', () => {
   it('without a model, still prepares the setup and says what is left', async () => {
     const { app } = await setup();
     const row = await startIntegration(db, app, answers);
-    await generateIntegration(db, app, row.id, { files: dirFiles(notesDir), modelAvailable: false });
+    await generateIntegration(db, app, row.id, { files: notesFiles(), modelAvailable: false });
     const [r] = await db.select().from(integrations).where(eq(integrations.id, row.id));
     expect(r!.changes.map((c) => c.file)).toEqual(['entoli.skill.json', 'src/entoli.ts', 'src/main.tsx']);
     expect(r!.error).toMatch(/needs the model/);
+  });
+  it('never gives an app that already mounts Entoli a second bar', async () => {
+    const { app } = await setup();
+    const row = await startIntegration(db, app, answers);
+    await generateIntegration(db, app, row.id, { files: dirFiles(notesDir), modelAvailable: false });
+    const [r] = await db.select().from(integrations).where(eq(integrations.id, row.id));
+    expect(r!.changes.map((c) => c.file)).toEqual(['entoli.skill.json']);
+    expect(r!.error).toMatch(/src\/main.tsx already mounts Entoli/);
   });
 });
 
@@ -140,7 +152,7 @@ describe('pull request', () => {
   async function prepared() {
     const { app } = await setup();
     const row = await startIntegration(db, app, answers);
-    const files = dirFiles(notesDir);
+    const files = notesFiles();
     await generateIntegration(db, app, row.id, { files, edit: wiring, modelAvailable: true });
     const [r] = await db.select().from(integrations).where(eq(integrations.id, row.id));
     return { app, row: r!, files };
@@ -207,3 +219,4 @@ describe('pull request', () => {
     await expect(openPullRequest(db, app, row.id, { token: async () => { throw new Error('403'); } })).rejects.toThrow(/write access/);
   });
 });
+

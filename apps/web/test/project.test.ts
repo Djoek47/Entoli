@@ -62,14 +62,17 @@ describe('blank start', () => {
     } finally { await stopSandbox(db, app, q.id, provider); }
   }, 240_000);
 
-  it('does not invent a skill without a model: it starts with one empty screen and says so', async () => {
+  it('without a model: features come from the description only, else one empty screen, and it says so', async () => {
     const u = await user();
     const saved = process.env.ANTHROPIC_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
     try {
       const r = await startBlank(db, u.id, { name: 'Empty', description: 'Something' });
       expect(r.drafted).toBe(false);
-      expect(r.note).toMatch(/No model is configured/);
+      expect(r.note).toMatch(/No features could be read/);
+      const t = await startBlank(db, u.id, { name: 'Todos', description: 'I can add, complete and clear todos.' });
+      expect(t.drafted).toBe(true);
+      expect(t.note).toMatch(/3 features read from your description/);
     } finally { if (saved) process.env.ANTHROPIC_API_KEY = saved; }
   });
 

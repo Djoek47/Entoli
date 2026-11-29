@@ -198,7 +198,13 @@ export function emptySkill(name: string, description: string): Skill {
 
 async function draftSkill(name: string, description: string, drafter?: SkillDrafter): Promise<{ skill: Skill; drafted: boolean; note?: string }> {
   const draft = drafter ?? (hasAnthropicKey() ? claudeDrafter : null);
-  if (!draft) return { skill: emptySkill(name, description), drafted: false, note: 'No model is configured, so the skill starts with one empty screen. Add features in the Map tab or ask your agent.' };
+  if (!draft) {
+    // No model: read the features from the description itself (careful: what pays, sends or deletes asks first).
+    const { skillFromWords } = await import('./skill-from-words');
+    const fromWords = skillFromWords(name, description);
+    if (fromWords) return { skill: fromWords, drafted: true, note: `${fromWords.acts.length} features read from your description. The interview and the Map tab refine them.` };
+    return { skill: emptySkill(name, description), drafted: false, note: 'No features could be read from the description, so the skill starts with one empty screen. Add features in the Map tab or ask your agent.' };
+  }
   let last = '';
   for (let i = 0; i < 2; i++) {
     const raw = await draft({ name, description: i ? `${description}\n\nYour previous attempt was invalid: ${last}` : description });
