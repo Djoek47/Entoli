@@ -51,5 +51,5 @@ The notes example now also runs outside the monorepo (checked: built alone with 
 
 ## Known
 
-- Saying "this app is a game" is read as a question; "set the category to game" or "category game" works. To fix in the matcher.
+- ~~Saying "this app is a game" was read as a remark.~~ Fixed: a statement the skill declares as a trigger (3+ words, an act that stays inside the app) now counts as a request.
 - The sandbox runs the repository's default branch: changes on other branches are not seen until merged.

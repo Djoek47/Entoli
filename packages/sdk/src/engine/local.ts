@@ -186,6 +186,18 @@ export class LocalResolver implements Resolver {
           if (m && m.score > askedFor) askedFor = m.score;
         }
       }
+      // One more opening, as narrow: the skill's author DECLARED a sentence shaped like a statement as a trigger
+      // ("this app is a", "my name is"), so that statement is how people ask for this act. Only for acts that
+      // touch nothing outside the app, and only when the whole declared phrase (three words or more) was said.
+      // "Maya is at school" still asks for nothing: no act declared it.
+      let declaredStatement = 0;
+      if (sentenceMood === 'statement' && declared === 'self') {
+        for (const p of act.phrases ?? []) {
+          if (p.trim().split(/\s+/).length < 3 || mood(p) !== 'statement') continue;
+          const m = matchPhrase(tokens, p);
+          if (m && m.score > declaredStatement) declaredStatement = m.score;
+        }
+      }
       // Refusing, putting off and cancelling are not asking for this act.
       //   "don't brief me"            refuses: starts nothing
       //   "update me later"           defers: starts nothing now, unless the act
@@ -201,7 +213,7 @@ export class LocalResolver implements Resolver {
       const hasTime = Object.values(act.slots).some((sd) => sd.primitive === 'when');
       const verb = stopping(rest);
       const declined = refuses(rest) || (defers(rest) && !hasTime) || !!verb;
-      const asking = !declined && (sentenceMood === 'request' || askedFor >= this.routing.phraseFloor);
+      const asking = !declined && (sentenceMood === 'request' || askedFor >= this.routing.phraseFloor || declaredStatement >= this.routing.phraseFloor);
       scores.push({
         act: act.name,
         phraseMatch,

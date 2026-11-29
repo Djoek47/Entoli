@@ -65,7 +65,7 @@ describe('the category, by voice', () => {
     const { Entoli } = await import('@entoli/sdk');
     const { STUDIO_SKILL } = await import('@/lib/studio-skill');
     const timers = { now: () => 0, set: () => 0, clear: () => {} };
-    for (const [t, want] of [['set the category to game', 'game'], ['change the category to online store', 'ecommerce'], ['category dashboard', 'dashboard'], ['change the type of app to finance', 'finance']] as const) {
+    for (const [t, want] of [['this app is a game', 'game'], ['my app is an online store', 'ecommerce'], ['set the category to game', 'game'], ['change the category to online store', 'ecommerce'], ['category dashboard', 'dashboard'], ['change the type of app to finance', 'finance']] as const) {
       const e = new Entoli({ skill: STUDIO_SKILL, layer: 'L1', timers });
       e.register('studio.category', { category: 'choice' }, () => {}, { undo: () => {} });
       const r = await e.hear(t, { channel: 'voice' });

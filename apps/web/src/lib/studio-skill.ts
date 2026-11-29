@@ -29,7 +29,7 @@ export const STUDIO_SKILL: Skill = {
       slots: { tab: { type: 'choice', required: true, label: 'Tab', options: TABS.map((t) => ({ value: t, ...(t === 'integrate' ? { label: 'integration', aliases: ['guided integration'] } : {}), ...(t === 'test' ? { aliases: ['tests', 'tester'] } : {}), ...(t === 'sandbox' ? { label: 'test sandbox', aliases: ['the sandbox', 'sandbox'] } : {}) })) } } },
     { name: 'studio.start', title: 'Start a new project', phrases: ['start a new project', 'build a new app', 'create a new project', 'start from empty', 'start a blank project'], radius: 'self',
       slots: { description: { type: 'freeText', required: true, label: 'The app', prompt: 'Describe the app in a sentence or two.' } } },
-    { name: 'studio.category', title: 'Say what kind of app it is', phrases: ['change the category', 'set the category', 'category', 'kind of app', 'type of app'], radius: 'self', undo: true,
+    { name: 'studio.category', title: 'Say what kind of app it is', phrases: ['change the category', 'set the category', 'category', 'kind of app', 'type of app', 'this app is a', 'my app is a', 'this app is an', 'my app is an'], radius: 'self', undo: true,
       slots: { category: { type: 'choice', required: true, label: 'Kind of app', options: CATEGORIES.map((c) => ({ value: c.id, label: c.label, aliases: [c.id] })) } } },
     { name: 'studio.interview', title: 'Start the interview', phrases: ['interview me', 'ask me questions', 'start the interview', 'let me tell you about my app', 'continue the interview'], radius: 'self', slots: {} },
     { name: 'studio.preview', title: 'Try it on a phone', phrases: ['show me the phone', 'try it on a phone', 'preview the menus', 'show the preview'], radius: 'self', slots: {} },
