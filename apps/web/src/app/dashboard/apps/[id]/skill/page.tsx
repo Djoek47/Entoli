@@ -3,6 +3,7 @@ import { loadApp } from '@/lib/app-page';
 import { AGENT_FILES } from '@/lib/agent-skill';
 import { PLANS } from '@/lib/plans';
 import { Submit } from '@/components/Submit';
+import { Info } from '@/components/Info';
 
 export const metadata = { title: 'Skill' };
 
@@ -16,10 +17,9 @@ export default async function SkillPage({ params, searchParams }: { params: Prom
     <div className="stack">
       {sp.saved ? <p className="notice">Saved as {sp.saved}.</p> : null}
       {sp.error ? <p className="notice err">{sp.error}</p> : null}
-      <p className="muted" style={{ margin: 0 }}>This is <code>entoli.skill.json</code>. Commit it next to your app and pass it to <code>mount()</code>. Only valid skills are saved; slot types are a closed set: choice, quantity, when, person, freeText.</p>
+      <p className="lead" style={{ margin: 0 }}>Your app&apos;s <code>entoli.skill.json</code>: what it can do, and the rules for each feature. <Info label="About the skill file">Commit it next to your app and pass it to <code>mount()</code>. Only valid skills are saved; slot types are a closed set: choice, quantity, when, person, freeText.</Info></p>
       <section className="card stack">
-        <h2 className="sub"  style={{ margin: 0 }}>Hand it to your coding agent</h2>
-        <p className="muted" style={{ margin: 0 }}>Already working with Claude Code, Cursor or another agent? Download the skill as a file it understands, put it in your repository, and ask it to integrate Entoli. It carries the skill, where each act lives in your code, and how to wire it.</p>
+        <h2 className="sub" style={{ margin: 0 }}>Hand it to your coding agent <Info label="About handing it to your agent">Download the skill as a file your agent understands (Claude Code, Cursor or another), put it in your repository, and ask it to integrate Entoli. It carries the skill, where each feature lives in your code, and how to wire it.</Info></h2>
         {PLANS[app.plan].priceUsd > 0 ? (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {(Object.keys(AGENT_FILES) as (keyof typeof AGENT_FILES)[]).map((f) => (

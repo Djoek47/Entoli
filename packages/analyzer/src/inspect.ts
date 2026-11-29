@@ -199,7 +199,8 @@ for (const k of ['angularjs', 'knockout', 'polymer', 'mithril', 'ractive', 'canj
 MOUNT.vue2 = MOUNT.vanilla; MOUNT.jquery = MOUNT.vanilla; MOUNT.backbone = MOUNT.vanilla; MOUNT.alpine = MOUNT.vanilla; MOUNT.htmx = MOUNT.vanilla;
 MOUNT.nuxt = MOUNT.vue; MOUNT.sveltekit = MOUNT.svelte; MOUNT.remix = MOUNT.react; MOUNT.preact = MOUNT.react; MOUNT.solid = MOUNT.svelte;
 
-export async function planFor(rootIn: string, opts: AnalyzeOptions = {}, precomputed?: AnalyzeResult): Promise<Plan> {
+/** `sdkInstall`: what to install the SDK from (a package name or a tarball address), default `@entoli/sdk`. */
+export async function planFor(rootIn: string, opts: AnalyzeOptions & { sdkInstall?: string } = {}, precomputed?: AnalyzeResult): Promise<Plan> {
   const root = resolve(rootIn);
   const profile = inspectRepo(root);
   const r = precomputed ?? (await analyze(root, { ai: false, ...opts }));
@@ -212,7 +213,18 @@ export async function planFor(rootIn: string, opts: AnalyzeOptions = {}, precomp
     return { profile, found: { screens: r.scan.screens.length, controls: r.scan.controls.length, acts }, steps, caveats };
   }
 
-  steps.push({ title: 'Add the SDK', detail: profile.packageManager === 'none' || !profile.dev ? 'There is no package manager here: copy `entoli.min.js` next to your page (Entoli downloads it for you).' : `Install it with ${profile.packageManager === 'npm' ? 'npm i' : `${profile.packageManager} add`} @entoli/sdk.` });
+  const pkg = JSON.parse(read(join(root, 'package.json')) || '{}') as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  // Already integrated: it loads the SDK and carries its own skill. Entoli keeps both; nothing to add or wire.
+  if (deps['@entoli/sdk'] && read(join(root, 'entoli.skill.json'))) {
+    steps.push({ title: 'Already integrated', detail: `It already loads @entoli/sdk and has its own entoli.skill.json (${acts.length} feature${acts.length === 1 ? '' : 's'}). Entoli keeps both: the interview and the Map can only make the skill stricter.` });
+    steps.push({ title: 'Try it', detail: 'Run it in the test sandbox: Entoli walks the map and types every feature\'s phrase into the bar.' });
+    const local = Object.entries(deps).filter(([k, v]) => k !== '@entoli/sdk' && /^(workspace:|link:|file:\.\.)/.test(String(v)));
+    if (local.length) caveats.push('It depends on other packages inside its own monorepo, so the sandbox cannot install it alone.');
+    return { profile, found: { screens: r.scan.screens.length, controls: r.scan.controls.length, acts }, steps, caveats };
+  }
+  const install = opts.sdkInstall ?? '@entoli/sdk';
+  steps.push({ title: 'Add the SDK', detail: profile.packageManager === 'none' || !profile.dev ? 'There is no package manager here: copy `entoli.min.js` next to your page (Entoli downloads it for you).' : `Install it with ${profile.packageManager === 'npm' ? 'npm i' : `${profile.packageManager} add`} ${install}.` });
   steps.push({ title: 'Save the skill', detail: `Save the drafted skill as entoli.skill.json (${acts.length} feature${acts.length === 1 ? '' : 's'} found, ${r.scan.screens.length} screen${r.scan.screens.length === 1 ? '' : 's'}). Review the guesses about what is undoable and who it affects before publishing.` });
   const mount = MOUNT[profile.kind];
   if (mount) steps.push(mount(profile));
@@ -224,7 +236,7 @@ export async function planFor(rootIn: string, opts: AnalyzeOptions = {}, precomp
   if (profile.support === 'manual') caveats.push(`${profile.label} can host the bar, but the scan does not read its templates yet: expect to name features by hand (or with the model pass).`);
   if (!acts.length && profile.support !== 'manual') caveats.push('No features were found statically. That is common for apps whose UI is built at runtime; the model pass (ANTHROPIC_API_KEY) reads the code more flexibly.');
   if (!profile.dev) caveats.push('No dev or start script: the sandbox cannot start it as it is. For a plain page, add one (for example "start": "npx serve .").');
-  if (Object.values({ ...JSON.parse(read(join(root, 'package.json')) || '{}').dependencies }).some((v) => /^(workspace:|link:|file:\.\.)/.test(String(v)))) caveats.push('It depends on packages inside its own monorepo, so the sandbox cannot install it alone.');
+  if (Object.entries(deps).some(([k, v]) => k !== '@entoli/sdk' && /^(workspace:|link:|file:\.\.)/.test(String(v)))) caveats.push('It depends on other packages inside its own monorepo, so the sandbox cannot install it alone.');
   return { profile, found: { screens: r.scan.screens.length, controls: r.scan.controls.length, acts }, steps, caveats };
 }
 

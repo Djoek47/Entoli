@@ -5,6 +5,7 @@
  * each act lives in their code, and exact wiring instructions.
  */
 import { actLayer, type Skill } from '@entoli/sdk/skill';
+import { sdkSpec } from './sdk-spec';
 
 export type AgentFormat = 'claude' | 'cursor' | 'agents';
 
@@ -46,7 +47,7 @@ export function agentInstructions(skill: Skill, sources: Sources, only?: string[
 Entoli makes this app operable by intent, typed or spoken. The app already does everything; you only connect each act below to the function that already does it. Do not add capabilities.
 
 ## Steps
-1. \`npm i @entoli/sdk\`
+1. \`npm i ${/^https?:/.test(sdkSpec()) ? sdkSpec() : '@entoli/sdk'}\`
 2. Save the skill below as \`entoli.skill.json\` next to \`package.json\`.
 3. Mount once, at the app's entry:
    \`\`\`ts

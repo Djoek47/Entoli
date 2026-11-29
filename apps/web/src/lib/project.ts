@@ -21,6 +21,7 @@ import { assertSkill, validateSkill, type Skill } from '@entoli/sdk/skill';
 import { askJson, hasAnthropicKey } from '@entoli/analyzer';
 import { createApp, listApps, saveSkill } from './apps';
 import { fetchRepo, type Fetched } from './repo-fetch';
+import { sdkSpec } from './sdk-spec';
 import { normalizePath } from './guardrails';
 import { PLANS } from './plans';
 import { hit } from './ratelimit';
@@ -350,7 +351,7 @@ export async function exportAppZip(db: DB, app: AppRow): Promise<Uint8Array> {
   }
   if (!Object.keys(files).length) throw new Error('Nothing to download yet: read your app first.');
   const approved = (row?.changes ?? []).filter((c) => c.status === 'approved').length;
-  files['ENTOLI-README.md'] = strToU8(`# ${app.name}: Entoli files\n\n- \`entoli.skill.json\`: what your app can do, and the rules for each feature.\n${approved ? `- ${approved} approved change(s), at their real paths: copy them over your code.\n` : ''}${(row?.changes ?? []).some((c) => c.status === 'pending') ? '- \`pending/\`: changes still waiting for your yes in Entoli.\n' : ''}\nThen: \`npm i @entoli/sdk\`, add your public app key (Keys tab), and try a phrase in the bar.\n`);
+  files['ENTOLI-README.md'] = strToU8(`# ${app.name}: Entoli files\n\n- \`entoli.skill.json\`: what your app can do, and the rules for each feature.\n${approved ? `- ${approved} approved change(s), at their real paths: copy them over your code.\n` : ''}${(row?.changes ?? []).some((c) => c.status === 'pending') ? '- \`pending/\`: changes still waiting for your yes in Entoli.\n' : ''}\nThen: \`npm i ${/^https?:/.test(sdkSpec()) ? sdkSpec() : '@entoli/sdk'}\`, add your public app key (Keys tab), and try a phrase in the bar.\n`);
   return zipSync(files);
 }
 

@@ -4,8 +4,9 @@ import { loadApp } from '@/lib/app-page';
 import { ANALYSIS_LIMITS, listAnalyses } from '@/lib/analysis';
 import { Refresh } from './Refresh';
 import { Submit } from '@/components/Submit';
+import { Info } from '@/components/Info';
 
-export const metadata = { title: 'Analyze' };
+export const metadata = { title: 'Read the code' };
 export const maxDuration = 300;
 
 export default async function AnalyzePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
@@ -19,16 +20,17 @@ export default async function AnalyzePage({ params, searchParams }: { params: Pr
     <div className="stack">
       {sp.error ? <p className="notice err">{sp.error}</p> : null}
       <section className="card stack">
-        <h2 style={{ margin: 0 }}>Analyze {app.repo ?? 'the repository'}</h2>
+        <h2 style={{ margin: 0 }}>Read {app.repo ?? 'the repository'}</h2>
         <p className="muted" style={{ margin: 0 }}>
-          Entoli downloads the default branch read-only, works out what kind of app it is, reads routes, buttons, forms and settings (React, Next.js, Vue, Svelte, plain HTML, jQuery, AngularJS and more), and drafts the map, the acts with a guessed contract, and what the app can and can't do.
-          {model
-            ? ` Claude then reviews the draft (capped at ${ANALYSIS_LIMITS.maxInputTokens.toLocaleString()} input tokens); it can only refine acts the scan found.`
-            : ' No model is configured on this deployment, so the draft is static heuristics only.'}
-          {' '}The result is saved as a draft: nothing is published until you do it in the Skill tab.
+          Read-only. The result is a draft until you publish it. <Info label="What reading the code does">
+            Entoli downloads the default branch read-only, works out what kind of app it is, reads routes, buttons, forms and settings (React, Next.js, Vue, Svelte, plain HTML, jQuery, AngularJS and more), and drafts the map, the features with a guessed contract, and what the app can and can&apos;t do. If the app already has its own entoli.skill.json, that is kept.
+            {model
+              ? ` Claude then reviews the draft (capped at ${ANALYSIS_LIMITS.maxInputTokens.toLocaleString()} input tokens); it can only refine features the scan found.`
+              : ' No model is configured on this deployment, so the draft comes from the scan alone.'}
+          </Info>
         </p>
         <form action={startAnalysisAction.bind(null, app.id)}>
-          <Submit className="btn primary" pending="Starting the analysis…" disabled={!app.repo || live}>{live ? 'Analyzing…' : runs.length ? 'Analyze again' : 'Analyze'}</Submit>
+          <Submit className="btn primary" pending="Starting…" disabled={!app.repo || live}>{live ? 'Reading…' : runs.length ? 'Read again' : 'Read my code'}</Submit>
           {!app.repo ? <span className="muted"> Add the repository in the <a href={`/dashboard/apps/${app.id}/map`}>Map</a> tab first.</span> : null}
         </form>
       </section>

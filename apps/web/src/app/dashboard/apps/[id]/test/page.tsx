@@ -2,6 +2,7 @@ import { runTestAction, setPreviewAction } from '../../../actions';
 import { loadApp } from '@/lib/app-page';
 import { listRuns, type StoredReport } from '@/lib/test-runs';
 import { Submit } from '@/components/Submit';
+import { Info } from '@/components/Info';
 
 export const metadata = { title: 'Test' };
 export const maxDuration = 300;
@@ -13,7 +14,7 @@ export default async function TestPage({ params, searchParams }: { params: Promi
   return (
     <div className="stack">
       {sp.error ? <p className="notice err">{sp.error}</p> : null}
-      <p className="muted" style={{ margin: 0 }}>A real browser walks the map on your running app: every screen must load without errors, and every mapped control must be found where the skill says it is. Coverage is verified ÷ checkable; screens with route parameters and nodes without a selector are listed, not counted.</p>
+      <p className="lead" style={{ margin: 0 }}>A real browser walks your running app, screen by screen. <Info label="How the walk works">Every screen must load without errors, and every mapped control must be found where the skill says it is. Coverage is verified ÷ checkable; screens with route parameters and controls without a selector are listed, not counted.</Info></p>
       <form action={setPreviewAction.bind(null, app.id)} className="row card">
         <label>Preview URL<input name="url" type="url" defaultValue={app.previewUrl ?? ''} placeholder="https://my-app-git-main.vercel.app" /></label>
         <Submit className="btn">Save</Submit>
@@ -21,12 +22,6 @@ export default async function TestPage({ params, searchParams }: { params: Promi
       <form action={runTestAction.bind(null, app.id)}>
         <Submit className="btn primary" pending="Walking…" disabled={!app.previewUrl || !skill}>Run the walk now</Submit>
       </form>
-      <details className="card">
-        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Run it in CI instead</summary>
-        <pre tabIndex={0} className="block" style={{ marginTop: 10 }}>{`npx entoli-test entoli.skill.json $PREVIEW_URL --min 90 \\
-  --upload https://entoli.dev --key $ENTOLI_KEY`}</pre>
-        <p className="muted" style={{ margin: 0 }}>Exits 2 when something is broken or coverage is under <code>--min</code>, so it can gate a deploy.</p>
-      </details>
       {runs.length === 0 ? <div className="empty">No runs yet.</div> : runs.map((run) => {
         const r = run.report as StoredReport;
         return (

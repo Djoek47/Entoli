@@ -55,7 +55,7 @@ export default async function IntegratePage({ params, searchParams }: { params: 
       {sp.pr ? <p className="notice">Pull request opened: <a href={sp.pr}>{sp.pr}</a></p> : null}
       <p className="lead" style={{ margin: 0 }}>Pick the features; Entoli prepares each change, and you approve them one by one. <Info label="How integration works">Every change is a diff you approve on its own. Approved changes open as one pull request on {app.repo ?? 'your repository'}, on a branch of its own. Write access to GitHub is asked for only for that pull request.</Info></p>
       {blocked ? <p className="notice err">{blocked} {app.plan === 'developer' ? <a href={`/dashboard/apps/${app.id}/billing`}>See plans</a> : null}</p> : null}
-      {!skill ? <div className="empty">No skill yet. <a href={`/dashboard/apps/${app.id}/analyze`}>Analyze the repository</a> first.</div> : null}
+      {!skill ? <div className="empty">No skill yet. <a href={`/dashboard/apps/${app.id}/analyze`}>Read the code</a> first.</div> : null}
 
       {events.length ? (
         <section className="card stack">

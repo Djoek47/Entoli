@@ -41,7 +41,7 @@ await (async () => {
   ok((await page.locator('.tabs > a, .tabs .menu-btn').allInnerTexts()).join(',') === 'Studio,Map,Integrate,More ▾', 'three tabs and a More menu');
   // analyze with the pending state visible
   await page.goto(page.url().replace(/map$/, 'analyze'));
-  const btn = page.locator('button:has-text("Analyze")');
+  const btn = page.locator('main form button[type=submit]').first();
   await btn.click();
   await page.waitForSelector('text=Recognised', { timeout: 120000 });
   ok(true, 'analysis ran and recognised the app');

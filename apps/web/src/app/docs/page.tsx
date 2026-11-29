@@ -1,4 +1,8 @@
 import { DocsNav, Page } from '@/components/Page';
+import { sdkSpec } from '@/lib/sdk-spec';
+
+/** npm installs from a package name or a tarball address alike. */
+const SDK_INSTALL = /^https?:/.test(sdkSpec()) ? sdkSpec() : '@entoli/sdk';
 
 export const metadata = { title: 'Quickstart' };
 
@@ -11,13 +15,11 @@ export default function Quickstart() {
       <ol className="steps">
         <li>
           <h2 className="sub">Get a skill</h2>
-          <p>Connect your repository in the <a href="/dashboard">dashboard</a> and press Analyze, or run the analyzer locally. You get <code>entoli.skill.json</code>: the map of your screens, the acts your app can do (each with its blast radius and whether it can be undone) and what it can and can't do. Review it; nothing is published until you say so.</p>
-          <pre tabIndex={0}>{`npx entoli inspect ./my-app          # what kind of app is this, and how to integrate Entoli
-npx entoli analyze ./my-app          # static scan; with ANTHROPIC_API_KEY, Claude reviews the draft`}</pre>
+          <p>Connect your repository in the <a href="/dashboard">dashboard</a> and press <strong>Read my code</strong>, or describe an idea. You get <code>entoli.skill.json</code>: the map of your screens, the acts your app can do (each with its blast radius and whether it can be undone) and what it can and can't do. Review it; nothing is published until you say so.</p>
         </li>
         <li>
           <h2 className="sub">Mount the bar</h2>
-          <pre tabIndex={0}>{`npm i @entoli/sdk
+          <pre tabIndex={0}>{`npm i ${SDK_INSTALL}
 
 import { mount } from '@entoli/sdk';
 import skill from './entoli.skill.json';
@@ -42,8 +44,7 @@ useEntoli('settings.email', { email: 'freeText' }, ({ email }) => changeEmail(St
         </li>
       </ol>
       <h2>Check it</h2>
-      <pre tabIndex={0}>{`npx entoli-test entoli.skill.json https://my-preview.vercel.app --min 90`}</pre>
-      <p>A real browser walks the map and reports coverage and anything broken. The same report appears in the dashboard.</p>
+      <p>In the dashboard, <strong>Sandbox → Test the menus</strong> runs your app, isolated, and types every feature&apos;s phrase into the bar; <strong>Tests → Run the walk</strong> checks a preview of yours. A real browser walks the map and reports coverage and anything broken.</p>
       <h2>Try it first</h2>
       <p>The <code>examples/notes-app</code> demo (Fieldnotes) is fully wired: new note, search, tag, delete, theme, font size, and an email change that is voice only and shows exactly what will run.</p>
     </Page>

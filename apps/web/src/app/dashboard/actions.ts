@@ -289,7 +289,7 @@ export async function startIntegrationAction(appId: string, form: FormData) {
   const blocked = integrationAllowed(app);
   if (blocked) redirect(`/dashboard/apps/${appId}/integrate?error=${q(blocked)}`);
   const skill = skillOf(app);
-  if (!skill) redirect(`/dashboard/apps/${appId}/integrate?error=${q('Analyze the repository first.')}`);
+  if (!skill) redirect(`/dashboard/apps/${appId}/integrate?error=${q('Read the code first.')}`);
   const answers = parseAnswers({ ...Object.fromEntries(form.entries()), features: form.getAll('features') }, skill);
   if ('error' in answers) redirect(`/dashboard/apps/${appId}/integrate?error=${q(answers.error)}`);
   const { hit } = await import('@/lib/ratelimit');

@@ -75,7 +75,9 @@ export async function runAnalysis(db: DB, app: AppRow, analysisId: string, sourc
     if (!saved.ok) throw new Error(`Draft did not validate: ${saved.errors.slice(0, 3).join('; ')}`);
     log.push('Saved as a draft. Review the map, the acts and their contract, then publish.');
     console.info(`[analysis] app=${app.id} files=${r.scan.files} model=${r.usedModel ? r.model : 'none'} in=${r.usage.tokensIn} out=${r.usage.tokensOut} cost_usd=${(r.costMicros / 1e6).toFixed(4)}`);
-    const plan = await planFor(root, {}, r);
+    const { sdkSpec } = await import('./sdk-spec');
+    const spec = sdkSpec();
+    const plan = await planFor(root, { sdkInstall: /^https?:/.test(spec) ? spec : '@entoli/sdk' }, r);
     log.push(`Recognised: ${plan.profile.label} (${plan.profile.support} support).`);
     await flush({
       status: 'done', plan: plan as unknown as Record<string, unknown>, filesScanned: r.scan.files, usedModel: r.usedModel, sources: r.sources,

@@ -416,5 +416,13 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - Short pages keep the footer at the bottom of the screen.
 - Checked: accessibility clean (26 pages × 2 widths), usability checks green, no page errors, all tests pass.
 
+## Launch step 15 — everything else, polished and made true — done
+- **No command that fails**: the SDK is installed from the address Entoli serves (analysis plan, docs, agent instructions, the download's README); the `npx entoli …` and `npx entoli-test` commands (not on npm yet) are gone from the docs and the Tests page, which point at the dashboard instead.
+- **Analysis plan**: an app that already loads @entoli/sdk and has its own skill is "Already integrated" (no add-and-wire steps for features its code already runs); the monorepo warning only appears for packages the sandbox really cannot install.
+- **Usage** speaks tokens: tokens this app used this month, AI answers, voice, the voice tool; the old per-app dollar estimate is gone (the model's real cost stays visible to admins).
+- **Admin**: every admin is shown as admin (∞ tokens), including the access-code and local accounts; no "Give access" for them.
+- **Calmer**: Knowledge's form opens in a dialog; Analysis, Skill and Tests open with one line, details behind ⓘ; "Read my code" everywhere (no more "Analyze").
+- Checked: accessibility clean (26 pages × 2 widths), usability checks green, all tests pass (web 210, analyzer 36).
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

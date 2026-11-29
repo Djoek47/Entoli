@@ -15,7 +15,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   const sp = await searchParams;
   const db = await getDb();
   const people = await db.select({
-    id: users.id, login: users.login, name: users.name, status: users.subscriptionStatus, createdAt: users.createdAt,
+    id: users.id, login: users.login, githubId: users.githubId, name: users.name, status: users.subscriptionStatus, createdAt: users.createdAt,
     tokens: sql<number>`coalesce((select sum(${creditLedger.delta}) from ${creditLedger} where ${creditLedger.userId} = ${users.id}), 0)::int`,
   }).from(users).orderBy(desc(users.createdAt)).limit(200);
   return (
@@ -31,19 +31,19 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
         </div>
       </form>
       <table className="rtable"><thead><tr><th>Login</th><th>Access</th><th>Tokens</th><th>Since</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
-        {people.map((p) => (
+        {people.map((p) => { const adm = isAdmin({ login: p.login, githubId: p.githubId }); return (
           <tr key={p.id}>
             <td><strong>{p.login}</strong>{p.name ? <div className="muted">{p.name}</div> : null}</td>
-            <td data-label="Access">{isAdmin({ login: p.login }) ? <span className="pill ok">admin</span> : subscribed({ subscriptionStatus: p.status }) ? <span className="pill ok">{p.status}</span> : <span className="pill">{p.status ?? 'none'}</span>}</td>
-            <td data-label="Tokens" className="mono">{Number(p.tokens).toLocaleString()}</td>
+            <td data-label="Access">{adm ? <span className="pill ok">admin</span> : subscribed({ subscriptionStatus: p.status }) ? <span className="pill ok">{p.status}</span> : <span className="pill">{p.status ?? 'none'}</span>}</td>
+            <td data-label="Tokens" className="mono">{adm ? '∞' : Number(p.tokens).toLocaleString()}</td>
             <td data-label="Since" className="mono">{p.createdAt.toISOString().slice(0, 10)}</td>
             <td data-label="Access">
-              <form action={setAccessAction.bind(null, p.id, !subscribed({ subscriptionStatus: p.status }))}>
+              {adm ? null : <form action={setAccessAction.bind(null, p.id, !subscribed({ subscriptionStatus: p.status }))}>
                 <Submit className="btn small ghost">{subscribed({ subscriptionStatus: p.status }) ? 'Remove access' : 'Give access'}</Submit>
-              </form>
+              </form>}
             </td>
           </tr>
-        ))}
+        ); })}
       </tbody></table>
     </div>
   );
