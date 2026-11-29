@@ -28,6 +28,7 @@ export const HOME_SKILL: Skill = {
     { name: 'home.buy', title: 'Buy more tokens', phrases: ['buy tokens', 'top up', 'add tokens', 'more tokens'], radius: 'external', slots: {} },
     { name: 'home.subscribe', title: 'Subscription', phrases: ['subscribe', 'manage my subscription', 'cancel my subscription', 'invoices', 'change my card'], radius: 'external', slots: {} },
     { name: 'home.apps', title: 'Your apps', phrases: ['my apps', 'all apps', 'back to my apps', 'home'], radius: 'self', undo: true, slots: {} },
+    { name: 'home.setup', title: 'Setup checklist (admins)', phrases: ['setup checklist', 'what is missing', 'go live', 'the setup'], radius: 'self', undo: true, slots: {} },
     { name: 'home.newApp', title: 'New app', phrases: ['new app', 'add a new app', 'create an app'], radius: 'self', undo: true, slots: {} },
   ],
 };

@@ -38,7 +38,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       id: 'code',
       name: 'Access code',
       credentials: { code: { label: 'Access code', type: 'password' } },
-      async authorize(c) {
+      async authorize(c, request) {
+        // Guessing is slow and capped: 10 tries per address every 15 minutes, 50 an hour in all.
+        const { hit } = await import('./ratelimit');
+        const db = await getDb();
+        const ip = (request?.headers?.get('x-forwarded-for') ?? '').split(',')[0]!.trim() || 'unknown';
+        if (!(await hit(db, `code-signin:${ip}`, 10, 15 * 60_000)).ok || !(await hit(db, 'code-signin:all', 50, 3_600_000)).ok) return null;
         if (!codeMatches(c?.code)) { await new Promise((r) => setTimeout(r, 800)); return null; }
         return { id: CODE_GITHUB_ID, name: 'Admin' };
       },

@@ -37,6 +37,7 @@ export function HomeBar({ apps, voice, member = false }: { apps: { id: string; n
       defineAct('home.billing', {}, () => { router.push('/dashboard/billing'); return null; }, { undo: () => router.back(), readOnly: true, describe: () => 'Billing' }),
       defineAct('home.buy', {}, async () => { await buyPackAction(); }, { describe: () => 'Buy more tokens' }),
       defineAct('home.subscribe', {}, async () => { await (member ? accountPortalAction() : subscribeAction()); }, { describe: () => (member ? 'Open your subscription' : 'Subscribe') }),
+      defineAct('home.setup', {}, () => { router.push('/dashboard/admin/setup'); return null; }, { undo: () => router.back(), readOnly: true, describe: () => 'Setup checklist', say: () => 'Here is what is set up, and what is missing.' }),
       defineAct('home.apps', {}, () => { router.push('/dashboard'); return null; }, { undo: () => router.back(), readOnly: true, describe: () => 'Your apps' }),
       defineAct('home.newApp', {}, () => { if (location.pathname !== '/dashboard') { router.push('/dashboard?new=1'); return null; } (document.querySelector('.page-head .btn.primary') as HTMLButtonElement | null)?.click(); return null; }, { readOnly: true, describe: () => 'New app' }),
     ];

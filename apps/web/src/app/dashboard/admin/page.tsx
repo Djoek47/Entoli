@@ -20,7 +20,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
   }).from(users).orderBy(desc(users.createdAt)).limit(200);
   return (
     <div className="stack">
-      <div><span className="kicker">Admin</span><h1>Accounts</h1></div>
+      <div className="row-actions" style={{ justifyContent: 'space-between', alignItems: 'end' }}><div><span className="kicker">Admin</span><h1>Accounts</h1></div><a className="btn" href="/dashboard/admin/setup">Setup checklist</a></div>
       {sp.error ? <p className="notice err" role="alert">{sp.error}</p> : null}
       <form action={grantTokensAction} className="card stack" aria-label="Give tokens">
         <h2 className="sub" style={{ margin: 0 }}>Give tokens</h2>
