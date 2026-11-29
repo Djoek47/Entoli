@@ -383,5 +383,12 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Billing, calmer**: the tiers, the balance, "What uses tokens?" in a dialog, the last 5 entries with "Show all".
 - Checked in a real browser (tiers, animation, night mode remembered, About, both tours); accessibility audit clean on 25 pages × 2 widths; all tests green.
 
+## Launch step 11 — sign in without GitHub, the tab logo, categories, a full run as a user — done
+- **Admin access code** (`ENTOLI_ADMIN_CODE`, 16+ characters): the sign-in page takes it and signs in as the admin, to test a deployment before GitHub sign-in is set up. Unset it once GitHub works.
+- **"Ask Entoli" only for people signed in**: visitors see the site without the bar.
+- **The Entoli mark in the browser tab.**
+- **App categories you can change**: the interview shows the kind of app as a picker (or "set the category to game"); answers are kept, the open questions follow. Every one of the 16 categories is tested with a made-up app.
+- **Full run as a user** (`docs/E2E_RUN.md`): five apps (existing, rebuild, idea, two fake ones) through every step, and the fixes it led to: features from a description without a model, monorepo folders, the SDK served by Entoli until it is on npm, sandboxes for monorepo apps, no second bar, projects counted as integrated.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).
