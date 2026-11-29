@@ -397,5 +397,14 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **An app's own `entoli.skill.json` is kept** when its code is read; the menu test checks what is shipped. Third full run as a user: every step passes; every app reaches all its screens and understands every menu in the sandbox.
 - Production build passes; accessibility clean on 26 pages × 2 widths; usability checks green.
 
+## Launch step 13 — the website, polished for visitors — done
+- **Hero**: the promise on the left, the animated booking phone on the right (the voice demo visitors see, now that "Ask Entoli" is for people signed in); a quiet line on what it works with (React, Next.js, Vue, Svelte, Angular, plain HTML, or an idea).
+- **The Studio** shows a still of the interview (the question, the category, the understanding bar). **Safe by design** (asks first, can be undone, your code only with your yes) replaces "Integrate, your way". A closing "Bring your app." before the footer. Less empty space between sections.
+- **Phone header** no longer cut off (section links hide under 760px; they are in the footer). Public pages say "Open Entoli" (not "Dashboard" to people signed out); About in every footer.
+- **Sign-in page**: with only the access code, visitors read that sign-in opens very soon, and the team signs in with the code; with GitHub, the code is folded away.
+- **Sharing**: a share card (the mark, "Your app, by voice.") and page metadata for links.
+- The tour and the site's voice follow the new sections; prices are described as the three tiers.
+- Checked: accessibility clean for visitors (home, sign-in, About, Pricing; day and night; desktop and phone) and signed in (26 pages × 2 widths); usability checks green; all tests pass.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

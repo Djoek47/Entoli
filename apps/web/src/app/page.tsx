@@ -32,11 +32,23 @@ export default async function Home() {
       </div></header>
 
       <main>
-        <section className="lp-hero"><div className="wrap">
-          <a className="lp-greek" href="/about"><span lang="el">ἐντολή</span> <span>· a command</span></a>
-          <h1>Your app, by voice.</h1>
-          <p className="lp-sub">Entoli learns your app, asks you about it, and ships voice menus into your code.</p>
-          <div className="lp-cta"><a className="btn primary" href={cta.href}>{cta.label}</a><TourButton tour="site">Let Entoli show you</TourButton></div>
+        <section className="lp-hero"><div className="wrap lp-hero-grid">
+          <div>
+            <a className="lp-greek" href="/about"><span lang="el">ἐντολή</span> <span>· a command</span></a>
+            <h1>Your app, by voice.</h1>
+            <p className="lp-sub">Entoli learns your app, asks you about it, and ships voice menus into your code.</p>
+            <div className="lp-cta"><a className="btn primary" href={cta.href}>{cta.label}</a><TourButton tour="site">Let Entoli show you</TourButton></div>
+            <p className="lp-works">Works with React, Next.js, Vue, Svelte, Angular and plain HTML. Or start from an idea.</p>
+          </div>
+          <div className="lp-phone" aria-hidden="true">
+            <div className="lp-phone-screen">
+              <div className="lp-bubble me a1">Book Maya for Friday at 3pm</div>
+              <div className="lp-bubble card a2"><strong>Book Maya</strong><span>Friday · 15:00</span><em>Say yes to confirm</em></div>
+              <div className="lp-bubble me a3">Yes</div>
+              <div className="lp-bubble done a4">✓ Booked · Undo</div>
+              <div className="lp-bar"><span className="mk"><i /><i /><i /></span><span className="lp-bar-t">Listening…</span></div>
+            </div>
+          </div>
         </div></section>
 
         <section id="how" className="lp-sec"><div className="wrap">
@@ -70,24 +82,23 @@ export default async function Home() {
               <li>Your menus on a phone. Say which ones work.</li>
             </ul>
           </div>
-          <div className="lp-phone" aria-hidden="true">
-            <div className="lp-phone-screen">
-              <div className="lp-bubble me a1">Book Maya for Friday at 3pm</div>
-              <div className="lp-bubble card a2"><strong>Book Maya</strong><span>Friday · 15:00</span><em>Say yes to confirm</em></div>
-              <div className="lp-bubble me a3">Yes</div>
-              <div className="lp-bubble done a4">✓ Booked · Undo</div>
-              <div className="lp-bar"><span className="mk"><i /><i /><i /></span><span className="lp-bar-t">Listening…</span></div>
-            </div>
+          <div className="lp-interview" aria-hidden="true">
+            <div className="lp-iv-head"><strong>Understanding</strong><span className="mono">72%</span><span className="pill">Booking</span></div>
+            <div className="meter big"><i style={{ width: '72%' }} /></div>
+            <span className="kicker">Entoli asks</span>
+            <p>Can a booking be cancelled at the last minute, or is there a cut-off?</p>
+            <div className="lp-iv-answer"><span className="mk"><i /><i /><i /></span>“Two hours before, no later.”</div>
           </div>
         </div></section>
 
-        <section id="integrate" className="lp-sec"><div className="wrap">
-          <h2>Integrate, your way</h2>
+        <section id="safe" className="lp-sec"><div className="wrap">
+          <h2>Safe by design</h2>
           <div className="lp-three">
-            <div className="lp-mini"><strong>Your agent</strong><span>Claude Code or Cursor, inside Entoli&apos;s guardrails.</span></div>
-            <div className="lp-mini"><strong>Or Entoli</strong><span>Prepares each change for you.</span></div>
-            <div className="lp-mini"><strong>You approve</strong><span>Pushed to its own branch, never your main one.</span></div>
+            <div className="lp-mini"><strong>It asks first</strong><span>Anything that pays, sends or deletes waits for a yes.</span></div>
+            <div className="lp-mini"><strong>It can be undone</strong><span>Small changes run after a visible pause, with Undo.</span></div>
+            <div className="lp-mini"><strong>Your code, your yes</strong><span>Every change is a diff you approve, on its own branch.</span></div>
           </div>
+          <p className="lp-note">Integrate with your own coding agent (Claude Code, Cursor) inside Entoli&apos;s guardrails, or let Entoli prepare each change.</p>
         </div></section>
 
         <section id="pricing" className="lp-sec alt"><div className="wrap">
@@ -104,6 +115,11 @@ export default async function Home() {
             ))}
           </div>
           <p className="lp-note">Tokens pay for what costs money to run: reading code, interview turns, live voice, sandboxes. Unused tokens stay yours. More anytime: {GRANTS.pack.toLocaleString('en-US')} tokens for ${PACK}.</p>
+        </div></section>
+        <section className="lp-end"><div className="wrap">
+          <h2>Bring your app.</h2>
+          <p className="lp-sub">Connect a repository or describe an idea. Entoli does the rest, and asks you before anything ships.</p>
+          <a className="btn lime" href={cta.href}>{cta.label}</a>
         </div></section>
       </main>
 

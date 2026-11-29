@@ -11,7 +11,7 @@ export function Footer() {
   return (
     <footer className="foot"><div className="wrap">
       <span>Entoli · the AIUIC for developers</span>
-      <a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
+      <a href="/about">About</a><a href="/docs">Docs</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
     </div></footer>
   );
 }

@@ -34,13 +34,22 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             </form>
           </>
         ) : null}
-        {codeConfigured ? (
-          <details open={!githubConfigured || !!error} className="code-signin">
-            <summary className="muted">{githubConfigured ? 'Admin access code' : 'Sign in with the admin access code'}</summary>
+        {codeConfigured && !githubConfigured ? (
+          <>
+            <p className="muted">Sign-in for everyone opens very soon. <a href="/">See what Entoli does</a> meanwhile.</p>
+            <form action={codeSignIn} className="stack card" style={{ marginTop: 4 }} aria-label="Team sign-in">
+              <label>Team access code<input name="code" type="password" required autoComplete="current-password" aria-invalid={error === 'code'} /></label>
+              {error === 'code' ? <p className="field-err" role="alert">That code is not right.</p> : null}
+              <Submit className="btn primary" style={{ width: '100%' }} pending="Checking…">Sign in</Submit>
+            </form>
+          </>
+        ) : codeConfigured ? (
+          <details open={!!error} className="code-signin">
+            <summary className="muted">Team access code</summary>
             <form action={codeSignIn} className="stack" style={{ marginTop: 10 }}>
               <label>Access code<input name="code" type="password" required autoComplete="current-password" aria-invalid={error === 'code'} /></label>
               {error === 'code' ? <p className="field-err" role="alert">That code is not right.</p> : null}
-              <Submit className={`btn${githubConfigured ? '' : ' primary'}`} style={{ width: '100%' }} pending="Checking…">Sign in</Submit>
+              <Submit className="btn" style={{ width: '100%' }} pending="Checking…">Sign in</Submit>
             </form>
           </details>
         ) : null}

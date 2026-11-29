@@ -14,7 +14,7 @@ export function Page({ children, nav = true }: { children: React.ReactNode; nav?
         </> : null}
         <span className="spacer" />
         <ThemeToggle />
-        <a className="btn small primary" href="/dashboard">Dashboard</a>
+        <a className="btn small primary" href="/dashboard">Open Entoli</a>
       </div></header>
       <main className="wrap prose">{children}</main>
       <Footer />
