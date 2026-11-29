@@ -51,7 +51,7 @@ export async function queueSandbox(db: DB, app: AppRow, role: 'new' | 'original'
   if (!(owner && isAdmin(owner)) && !(await hit(db, `sandbox:${app.ownerId}`, 6, 3_600_000)).ok) return { error: 'Six sandboxes an hour at most. Try again later.' };
   const [busy] = await db.select({ id: sandboxes.id }).from(sandboxes).where(and(eq(sandboxes.appId, app.id), eq(sandboxes.status, 'booting'), eq(sandboxes.role, role)));
   if (busy) return { error: 'A sandbox is already starting for this app.' };
-  const out = await charge(db, app.id, 'sandboxStart', { note: role });
+  const out = await charge(db, app.id, 'sandboxStart', { note: role === 'original' ? `${app.name}, the original` : app.name });
   if (out) return { error: out };
   const [row] = await db.insert(sandboxes).values({ appId: app.id, role, provider: process.env.SANDBOX_PROVIDER ?? (process.env.NODE_ENV === 'production' ? 'vercel' : 'local'), status: 'booting', log: [] }).returning({ id: sandboxes.id });
   return { id: row!.id };

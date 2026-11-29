@@ -9,7 +9,7 @@ import { latestSandbox } from '@/lib/sandbox-boot';
 import { Submit } from '@/components/Submit';
 import { Info } from '@/components/Info';
 import { applyPresetAction, extractDesignAction, startAnalysisAction } from '../../../actions';
-import { PRESETS } from '@/lib/style-presets';
+import { PRESETS, presetOf } from '@/lib/style-presets';
 import { Refresh } from '../analyze/Refresh';
 import { Interview } from './Interview';
 import { PhonePreview } from './PhonePreview';
@@ -43,6 +43,18 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
   // The open step: the one asked for, else the first one not finished.
   const open = STEPS.find((s) => s.id === sp.step) ?? STEPS.find((s) => doneOf(s.stage) < 1) ?? STEPS.at(-1)!;
   const kind = (plan?.profile as { label?: string } | undefined)?.label;
+
+  // What a finished step came to, in a few words (shown when the step is closed).
+  const summary = (id: string): string | null => {
+    switch (id) {
+      case 'read': return skill ? `${skill.acts.length} features · ${skill.map.filter((n) => n.kind === 'screen').length} screen${skill.map.filter((n) => n.kind === 'screen').length === 1 ? '' : 's'}` : null;
+      case 'interview': return iv ? `${iv.context}% · ${iv.classification.label.split(' (')[0]}` : null;
+      case 'style': { const p = (app.design as { preset?: string } | null)?.preset; return p ? presetOf(p)?.name ?? null : app.design ? 'Your app\'s own' : null; }
+      case 'integrate': return builtIn ? 'Built in' : null;
+      case 'try': { const good = Object.values(verdicts).filter((v) => v === 'good').length; return good ? `${good} work` : null; }
+      default: return null;
+    }
+  };
 
   const body = (id: string) => {
     switch (id) {
@@ -121,7 +133,7 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
               <a className="step-link" href={`?step=${s.id}`} aria-current={isOpen ? 'step' : undefined}>
                 <span className={`step-n ${m}`}>{m === 'done' ? '✓' : i + 1}</span>
                 <span className="step-title">{s.title}</span>
-                {!isOpen && m === 'part' ? <span className="muted step-state">in progress</span> : null}
+                {!isOpen && m === 'part' ? <span className="muted step-state">in progress</span> : !isOpen && m === 'done' && summary(s.id) ? <span className="muted step-state">{summary(s.id)}</span> : null}
               </a>
               {isOpen ? <div className="step-body">{body(s.id)}</div> : null}
             </li>

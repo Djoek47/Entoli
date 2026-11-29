@@ -380,3 +380,19 @@ details.card summary{cursor:pointer}
 .lp-end{background:#0E0F0C;color:#FAFAF7}.lp-end h2{color:#FAFAF7}.lp-end .lp-sub{color:rgba(250,250,247,.72)}
 :root[data-theme=dark] .lp-end{background:color-mix(in srgb,var(--lime) 9%,#0E0F0C);border-top:1px solid color-mix(in srgb,var(--lime) 30%,transparent)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lp-end{background:color-mix(in srgb,var(--lime) 9%,#0E0F0C);border-top:1px solid color-mix(in srgb,var(--lime) 30%,transparent)}}
+
+/* Dashboard header on a phone: the links get their own row instead of being cut off */
+@media (max-width:640px){
+  .top .wrap{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:0;row-gap:4px}
+  .top .topnav{order:10;flex-basis:100%;display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding:6px 0 10px}
+  .top .topnav a{white-space:nowrap}
+}
+
+/* Apps list: progress and next step on each card */
+.app-top{display:flex;align-items:baseline;gap:10px}.app-top .app-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-pct{font-size:13px;color:var(--muted)}
+.app-card .meter{margin:4px 0 2px}
+.app-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.app-next{flex:1;min-width:0;font-size:13px;color:var(--muted)}
+.app-tags{display:flex;gap:6px}.app-card .app-tags .pill{justify-self:auto}
+.app-search input{max-width:360px}

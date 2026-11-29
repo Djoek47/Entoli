@@ -406,5 +406,12 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - The tour and the site's voice follow the new sections; prices are described as the three tiers.
 - Checked: accessibility clean for visitors (home, sign-in, About, Pricing; day and night; desktop and phone) and signed in (26 pages × 2 widths); usability checks green; all tests pass.
 
+## Launch step 14 — the dashboard, polished — done
+- **Apps list**: each card shows how far the app is (the Studio's own progress), what comes next ("Next: Tell Entoli about it", "Connect a repository"), the kind of app and the layer. A search field appears past six apps.
+- **Studio**: a finished step says what it came to ("7 features · 1 screen", "53% · Productivity", the style's name, "Built in").
+- **Billing**: your balance first (with "What uses tokens?" beside it), then the plans. History names the app ("Start a sandbox: Fieldnotes"), not an internal label.
+- **Phone header**: Apps, Billing, Admin, Docs move to their own row instead of being cut off.
+- Checked: accessibility clean (26 pages × 2 widths), usability checks green, no page errors, all tests pass.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

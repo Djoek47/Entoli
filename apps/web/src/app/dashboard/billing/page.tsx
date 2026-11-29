@@ -25,6 +25,25 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
       {sp.checkout === 'success' ? <p className="notice" role="status">Welcome to Entoli. Your tokens arrive as soon as Stripe confirms the payment (a few seconds).</p> : null}
       {sp.checkout === 'pack' ? <p className="notice" role="status">Thank you. The tokens are added as soon as Stripe confirms the payment.</p> : null}
 
+      <section className="card stack" aria-label="Your tokens">
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+          <h2 style={{ margin: 0 }}>{admin ? 'Unlimited' : tokens.toLocaleString()} <span className="muted" style={{ fontSize: 16, fontWeight: 400 }}>tokens</span></h2>
+          {member ? <span className="pill ok">{user.tier === 'l2' ? 'Layer 2' : 'Layer 1'}{user.currentPeriodEnd ? ` · renews ${user.currentPeriodEnd.toISOString().slice(0, 10)}` : ''}</span> : admin ? <span className="pill ok">admin</span> : <span className="pill">no subscription</span>}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {member ? <form action={buyPackAction}><Submit className="btn" pending="Opening Stripe…">Add {GRANTS.pack.toLocaleString()} tokens (${PACK})</Submit></form> : null}
+          {user.stripeCustomerId ? <form action={accountPortalAction}><Submit className="btn ghost" pending="Opening…">Invoices, card, cancel</Submit></form> : null}
+          <Dialog trigger="What uses tokens?" title="What uses tokens" className="btn ghost small">
+          <table><thead><tr><th>Action</th><th>Tokens</th></tr></thead><tbody>
+            {(Object.keys(COSTS) as CostKey[]).filter((k) => COSTS[k] > 0).map((k) => <tr key={k}><td>{LABELS[k]}</td><td>{COSTS[k]}</td></tr>)}
+          </tbody></table>
+          <p className="muted" style={{ marginBottom: 0 }}>Looking around, the map, editing by hand and typing to a bar on your own device are free.</p>
+          </Dialog>
+        </div>
+        {!tokensEnforced() ? <p className="muted" style={{ margin: 0, fontSize: 13 }}>Billing is not set up on this deployment, so tokens are recorded but never block anything.</p> : null}
+      </section>
+
+      {!member || user.tier !== 'l2' ? <h2 className="sub" style={{ margin: '8px 0 0' }}>{member ? 'Change plan' : 'Plans'}</h2> : null}
       {!member || user.tier !== 'l2' ? (
         <section className="tiers" aria-label="Plans">
           {(await tierList()).map((t) => (
@@ -49,26 +68,6 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
       ) : null}
       {!billingConfigured() && !member ? <p className="muted" style={{ margin: 0 }}>Payments are not set up on this deployment yet.</p> : null}
 
-      <section className="card stack" aria-label="Your tokens">
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-          <h2 style={{ margin: 0 }}>{admin ? 'Unlimited' : tokens.toLocaleString()} <span className="muted" style={{ fontSize: 16, fontWeight: 400 }}>tokens</span></h2>
-          {member ? <span className="pill ok">{user.tier === 'l2' ? 'Layer 2' : 'Layer 1'}{user.currentPeriodEnd ? ` · renews ${user.currentPeriodEnd.toISOString().slice(0, 10)}` : ''}</span> : admin ? <span className="pill ok">admin</span> : <span className="pill">no subscription</span>}
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {member ? <form action={buyPackAction}><Submit className="btn" pending="Opening Stripe…">Add {GRANTS.pack.toLocaleString()} tokens (${PACK})</Submit></form> : null}
-          {user.stripeCustomerId ? <form action={accountPortalAction}><Submit className="btn ghost" pending="Opening…">Invoices, card, cancel</Submit></form> : null}
-        </div>
-        {!tokensEnforced() ? <p className="muted" style={{ margin: 0, fontSize: 13 }}>Billing is not set up on this deployment, so tokens are recorded but never block anything.</p> : null}
-      </section>
-
-      <div className="row-actions">
-        <Dialog trigger="What uses tokens?" title="What uses tokens" className="btn ghost small">
-          <table><thead><tr><th>Action</th><th>Tokens</th></tr></thead><tbody>
-            {(Object.keys(COSTS) as CostKey[]).filter((k) => COSTS[k] > 0).map((k) => <tr key={k}><td>{LABELS[k]}</td><td>{COSTS[k]}</td></tr>)}
-          </tbody></table>
-          <p className="muted" style={{ marginBottom: 0 }}>Looking around, the map, editing by hand and typing to a bar on your own device are free.</p>
-        </Dialog>
-      </div>
 
       {rows.length ? (
         <section className="card stack" aria-label="History">

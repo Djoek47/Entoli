@@ -6,14 +6,17 @@ import { NewApp } from './NewApp';
 import { Dialog } from '@/components/Dialog';
 import { TourButton } from '@/components/Tour';
 import { layer2Allowed } from '@/lib/credits';
-import { Submit } from '@/components/Submit';
+import { summaries } from '@/lib/app-summary';
+import { AppGrid } from './AppGrid';
 
 export const metadata = { title: 'Apps' };
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const user = await requireMember();
-  const apps = await listApps(await getDb(), user.id);
+  const db = await getDb();
+  const apps = await listApps(db, user.id);
+  const sum = await summaries(db, apps);
   return (
     <div className="stack">
       <div className="page-head">
@@ -27,15 +30,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {apps.length === 0 ? (
         <div className="empty">No apps yet.</div>
       ) : (
-        <div className="grid apps">
-          {apps.map((a) => (
-            <a key={a.id} className="card app-card" href={`/dashboard/apps/${a.id}/studio`}>
-              <strong className="app-name">{a.name}</strong>
-              <span className="muted mono app-meta">{a.origin?.kind === 'blank' ? 'from an idea' : a.origin?.kind === 'rebuild' ? 'rebuild' : a.repo ?? 'no repository'}</span>
-              <span className="pill">{a.level === 'L2' ? 'Layer 2' : 'Layer 1'}</span>
-            </a>
-          ))}
-        </div>
+        <AppGrid apps={apps.map((a) => ({
+          id: a.id, name: a.name, level: a.level,
+          source: a.origin?.kind === 'blank' ? 'from an idea' : a.origin?.kind === 'rebuild' ? `rebuild of ${a.repo ?? 'an app'}` : a.repo ?? 'no repository',
+          percent: sum[a.id]?.percent ?? 0, next: sum[a.id]?.next ?? null, category: sum[a.id]?.category ?? null,
+        }))} />
       )}
     </div>
   );
