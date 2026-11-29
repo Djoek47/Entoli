@@ -3,6 +3,9 @@
  * save the result as a DRAFT skill for the developer to edit, and log what
  * the model pass cost.
  */
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { validateSkill } from '@entoli/sdk/skill';
 import { analyze, hasAnthropicKey, planFor } from '@entoli/analyzer';
 import { appRoot } from './project';
 import { charge } from './credits';
@@ -57,6 +60,13 @@ export async function runAnalysis(db: DB, app: AppRow, analysisId: string, sourc
       ai: hasAnthropicKey(),
       log: (l) => { log.push(l); void flush(); },
     });
+    // The app already has a skill its own code is wired to: that is the contract. Entoli's draft would rename its
+    // features (note.create -> addNote) and leave every handler in the code without an act.
+    const own = await readFile(join(root, 'entoli.skill.json'), 'utf8').then((t) => JSON.parse(t) as unknown).catch(() => null);
+    if (own && validateSkill(own).ok) {
+      r.skill = own as typeof r.skill;
+      log.push(`Kept the app's own entoli.skill.json (${r.skill.acts.length} features): its code is already wired to it.`);
+    }
     // The repo name is a better app name than the folder we extracted into.
     r.skill.app = { ...r.skill.app, name: app.name, repo: app.repo ?? undefined };
     // The level chosen at the start: Layer 2 lets Entoli's AI answer every exposed feature.

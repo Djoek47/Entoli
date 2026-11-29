@@ -42,6 +42,15 @@ Plus, in the test suite: one made-up app for **every one of the 16 categories**,
 
 The notes example now also runs outside the monorepo (checked: built alone with the SDK from Entoli's tarball; typing "new note buy film rolls" in its bar created the note).
 
+## Third run — after the fixes
+
+Same five apps, same steps, plus saying **"this app is a marketplace"** to the bar (the category changed). Every step passed. In the sandbox, every app now reaches **100% of its screens** and understands **every menu**: notes app 5/5, barber 6/6, game 4/4, store 4/4.
+
+Two more fixes came out of it:
+
+8. **An app that already has its own `entoli.skill.json` lost it**: reading the code replaced it with a draft whose feature names did not match the handlers in the code (0 of 7 menus understood). Entoli now keeps the app's own skill: its code is wired to it.
+9. **The menu test checked features that were not shipped** (settings, which Layer 1 leaves out). It now tests the skill as integrated.
+
 ## What needs keys (not testable here)
 
 - **Claude** (`ANTHROPIC_API_KEY`): the deep code review, a smarter interview, wiring each feature into its own file (without it: the skill, theme and bar are prepared; each file is listed as needing the model).

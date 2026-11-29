@@ -86,6 +86,21 @@ describe('analysis job', () => {
     expect((after.skill as { acts: { name: string }[] }).acts.map((a) => a.name)).toContain('createNote');
   });
 
+  it('keeps the skill the app already has: its code is wired to it', async () => {
+    const u = await upsertUser(db, { githubId: 'a3', login: 'cy' });
+    const { app } = await createApp(db, u.id, { name: 'Mine', repo: 'acme/notes' });
+    const q = await queueAnalysis(db, app);
+    if ('error' in q) throw new Error(q.error);
+    const own = { entoli: '0.1', app: { name: 'x' }, layer: 'L1', mode: 'text', map: [], knowledge: [], acts: [{ name: 'note.create', title: 'New note', phrases: ['new note'], radius: 'self', undo: true, slots: {} }] };
+    const buf = await tarball(async (top) => { await writeFile(join(top, 'entoli.skill.json'), JSON.stringify(own)); });
+    await runAnalysis(db, app, q.id, (a) => fetchRepo(a.repo!, { fetch: serve(buf) }));
+    const [run] = await listAnalyses(db, app.id);
+    expect(run!.log.join('\n')).toMatch(/Kept the app's own entoli.skill.json \(1 features\)/);
+    const after = (await getApp(db, u.id, app.id))!;
+    expect((after.skill as { acts: { name: string }[] }).acts.map((a) => a.name)).toEqual(['note.create']);
+    expect((after.skill as { app: { name: string } }).app.name).toBe('Mine');
+  });
+
   it('records a failure without throwing', async () => {
     const u = await upsertUser(db, { githubId: 'a2', login: 'bo' });
     const { app } = await createApp(db, u.id, { name: 'Gone', repo: 'acme/notes' });

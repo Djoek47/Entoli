@@ -340,7 +340,8 @@ export async function generateIntegration(db: DB, app: AppRow, integrationId: st
 
     // 4. Bootstrap and entry (unless the app already mounts Entoli itself: never two bars).
     const entryNow = await deps.files.read(layout.entry);
-    if (entryNow && /from ['"]@entoli\/sdk['"]/.test(entryNow) && /\bmount\(|<EntoliBar|<Entoli\b/.test(entryNow)) notes.push(`${layout.entry} already mounts Entoli; the bar was left as it is.`);
+    const mountsItself = !!entryNow && /from ['"]@entoli\/sdk['"]/.test(entryNow) && /\bmount\(|<EntoliBar|<Entoli\b/.test(entryNow);
+    if (mountsItself) notes.push(`${layout.entry} already mounts Entoli; the bar was left as it is, and the app's own code runs its features.`);
     else {
     const boot = layout.kind === 'vite' ? bootstrapVite(layout, answers, skillPath, themePath) : bootstrapNext(layout, answers, skillPath, themePath);
     add(`Mount Entoli (${layout.kind === 'vite' ? 'Vite / React' : 'Next.js'})`, boot.path, await deps.files.read(boot.path), boot.content);
@@ -361,7 +362,7 @@ export async function generateIntegration(db: DB, app: AppRow, integrationId: st
     const byFile = new Map<string, { act: Skill['acts'][number]; srcs: { line: number; component?: string; handler?: string }[] }[]>();
     for (const act of skill.acts) {
       const srcs = sources[act.name] ?? [];
-      if (!srcs.length) { notes.push(`${act.name}: no source location from the analysis; wire it by hand (see the README).`); continue; }
+      if (!srcs.length) { if (!mountsItself) notes.push(`${act.name}: no source location from the analysis; wire it by hand (see the README).`); continue; }
       const file = sub ? posix.join(sub, srcs[0]!.file) : srcs[0]!.file;
       (byFile.get(file) ?? byFile.set(file, []).get(file)!).push({ act, srcs });
     }

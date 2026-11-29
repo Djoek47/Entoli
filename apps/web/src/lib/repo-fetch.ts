@@ -10,7 +10,8 @@ import { join } from 'node:path';
 import { x as extract } from 'tar';
 import { installationToken } from './github';
 
-const KEEP = /\.(tsx?|jsx?|mjs|vue)$|(^|\/)package\.json$/;
+// The app's own entoli.skill.json too: when it has one, its code is wired to it (lib/analysis.ts keeps it).
+const KEEP = /\.(tsx?|jsx?|mjs|vue)$|(^|\/)(package|entoli\.skill)\.json$/;
 const SKIP = /(^|\/)(node_modules|\.git|dist|build|\.next|coverage|vendor)\//;
 export const MAX_TARBALL_BYTES = 80 * 1024 * 1024;
 

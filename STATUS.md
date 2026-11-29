@@ -390,5 +390,12 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **App categories you can change**: the interview shows the kind of app as a picker (or "set the category to game"); answers are kept, the open questions follow. Every one of the 16 categories is tested with a made-up app.
 - **Full run as a user** (`docs/E2E_RUN.md`): five apps (existing, rebuild, idea, two fake ones) through every step, and the fixes it led to: features from a description without a model, monorepo folders, the SDK served by Entoli until it is on npm, sandboxes for monorepo apps, no second bar, projects counted as integrated.
 
+## Launch step 12 — "this app is a game", the Setup checklist, every app passing in the sandbox — done
+- **Statements by voice**: a sentence shaped like a statement ("this app is a game") starts an act when the skill declares that statement as a trigger (3+ words, an act that stays inside the app). Remarks no act declared still start nothing; nothing that leaves the app is started by a statement (SDK, tested both ways).
+- **Admin → Setup checklist** (or "what is missing"): what this deployment has and what is missing, in go-live order, from its settings (never their values). `docs/SETUP.md` updated (access code, migrations, the SDK served by Entoli).
+- **Access-code sign-in is capped**: 10 tries per address every 15 minutes, 50 an hour.
+- **An app's own `entoli.skill.json` is kept** when its code is read; the menu test checks what is shipped. Third full run as a user: every step passes; every app reaches all its screens and understands every menu in the sandbox.
+- Production build passes; accessibility clean on 26 pages × 2 widths; usability checks green.
+
 ## Static site
 `site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).

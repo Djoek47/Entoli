@@ -200,8 +200,13 @@ export type Checks = {
 export async function runChecks(db: DB, app: AppRow, sandboxId: string, deps: { browser?: import('@entoli/tester').BrowserLike } = {}): Promise<Checks> {
   const [row] = await db.select().from(sandboxes).where(and(eq(sandboxes.id, sandboxId), eq(sandboxes.appId, app.id)));
   if (!row || row.status !== 'ready' || !row.url) throw new Error('The sandbox is not running.');
-  const skill = skillOf(app);
-  if (!skill) throw new Error('No valid skill yet.');
+  const full = skillOf(app);
+  if (!full) throw new Error('No valid skill yet.');
+  // Test what is shipped: an integration can leave features out (settings on Layer 1, unchecked features).
+  const [int] = await db.select({ answers: integrations.answers }).from(integrations).where(eq(integrations.appId, app.id)).orderBy(desc(integrations.createdAt)).limit(1);
+  const { skillForAnswers } = await import('./integration');
+  const answers = int?.answers as Parameters<typeof skillForAnswers>[1] | undefined;
+  const skill = Array.isArray(answers?.features) ? skillForAnswers(full, answers) : full;
   if (process.env.NODE_ENV === 'production' && !process.env.BROWSER_WS_ENDPOINT && !deps.browser) throw new Error('No browser on this deployment. Set BROWSER_WS_ENDPOINT.');
   const { openBrowser, walkMap, checkPhrases, summarizePhrases } = await import('@entoli/tester');
   const browser = deps.browser ?? (await openBrowser());
