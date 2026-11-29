@@ -1,11 +1,8 @@
-# Entoli
+# Entoli: the static page
 
-The developer site for Entoli, the AIUIC for developers. A single static page: no build step, no keys.
+The same story as the live home page, in one HTML file: no build step, no keys, no scripts beyond the day/night switch.
 
-## Deploy on Vercel
-1. Put these files at the root of the `Djoek47/entoli` repository.
-2. In Vercel: Add New → Project → Import `Djoek47/entoli` → Deploy. Framework: Other. No settings needed.
+- **On the live site** it is served at `/classic` (`apps/web/scripts/build-site.mjs` copies it to `public/site.html`).
+- **On its own** (Vercel: Root Directory `site`, Framework Other): set `data-app` on `<html>` to the app's address, like `data-app="https://entoli.dev"`, so Sign in, Get started, About, Docs and Pricing go to the app.
 
-## What is real and what is simulated
-- Real: the whole page, the Ask Entoli bar (operates the page by intent), the app map, knowledge, skill file and guided-integration flow.
-- Simulated in this preview: GitHub sign-in, repository analysis, payments, and the waitlist. These need a server (next build).
+Keep it in step with `apps/web/src/app/page.tsx` when the home page changes (sections, wording, the three tiers).

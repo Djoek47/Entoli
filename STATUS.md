@@ -424,5 +424,10 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Calmer**: Knowledge's form opens in a dialog; Analysis, Skill and Tests open with one line, details behind ⓘ; "Read my code" everywhere (no more "Analyze").
 - Checked: accessibility clean (26 pages × 2 widths), usability checks green, all tests pass (web 210, analyzer 36).
 
+## Launch step 16 — the static page, brought up to date — done
+- `site/index.html` (served at `/classic`, or deployable alone) told the old story: "Give your app a mind", three layers, per-app prices ($0 / $49 / $299 per app, $0.015 a turn, Managed). It is now the live home page in one self-contained file (19 kB instead of 62 kB): the hero with the animated booking phone, How it works, Text or voice, Two depths, the Studio, Safe by design, the three tiers, Bring your app. Day/night shared with the rest of Entoli; links go to the app (`data-app` when deployed alone).
+- The build copies it as it is; the old Ask bar wiring for it (`site-entoli.js`, `site.skill.json`) is gone.
+- Checked: no accessibility violations (day, night, phone), no sideways scrolling, no page errors.
+
 ## Static site
-`site/` is the canonical marketing page (also deployable alone: Root Directory `site`, Framework Other).
+`site/` is the home page as one static file, served at `/classic` (also deployable alone: Root Directory `site`, Framework Other; see `site/README.md`).
