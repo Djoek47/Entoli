@@ -14,14 +14,13 @@ const person = (login = `p${Math.random().toString(36).slice(2, 8)}`) => upsertU
 const real = new Stripe('sk_test_not_used_for_network');
 const ev = (type: string, object: object) => ({ id: `evt_${Math.random()}`, type, data: { object } }) as unknown as Stripe.Event;
 
-let subTier: 'l1' | 'l2' = 'l1';
 function fakeStripe() {
   const f = {
     prices: { list: vi.fn(async () => ({ data: Object.values(LOOKUP).map((k) => ({ id: `price_${k}`, lookup_key: k })) })) },
     customers: { create: vi.fn(async () => ({ id: `cus_${Math.random().toString(36).slice(2, 8)}` })) },
     checkout: { sessions: { create: vi.fn(async (p: { mode: string }) => ({ id: 'cs_1', url: `https://checkout.stripe.test/${p.mode}` })) } },
     billingPortal: { sessions: { create: vi.fn(async () => ({ url: 'https://billing.stripe.test/p' })) } },
-    subscriptions: { retrieve: vi.fn(async () => ({ id: 'sub_9', status: 'active', customer: 'x', metadata: {}, items: { data: [{ current_period_end: 1_900_000_000, price: { lookup_key: subTier === 'l2' ? LOOKUP.l2 : LOOKUP.l1 } }] } })) },
+    subscriptions: { retrieve: vi.fn(async () => ({ id: 'sub_9', status: 'active', customer: 'x', metadata: {}, items: { data: [{ current_period_end: 1_900_000_000, price: { lookup_key: LOOKUP.l2 } }] } })) },
     billing: { meterEvents: { create: vi.fn(async () => ({})) } },
     webhooks: real.webhooks,
   };
@@ -90,13 +89,13 @@ describe('paying with Stripe', () => {
     expect(url).toBe('https://checkout.stripe.test/subscription');
     const sent = s.checkout.sessions.create.mock.calls[0]![0] as unknown as { metadata: Record<string, string>; line_items: { price: string }[] };
     expect(sent.metadata).toMatchObject({ userId: u.id, scope: 'account', kind: 'subscription' });
-    expect(sent.line_items[0]!.price).toBe(`price_${LOOKUP.l1}`);
+    expect(sent.line_items[0]!.price).toBe(`price_${LOOKUP.l2}`);
     const customer = (await (await import('@/lib/apps')).upsertUser(db, { githubId: 'x', login: 'x' }), (await db.query.users.findFirst({ where: (t, { eq }) => eq(t.id, u.id) }))!.stripeCustomerId!);
 
     expect(await applyEvent(db, s, ev('checkout.session.completed', { id: 'cs_1', mode: 'subscription', subscription: 'sub_9', metadata: { scope: 'account', userId: u.id, kind: 'subscription' } }))).toBe('account active');
-    expect((await getApp(db, u.id, app.id))!.plan).toBe('l1');
+    expect((await getApp(db, u.id, app.id))!.plan).toBe('l2');
     const after = await createApp(db, u.id, { name: 'After' });
-    expect(after.app.plan).toBe('l1');
+    expect(after.app.plan).toBe('l2');
 
     const invoice = { id: 'in_1', customer, billing_reason: 'subscription_create', parent: { subscription_details: { subscription: 'sub_9' } } };
     expect(await applyEvent(db, s, ev('invoice.paid', invoice))).toBe(`tokens +${GRANTS.subscription}`);
@@ -110,27 +109,28 @@ describe('paying with Stripe', () => {
     expect(await balance(db, u.id)).toBe(2 * GRANTS.subscription);
   });
 
-  it('Layer 2: its own price, a bigger monthly grant, Layer 2 apps allowed; Layer 1 accounts cannot make Layer 2 apps once billing is on', async () => {
+  it('one price for both layers: the $299 subscription, one grant, every subscriber may build Layer 1 and Layer 2 apps', async () => {
     const s = fakeStripe();
     const u = await person();
-    await createAccountCheckout(db, s, { user: u, kind: 'subscription', tier: 'l2', origin: 'https://entoli.dev' });
+    await createAccountCheckout(db, s, { user: u, kind: 'subscription', origin: 'https://entoli.dev' });
     const sent = s.checkout.sessions.create.mock.calls[0]![0] as unknown as { metadata: Record<string, string>; line_items: { price: string }[] };
     expect(sent.line_items[0]!.price).toBe(`price_${LOOKUP.l2}`);
-    expect(sent.metadata.tier).toBe('l2');
+    expect(sent.metadata.tier).toBeUndefined();
     const customer = (await db.query.users.findFirst({ where: (t, { eq }) => eq(t.id, u.id) }))!.stripeCustomerId!;
-    subTier = 'l2';
+    await applyEvent(db, s, ev('checkout.session.completed', { id: 'cs_2', mode: 'subscription', subscription: 'sub_9', metadata: { scope: 'account', userId: u.id, kind: 'subscription' } }));
+    const { GRANTS: G, layer2Allowed, PRICE_USD, TOKENS_PER_PERIOD } = await import('@/lib/credits');
+    expect([PRICE_USD, TOKENS_PER_PERIOD]).toEqual([299, 120_000]);
+    expect(await applyEvent(db, s, ev('invoice.paid', { id: 'in_one', customer, billing_reason: 'subscription_create', parent: { subscription_details: { subscription: 'sub_9' } } }))).toBe(`tokens +${G.subscription}`);
+    const fresh = (await db.query.users.findFirst({ where: (t, { eq }) => eq(t.id, u.id) }))!;
+    process.env.ENTOLI_REQUIRE_TOKENS = '1';
     try {
-      await applyEvent(db, s, ev('checkout.session.completed', { id: 'cs_2', mode: 'subscription', subscription: 'sub_9', metadata: { scope: 'account', userId: u.id, kind: 'subscription', tier: 'l2' } }));
-      const { GRANTS: G, layer2Allowed } = await import('@/lib/credits');
-      expect(await applyEvent(db, s, ev('invoice.paid', { id: 'in_l2', customer, billing_reason: 'subscription_create', parent: { subscription_details: { subscription: 'sub_9' } } }))).toBe(`tokens +${G.subscriptionL2}`);
-      const fresh = (await db.query.users.findFirst({ where: (t, { eq }) => eq(t.id, u.id) }))!;
-      expect(fresh.tier).toBe('l2');
-      process.env.ENTOLI_REQUIRE_TOKENS = '1';
       expect(layer2Allowed(fresh)).toBe(true);
-      expect(layer2Allowed({ ...fresh, tier: 'l1' })).toBe(false);
-      const { app } = await createApp(db, u.id, { name: 'Deep', level: 'L2' });
-      expect(app).toMatchObject({ plan: 'l2', level: 'L2' });
-    } finally { subTier = 'l1'; }
+      expect(layer2Allowed({ ...fresh, subscriptionStatus: null })).toBe(false);
+      const { app: deep } = await createApp(db, u.id, { name: 'Deep', level: 'L2' });
+      const { app: menus } = await createApp(db, u.id, { name: 'Menus', level: 'L1' });
+      expect(deep).toMatchObject({ plan: 'l2', level: 'L2' });
+      expect(menus).toMatchObject({ plan: 'l2', level: 'L1' });
+    } finally { delete process.env.ENTOLI_REQUIRE_TOKENS; }
   });
 
   it('a pack adds tokens once it is paid, and only once', async () => {
@@ -147,7 +147,7 @@ describe('paying with Stripe', () => {
 describe('the economics', () => {
   it('prices every action from its cost × the margin, at the value of a token, and never sells below cost', async () => {
     const { COSTS, COST_ASSUMPTIONS_USD, TOKEN_VALUE_USD, MARGIN } = await import('@/lib/credits');
-    expect(TOKEN_VALUE_USD).toBeCloseTo(49 / 20_000, 8);
+    expect(TOKEN_VALUE_USD).toBeCloseTo(299 / 120_000, 8);
     for (const [k, tokens] of Object.entries(COSTS)) {
       const cost = COST_ASSUMPTIONS_USD[k]!;
       if (cost === 0) { expect(tokens).toBe(0); continue; }
@@ -155,7 +155,7 @@ describe('the economics', () => {
       expect(tokens * TOKEN_VALUE_USD, k).toBeLessThan(cost * MARGIN + TOKEN_VALUE_USD + 1e-9);
     }
     // A month's tokens buy a sensible amount of work.
-    expect(Math.floor(20_000 / COSTS.interviewTurn)).toBeGreaterThan(500);
-    expect(Math.floor(20_000 / COSTS.liveVoiceMinute)).toBeGreaterThan(300);
+    expect(Math.floor(120_000 / COSTS.interviewTurn)).toBeGreaterThan(5000);
+    expect(Math.floor(120_000 / COSTS.liveVoiceMinute)).toBeGreaterThan(2000);
   });
 });

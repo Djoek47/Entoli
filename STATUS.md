@@ -429,5 +429,10 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - The build copies it as it is; the old Ask bar wiring for it (`site-entoli.js`, `site.skill.json`) is gone.
 - Checked: no accessibility violations (day, night, phone), no sideways scrolling, no page errors.
 
+## Launch step 17 — one price — done
+- **One subscription: $299 a month, 120,000 tokens.** Layer 1 or Layer 2 is a choice per app, at the same price (Layer 2 spends more tokens: a deeper interview, AI answers). **Teams**: from $2,500 once, then the subscription. Packs unchanged (10,000 tokens for $25).
+- Code: one checkout price (`entoli_l2_monthly`), one monthly grant, every subscriber may build Layer 2 apps; apps of subscribers get every feature whatever their layer. A token is now worth $299 / 120,000 = $0.00249, so action prices moved by a token or two (still ≥ cost × 2.5, enforced by a test).
+- Everywhere it shows: home page, /pricing, Billing (balance, then the two plans, "Subscribe"), the New app dialog ("With the subscription"), the site's voice answers and tour, the static page, ECONOMICS, SETUP, LAUNCH_PLAN, `.env.example`, the Stripe setup script's product names.
+
 ## Static site
 `site/` is the home page as one static file, served at `/classic` (also deployable alone: Root Directory `site`, Framework Other; see `site/README.md`).

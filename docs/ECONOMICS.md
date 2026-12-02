@@ -4,8 +4,8 @@ Internal. Numbers and the reasoning behind them.
 
 ## The model
 
-- Two subscriptions, granted on `invoice.paid`: **Layer 1 · Skill, $49 / month → 20,000 tokens** (`ENTOLI_PRICE_CENTS`, `ENTOLI_TOKENS_PER_PERIOD`) and **Layer 2 · Skill + integration, $299 / month → 120,000 tokens** (`ENTOLI_PRICE_L2_CENTS`, `ENTOLI_TOKENS_PER_PERIOD_L2`; $0.00249 per token, never cheaper than Layer 1). Layer 2 apps need the Layer 2 tier. **Teams** (we do it for you): from $2,500 once, then Layer 2. Packs: **10,000 tokens for $25** (`ENTOLI_PACK_CENTS`, `ENTOLI_TOKENS_PER_PACK`). Unused tokens never expire.
-- **Value of a token** = price / tokens per period = $49 / 20,000 = **$0.00245**. Packs sell tokens at $0.0025: never cheaper than the subscription.
+- **One subscription: $299 / month → 120,000 tokens**, granted on `invoice.paid` (`ENTOLI_PRICE_CENTS`, `ENTOLI_TOKENS_PER_PERIOD`; Stripe price `entoli_l2_monthly`). Layer 1 or Layer 2 is a choice per app, at the same price: Layer 2 simply spends more tokens (a deeper interview, AI answers). **Teams** (we do it for you): from $2,500 once, then the subscription. Packs: **10,000 tokens for $25** (`ENTOLI_PACK_CENTS`, `ENTOLI_TOKENS_PER_PACK`). Unused tokens never expire.
+- **Value of a token** = price / tokens per period = $299 / 120,000 = **$0.00249**. Packs sell tokens at $0.0025: never cheaper than the subscription.
 - **Price of an action, in tokens** = ⌈ what it costs us × margin ÷ value of a token ⌉, with a margin of **2.5×** (`ENTOLI_MARGIN`). A test fails if any action would sell below cost × margin.
 - What costs us nothing (looking around, editing by hand, the deterministic layer proposal, typing to a bar on the device) costs **0 tokens** and leaves no ledger row.
 
@@ -14,17 +14,17 @@ Internal. Numbers and the reasoning behind them.
 | Action | Our cost (estimate) | Tokens | Charged |
 |---|---|---|---|
 | Read the code (static) | $0.003 | 4 | $0.010 |
-| Read the code, with the model review | $0.60 | 613 | $1.50 |
+| Read the code, with the model review | $0.60 | 603 | $1.50 |
 | Interview turn (×2 on Layer 2) | $0.02 | 21 | $0.05 |
-| Live voice, per started minute | $0.05 | 52 | $0.13 |
-| Start a sandbox (up to 30 min) | $0.06 | 62 | $0.15 |
-| Prepare one changed file | $0.08 | 82 | $0.20 |
-| Draft a skill from a description | $0.06 | 62 | $0.15 |
+| Live voice, per started minute | $0.05 | 51 | $0.13 |
+| Start a sandbox (up to 30 min) | $0.06 | 61 | $0.15 |
+| Prepare one changed file | $0.08 | 81 | $0.20 |
+| Draft a skill from a description | $0.06 | 61 | $0.15 |
 | Voice command understood by the AI | $0.01 | 11 | $0.03 |
 | A spoken line in a natural voice (members, OpenAI) | $0.004 | 5 | $0.012 |
 | Layer proposal | $0 | 0 | free |
 
-**What 20,000 tokens buy** (any mix): about 950 interview turns, or 380 minutes of live voice, or 320 sandboxes, or 32 full model reviews. A typical first app (one model review, 30 interview turns, 3 sandboxes, 10 prepared files, 30 minutes of voice) uses about 3,800 tokens, so a month covers about five apps like it.
+**What 120,000 tokens buy** (any mix): about 5,700 interview turns, or 2,350 minutes of live voice, or 1,960 sandboxes, or 199 full model reviews. A typical first app (one model review, 30 interview turns, 3 sandboxes, 10 prepared files, 30 minutes of voice) uses about 3,760 tokens, so a month covers about 32 apps like it.
 
 ## Where the cost estimates come from
 

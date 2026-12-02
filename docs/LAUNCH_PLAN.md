@@ -30,7 +30,7 @@ Tokens are the one currency. Every action that costs us money spends tokens, sho
 | Prepare the integration (per changed file) | 20 |
 | Layer 2 answers in the developer's live app | 1 per 10 answers |
 
-The subscription grants **20,000 tokens a month**; packs add 10,000. Numbers live in `lib/credits.ts` so they can be tuned without touching anything else. Static, free things (looking at the map, editing the skill by hand) never cost tokens.
+The subscription ($299 a month, Layer 1 or Layer 2 per app) grants **120,000 tokens a month**; packs add 10,000. Numbers live in `lib/credits.ts` so they can be tuned without touching anything else. Static, free things (looking at the map, editing the skill by hand) never cost tokens.
 
 ## Admin testing today
 

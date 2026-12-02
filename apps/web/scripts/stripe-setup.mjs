@@ -31,11 +31,12 @@ async function price(lookup_key, params) {
 const voiceMeter = await meter('entoli_voice_turns', 'Entoli voice turns');
 const overageMeter = await meter('entoli_text_overage', 'Entoli text intents over plan');
 
-const l1 = await product('entoli_l1', 'Entoli · Layer 1', 'Skill: read, interview, map, style, sandbox, export to your coding agent. 20,000 tokens a month.');
-const l2 = await product('entoli_l2', 'Entoli · Layer 2', 'Skill + integration: Entoli AI answers your users, and Entoli prepares, ships and merges the integration. 120,000 tokens a month.');
+// entoli_l1 is the older per-app Layer 1 price, kept for existing per-app subscriptions; the site sells only entoli_l2_monthly.
+const l1 = await product('entoli_l1', 'Entoli · per-app Layer 1 (older plan)', 'The older per-app Layer 1 plan. New customers subscribe to Entoli.');
+const l2 = await product('entoli_l2', 'Entoli', 'One subscription: Layer 1 or Layer 2, your choice per app. 120,000 tokens a month.');
 const voice = await product('entoli_voice', 'Entoli AI voice turns', 'Per spoken turn answered by Entoli AI.');
 const overage = await product('entoli_overage', 'Entoli extra text intents', '$2 per 1,000 beyond the plan.');
-const managed = await product('entoli_managed', 'Entoli managed setup', 'We scan and integrate. One time.');
+const managed = await product('entoli_managed', 'Entoli Teams', 'We interview, integrate and test, shipped to your repository. One time, then the subscription.');
 
 await price('entoli_l1_monthly', { product: l1, unit_amount: 4900, recurring: { interval: 'month' } });
 await price('entoli_l2_monthly', { product: l2, unit_amount: 29900, recurring: { interval: 'month' } });
@@ -43,7 +44,7 @@ await price('entoli_voice_l2', { product: voice, unit_amount_decimal: Stripe.Dec
 await price('entoli_text_overage', { product: overage, unit_amount_decimal: Stripe.Decimal.from('0.2'), recurring: { interval: 'month', usage_type: 'metered', meter: overageMeter }, nickname: '$2 per 1,000 intents' });
 await price('entoli_managed_setup', { product: managed, unit_amount: 250000 });
 
-// Token top-up pack (the account subscriptions are entoli_l1_monthly and entoli_l2_monthly above).
+// Token top-up pack (the account subscription is entoli_l2_monthly above).
 const pack = await product('entoli_tokens', 'Entoli tokens', '10,000 tokens. They do not expire.');
 await price('entoli_tokens_pack', { product: pack, unit_amount: Number(process.env.ENTOLI_PACK_CENTS ?? 2500) });
 

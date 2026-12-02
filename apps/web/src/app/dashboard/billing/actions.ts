@@ -11,13 +11,13 @@ async function origin() {
   return process.env.APP_URL ?? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`;
 }
 
-export async function subscribeAction(tier: 'l1' | 'l2' = 'l1') {
+export async function subscribeAction() {
   const user = await requireUser();
   const { getStripe, createAccountCheckout } = await import('@/lib/billing');
   const stripe = getStripe();
   if (!stripe) redirect(`/dashboard/billing?error=${q('Payments are not set up on this deployment yet.')}`);
   let url: string;
-  try { url = await createAccountCheckout(await getDb(), stripe, { user, kind: 'subscription', tier: tier === 'l2' ? 'l2' : 'l1', origin: await origin() }); }
+  try { url = await createAccountCheckout(await getDb(), stripe, { user, kind: 'subscription', origin: await origin() }); }
   catch (e) { redirect(`/dashboard/billing?error=${q((e as Error).message)}`); }
   redirect(url);
 }

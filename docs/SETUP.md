@@ -42,7 +42,7 @@ It checks the database and migrations, both GitHub credentials, Claude, Stripe (
 ## Decisions and reviews that are yours
 
 - **Lawyer review** of `/terms` and `/privacy` (both marked drafts).
-- **Limits and prices**: 300 dashboard instructions and 120 live minutes a month on L2, the free Developer plan, $49 / $299, $0.015 per AI voice turn, $2 per extra 1,000 intents. All in `apps/web/src/lib/plans.ts`; the pricing page reads from it.
+- **Limits and prices**: 300 dashboard instructions and 120 live minutes a month on L2, one subscription at $299 a month with 120,000 tokens (both layers), Teams from $2,500 once. Prices and tokens in `apps/web/src/lib/credits.ts` (see `docs/ECONOMICS.md`); the pricing page reads from it.
 - **ElevenLabs** as a second voice provider is not built (the interface is ready: `LiveProvider`).
 
 ## What is verified, and what is not

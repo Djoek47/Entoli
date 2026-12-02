@@ -28,7 +28,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
       <section className="card stack" aria-label="Your tokens">
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0 }}>{admin ? 'Unlimited' : tokens.toLocaleString()} <span className="muted" style={{ fontSize: 16, fontWeight: 400 }}>tokens</span></h2>
-          {member ? <span className="pill ok">{user.tier === 'l2' ? 'Layer 2' : 'Layer 1'}{user.currentPeriodEnd ? ` · renews ${user.currentPeriodEnd.toISOString().slice(0, 10)}` : ''}</span> : admin ? <span className="pill ok">admin</span> : <span className="pill">no subscription</span>}
+          {member ? <span className="pill ok">Subscribed{user.currentPeriodEnd ? ` · renews ${user.currentPeriodEnd.toISOString().slice(0, 10)}` : ''}</span> : admin ? <span className="pill ok">admin</span> : <span className="pill">no subscription</span>}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {member ? <form action={buyPackAction}><Submit className="btn" pending="Opening Stripe…">Add {GRANTS.pack.toLocaleString()} tokens (${PACK})</Submit></form> : null}
@@ -43,16 +43,15 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
         {!tokensEnforced() ? <p className="muted" style={{ margin: 0, fontSize: 13 }}>Billing is not set up on this deployment, so tokens are recorded but never block anything.</p> : null}
       </section>
 
-      {!member || user.tier !== 'l2' ? <h2 className="sub" style={{ margin: '8px 0 0' }}>{member ? 'Change plan' : 'Plans'}</h2> : null}
-      {!member || user.tier !== 'l2' ? (
-        <section className="tiers" aria-label="Plans">
+      <h2 className="sub" style={{ margin: '8px 0 0' }}>Plans</h2>
+      <section className="tiers" aria-label="Plans">
           {(await tierList()).map((t) => (
-            <div key={t.id} className={`tier${t.id === 'l2' ? ' featured' : ''}${member && user.tier === t.id ? ' current' : ''}`}>
+            <div key={t.id} className={`tier${t.id === 'entoli' ? ' featured' : ''}${member && t.id === 'entoli' ? ' current' : ''}`}>
               <strong>{t.name}</strong>
               <div><span className="tier-price">{t.price}</span> <span className="muted">{t.per}</span></div>
               <span className="tier-tokens">{t.tokens}</span>
               <ul>{t.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
-              {member && user.tier === t.id ? <span className="pill ok">your plan</span>
+              {member && t.id === 'entoli' ? <span className="pill ok">your plan</span>
                 : t.id === 'teams' ? (
                   <Dialog trigger="Talk to us" title="Teams · We do it for you" className="btn">
                     <form action={teamsAction} className="stack">
@@ -60,12 +59,10 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
                       <Submit className="btn primary" pending="Opening Stripe…" disabled={!billingConfigured()}>Request</Submit>
                     </form>
                   </Dialog>
-                ) : member ? <form action={accountPortalAction}><Submit className="btn primary" pending="Opening…">Switch to this plan</Submit></form>
-                : <form action={subscribeAction.bind(null, t.id)}><Submit className={`btn ${t.id === 'l2' ? 'primary' : ''}`} pending="Opening Stripe…" disabled={!billingConfigured()}>Choose</Submit></form>}
+                ) : <form action={subscribeAction}><Submit className="btn primary" pending="Opening Stripe…" disabled={!billingConfigured()}>Subscribe</Submit></form>}
             </div>
           ))}
         </section>
-      ) : null}
       {!billingConfigured() && !member ? <p className="muted" style={{ margin: 0 }}>Payments are not set up on this deployment yet.</p> : null}
 
 

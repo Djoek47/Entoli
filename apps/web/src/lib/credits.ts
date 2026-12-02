@@ -20,13 +20,14 @@ type UserRow = typeof users.$inferSelect;
 /**
  * The economics, in one place.
  *
- * A token is worth what the subscription charges for it: price / tokens per period (by default $49 / 20,000 =
- * $0.00245). Each action's price in tokens = what it costs us to run (an ESTIMATE, from provider prices: update
+ * A token is worth what the subscription charges for it: price / tokens per period (by default $299 / 120,000 =
+ * $0.00249). Each action's price in tokens = what it costs us to run (an ESTIMATE, from provider prices: update
  * ENTOLI_COST_ASSUMPTIONS when they change) × MARGIN, rounded up. Admins can override any single price with
  * ENTOLI_COSTS='{"interviewTurn": 15}'. docs/ECONOMICS.md explains every number.
  */
-export const PRICE_USD = Number(process.env.ENTOLI_PRICE_CENTS ?? 4900) / 100;
-export const TOKENS_PER_PERIOD = Number(process.env.ENTOLI_TOKENS_PER_PERIOD ?? 20_000);
+/** The one subscription: Layer 1 or Layer 2 is a choice per app, not a price. */
+export const PRICE_USD = Number(process.env.ENTOLI_PRICE_CENTS ?? 29900) / 100;
+export const TOKENS_PER_PERIOD = Number(process.env.ENTOLI_TOKENS_PER_PERIOD ?? 120_000);
 export const TOKEN_VALUE_USD = PRICE_USD / TOKENS_PER_PERIOD;
 export const MARGIN = Number(process.env.ENTOLI_MARGIN ?? 2.5);
 
@@ -53,13 +54,9 @@ const KEYS = ['analyzeStatic', 'analyzeWithModel', 'interviewTurn', 'liveVoiceMi
 export const COSTS = Object.fromEntries(KEYS.map((k) => [k, Number.isFinite(OVERRIDES[k]) ? OVERRIDES[k]! : priced(COST_ASSUMPTIONS_USD[k] ?? 0)])) as Record<(typeof KEYS)[number], number>;
 export type CostKey = keyof typeof COSTS;
 
-export const TOKENS_PER_PERIOD_L2 = Number(process.env.ENTOLI_TOKENS_PER_PERIOD_L2 ?? 120_000);
-export const PRICE_L2_USD = Number(process.env.ENTOLI_PRICE_L2_CENTS ?? 29900) / 100;
 export const GRANTS = {
-  /** Every paid subscription period, Layer 1. */
+  /** Every paid subscription period. */
   subscription: TOKENS_PER_PERIOD,
-  /** Every paid subscription period, Layer 2. */
-  subscriptionL2: TOKENS_PER_PERIOD_L2,
   /** One top-up pack. */
   pack: Number(process.env.ENTOLI_TOKENS_PER_PACK ?? 10_000),
 } as const;
@@ -133,8 +130,9 @@ export function ledger(db: DB, userId: string, limit = 30) {
 }
 
 /** The account's subscription changed: record it, and open or close the paid features on every app it owns. */
-export async function setSubscription(db: DB, userId: string, sub: { id: string | null; status: string; currentPeriodEnd?: Date | null; tier?: 'l1' | 'l2' }) {
-  const tier = sub.tier ?? 'l2';
+export async function setSubscription(db: DB, userId: string, sub: { id: string | null; status: string; currentPeriodEnd?: Date | null }) {
+  // One subscription opens everything (both layers); the column keeps its name for older rows.
+  const tier = 'l2' as const;
   await db.update(users).set({ subscriptionId: sub.id, subscriptionStatus: sub.status, currentPeriodEnd: sub.currentPeriodEnd ?? null, tier: ACTIVE.has(sub.status) ? tier : null }).where(eq(users.id, userId));
   const plan = ACTIVE.has(sub.status) ? tier : 'developer';
   await db.update(apps).set({ plan }).where(and(eq(apps.ownerId, userId)));
@@ -146,11 +144,11 @@ export async function charge(db: DB, appId: string, what: CostKey, opts: { times
   catch (e) { if (e instanceof OutOfTokens) return e.message; throw e; }
 }
 
-/** May this account build Layer 2 apps (Entoli's AI answers)? */
-export const layer2Allowed = (u: Pick<UserRow, 'login' | 'githubId' | 'subscriptionStatus' | 'tier'>) => isAdmin(u) || !tokensEnforced() || (subscribed(u) && u.tier === 'l2');
+/** May this account build Layer 2 apps (Entoli's AI answers)? Every subscriber may: the layer is chosen per app. */
+export const layer2Allowed = (u: Pick<UserRow, 'login' | 'githubId' | 'subscriptionStatus'>) => isAdmin(u) || !tokensEnforced() || subscribed(u);
 
 export async function tierList() {
   const { tiers } = await import('./tiers');
   const { MANAGED_SETUP_FROM_USD } = await import('./plans');
-  return tiers({ l1Usd: PRICE_USD, l2Usd: PRICE_L2_USD, l1Tokens: TOKENS_PER_PERIOD, l2Tokens: TOKENS_PER_PERIOD_L2, teamsFromUsd: MANAGED_SETUP_FROM_USD });
+  return tiers({ priceUsd: PRICE_USD, tokens: TOKENS_PER_PERIOD, teamsFromUsd: MANAGED_SETUP_FROM_USD });
 }

@@ -105,12 +105,12 @@ export default async function Home() {
           <h2>Pricing</h2>
           <div className="tiers">
             {tierRows.map((t) => (
-              <div key={t.id} className={`tier${t.id === 'l2' ? ' featured' : ''}`}>
+              <div key={t.id} className={`tier${t.id === 'entoli' ? ' featured' : ''}`}>
                 <strong>{t.name}</strong>
                 <div><span className="tier-price">{t.price}</span> <span className="muted">{t.per}</span></div>
                 <span className="tier-tokens">{t.tokens}</span>
                 <ul>{t.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
-                <a className={`btn ${t.id === 'l2' ? 'primary' : ''}`} href={t.id === 'teams' ? (user ? '/dashboard/billing' : '/login') : cta.href}>{t.id === 'teams' ? 'Talk to us' : 'Choose'}</a>
+                <a className={`btn ${t.id === 'entoli' ? 'primary' : ''}`} href={t.id === 'teams' ? (user ? '/dashboard/billing' : '/login') : cta.href}>{t.id === 'teams' ? 'Talk to us' : 'Subscribe'}</a>
               </div>
             ))}
           </div>

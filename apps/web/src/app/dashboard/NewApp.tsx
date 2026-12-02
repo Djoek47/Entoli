@@ -110,7 +110,7 @@ export function NewApp({ connect, start, first, allowL2 = true }: { connect: Act
         <label className="choice-card">
           <input type="radio" name="level" value="L2" disabled={!allowL2} />
           <strong>Layer 2 · AI <Info label="About Layer 2">Entoli understands whole sentences ("book Maya for Friday at 3"), answers questions about your app and fills in the details, then acts through your menus. A deeper interview and integration: about twice the tokens.</Info></strong>
-          <span className="muted">{allowL2 ? 'Understands sentences · 2× tokens' : <>On the Layer 2 plan · <a href="/dashboard/billing">upgrade</a></>}</span>
+          <span className="muted">{allowL2 ? 'Understands sentences · uses more tokens' : <>With the subscription · <a href="/dashboard/billing">subscribe</a></>}</span>
         </label>
       </fieldset>
 

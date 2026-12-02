@@ -12,12 +12,12 @@ export default async function Pricing() {
       <DocsNav at="/pricing" />
       <div className="tiers" style={{ margin: '20px 0' }}>
         {rows.map((t) => (
-          <div key={t.id} className={`tier${t.id === 'l2' ? ' featured' : ''}`}>
+          <div key={t.id} className={`tier${t.id === 'entoli' ? ' featured' : ''}`}>
             <strong>{t.name}</strong>
             <div><span className="tier-price">{t.price}</span> <span className="muted">{t.per}</span></div>
             <span className="tier-tokens">{t.tokens}</span>
             <ul>{t.points.map((pt) => <li key={pt}>{pt}</li>)}</ul>
-            <a className={`btn ${t.id === 'l2' ? 'primary' : ''}`} href={t.id === 'teams' ? '/dashboard/billing' : '/dashboard'}>{t.id === 'teams' ? 'Talk to us' : 'Choose'}</a>
+            <a className={`btn ${t.id === 'entoli' ? 'primary' : ''}`} href={t.id === 'teams' ? '/dashboard/billing' : '/dashboard'}>{t.id === 'teams' ? 'Talk to us' : 'Subscribe'}</a>
           </div>
         ))}
       </div>

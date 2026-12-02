@@ -12,7 +12,7 @@ export const SITE_TOUR: Stop[] = [
   { path: '/', target: '#layers', say: 'Two depths. Layer one: the menus answer, on the device, with no AI cost. Layer two: I understand whole sentences and answer questions about your app.' },
   { path: '/', target: '#studio', say: 'The studio is where we work together. I ask, you answer out loud, and a bar shows how well I understand your app.' },
   { path: '/', target: '#safe', say: 'And it is safe by design. Anything that pays, sends or deletes waits for a yes. Small changes can be undone. And nothing reaches your code without your approval.' },
-  { path: '/', target: '#pricing', say: 'Three ways to start: Layer one, Layer two with the integration done for you, or Teams, where we do it all. Tokens you do not use stay yours.' },
+  { path: '/', target: '#pricing', say: 'One subscription, with tokens every month. You choose Layer one or Layer two for each app, at the same price. Or Teams, where we do it all for you. Tokens you do not use stay yours.' },
   { path: '/', target: '.lp-cta .btn.primary', say: 'That is the tour. Say "get started" whenever you are ready, or press the button.' },
 ];
 

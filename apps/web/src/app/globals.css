@@ -314,7 +314,7 @@ details.card summary{cursor:pointer}
 .theme-btn{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:inline-grid;place-items:center;cursor:pointer;font-size:15px;flex:0 0 auto}
 .theme-btn:hover{border-color:var(--ink)}
 
-.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tiers{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .tier{display:grid;gap:8px;align-content:start;padding:20px;border:1.5px solid var(--line);border-radius:18px;background:var(--card)}
 .tier.featured{border-color:var(--ink);box-shadow:0 12px 30px rgba(14,15,12,.08)}
 .tier.current{border-color:var(--lime)}
