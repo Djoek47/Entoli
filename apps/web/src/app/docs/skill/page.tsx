@@ -12,8 +12,8 @@ export default function SkillFormat() {
       <pre tabIndex={0}>{`{
   "entoli": "0.1",
   "app": { "name": "Fieldnotes" },
-  "layer": "L1",                       // default for every act: L1 the device answers · L2 Entoli AI answers
-  "mode": "voice",                     // text · voice
+  "layer": "L1",                       // L1 menus · L2 deep (the AI answers) · L3 full control (one sentence, a plan)
+  "mode": "voice",                     // text (Layer 1 only) · voice (Base) · max (it speaks back)
   "map": [                             // screens and controls, for the dashboard and the tester
     { "id": "notes", "kind": "screen", "title": "Notes", "path": "/" },
     { "id": "notes.new", "kind": "button", "title": "New note", "parent": "notes",
@@ -38,6 +38,7 @@ export default function SkillFormat() {
         <tr><td><code>voiceOnly</code></td><td>Typed requests are refused.</td></tr>
         <tr><td><code>kind</code></td><td><code>setting</code> acts always need a yes.</td></tr>
         <tr><td><code>layer</code></td><td><code>L2</code> Entoli AI may answer and pick it, <code>L1</code> device only, <code>off</code> not connected. Overrides the app's layer.</td></tr>
+        <tr><td><code>roles</code></td><td>Who may use it, in your app&apos;s own role names. <code>{'{ "ask": ["parent"] }'}</code>: only parents may ask for it. <code>{'{ "approve": ["parent"] }'}</code>: anyone may ask, but a request from anyone else waits for a parent&apos;s yes (the app delivers it with <code>requestApproval</code>; the parent&apos;s device runs it with <code>approve()</code>). Set the person&apos;s role with <code>mount({'{ role }'})</code>.</td></tr>
       </tbody></table>
       <h2>Slot types (closed set)</h2>
       <table><tbody>

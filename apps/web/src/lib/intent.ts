@@ -28,7 +28,14 @@ export type IntentRequest = {
   hint?: unknown;
   /** The calling app's layer: 'L3' asks for a plan. */
   layer?: unknown;
+  /** Layer 3: what was said and asked before (the AI asked a question; this request is the answer). */
+  context?: unknown;
+  /** A brief: what is happening in the app, so the AI can start the conversation. */
+  facts?: unknown;
 };
+
+/** "@1" or "@1.slot": the result of an earlier step (resolved and checked on the device when the step runs). */
+const REF = /^@\d+(?:\.[A-Za-z][\w-]*)?$/;
 
 /** The most steps one plan may have (the SDK holds the same limit). */
 export const MAX_STEPS = 8;
@@ -36,8 +43,9 @@ export const MAX_STEPS = 8;
 type ClientAct = { name: string; slots: Record<string, { type: SlotType; options?: string[] }> };
 
 export type Step = { act: string; slots: Record<string, string> };
-export type Choice = { act: string | null; slots: Record<string, string>; say?: string; steps?: Step[] };
-export type Chooser = (input: { phrase: string; acts: CandidateAct[]; appName: string; hint?: string; plan?: boolean }) => Promise<{ choice: Choice; usage: Usage; costMicros: number }>;
+export type Choice = { act: string | null; slots: Record<string, string>; say?: string; steps?: Step[]; ask?: string };
+export type Turn = { said: string; asked: string };
+export type Chooser = (input: { phrase: string; acts: CandidateAct[]; appName: string; hint?: string; plan?: boolean; context?: Turn[]; facts?: string[] }) => Promise<{ choice: Choice; usage: Usage; costMicros: number }>;
 export type CandidateAct = { name: string; title: string; description?: string; phrases: string[]; slots: { name: string; type: SlotType; options?: string[] }[] };
 
 export type IntentResult = { status: number; body: Record<string, unknown>; headers?: Record<string, string> };
@@ -49,7 +57,11 @@ const SYSTEM = `You route a person's request to one of an app's declared actions
 Also write "say": one or two short, plain sentences spoken back to the person. If you picked an action, say what you are about to do (the app still shows it and asks for a yes when needed; never claim it is done). If not, answer briefly or say what you can do instead, using only the actions listed. The device's own match, if any, is given as a hint; it is usually right.`;
 
 const SYSTEM_PLAN = `You run an app for a person who only speaks to it (full control). You receive their request and the list of actions the app allows. Turn the request into the ordered steps that do it: one step per action, in the order they must happen, at most ${MAX_STEPS}. Use only the listed actions; never invent one, and never add a step the person did not ask for or clearly need. Fill a slot only with a value the person said or clearly meant; for slots with options, use one of the options exactly; leave out what you are unsure about: the app will ask. If nothing fits, return no steps.
+A step may use what an earlier step returns: write the slot value as "@N.slot" (the "slot" field of step N's result, N counted from 1), for example a lookup then a booking with "time": "@1.time".
+If the request is unclear in a way that changes what you would do, return no steps and put ONE short question in "ask"; otherwise leave "ask" empty.
 Also write "say": one or two short, plain sentences spoken back, saying what you are about to do (the app shows the plan and asks for a yes; never claim it is done).`;
+
+const SYSTEM_BRIEF = `You keep an eye on an app for the person using it. You receive what is happening in the app (facts) and the actions it allows. If something deserves their attention, start the conversation: "say" is one or two short, warm, plain sentences naming it and proposing what to do, as a question ("Three chores are overdue. Shall I move them to tomorrow?"). Propose the steps that would do it, using only the listed actions (at most ${MAX_STEPS}); they run only if the person says yes. If nothing needs attention, return no steps and an empty "say".`;
 
 function parseClientActs(raw: unknown): ClientAct[] | null {
   if (!Array.isArray(raw)) return null;
@@ -87,22 +99,26 @@ export function candidates(skill: Skill, client: ClientAct[]): CandidateAct[] {
   }));
 }
 
-export const claudeChooser: Chooser = async ({ phrase, acts, appName, hint, plan }) => {
+export const claudeChooser: Chooser = async ({ phrase, acts, appName, hint, plan, context, facts }) => {
   const slotNames = [...new Set(acts.flatMap((a) => a.slots.map((s) => s.name)))];
   const slotItems = { type: 'object', additionalProperties: false, required: ['name', 'value'], properties: { name: slotNames.length ? { type: 'string', enum: slotNames } : { type: 'string' }, value: { type: 'string' } } };
   if (plan) {
-    const r = await askJson<{ steps: { act: string; slots: { name: string; value: string }[] }[]; say: string }>({
-      system: SYSTEM_PLAN,
-      prompt: `App: ${appName}\nActions:\n${JSON.stringify(acts)}\n\nRequest: ${JSON.stringify(phrase)}`,
-      schema: { type: 'object', additionalProperties: false, required: ['steps', 'say'], properties: {
+    const before = context?.length ? `Earlier in this conversation:\n${context.map((t) => `Person: ${JSON.stringify(t.said)}\nYou asked: ${JSON.stringify(t.asked)}`).join('\n')}\n` : '';
+    const r = await askJson<{ steps: { act: string; slots: { name: string; value: string }[] }[]; say: string; ask: string }>({
+      system: facts?.length ? SYSTEM_BRIEF : SYSTEM_PLAN,
+      prompt: facts?.length
+        ? `App: ${appName}\nActions:\n${JSON.stringify(acts)}\n\nWhat is happening:\n${facts.map((f) => `- ${f}`).join('\n')}`
+        : `App: ${appName}\nActions:\n${JSON.stringify(acts)}\n\n${before}Request: ${JSON.stringify(phrase)}`,
+      schema: { type: 'object', additionalProperties: false, required: ['steps', 'say', 'ask'], properties: {
         say: { type: 'string' },
+        ask: { type: 'string' },
         steps: { type: 'array', maxItems: MAX_STEPS, items: { type: 'object', additionalProperties: false, required: ['act', 'slots'], properties: { act: { type: 'string', enum: acts.map((a) => a.name) }, slots: { type: 'array', items: slotItems } } } },
       } },
       effort: 'low',
       maxTokens: 3000,
     });
     const steps = r.data.steps.map((st) => ({ act: st.act, slots: Object.fromEntries(st.slots.map((x) => [x.name, x.value])) }));
-    return { choice: { act: null, slots: {}, steps, say: r.data.say.slice(0, 400) }, usage: r.usage, costMicros: r.costMicros };
+    return { choice: { act: null, slots: {}, steps, say: r.data.say.slice(0, 400), ...(r.data.ask?.trim() ? { ask: r.data.ask.trim().slice(0, 300) } : {}) }, usage: r.usage, costMicros: r.costMicros };
   }
   const schema = {
     type: 'object', additionalProperties: false, required: ['act', 'slots', 'say'],
@@ -133,9 +149,15 @@ export function admitPlan(choice: Choice, acts: CandidateAct[]): Choice {
   const steps: Step[] = [];
   for (const st of (choice.steps ?? []).slice(0, MAX_STEPS)) {
     const one = admit({ act: st.act, slots: st.slots ?? {} }, acts);
-    if (one.act) steps.push({ act: one.act, slots: one.slots });
+    if (!one.act) continue;
+    // A reference to an earlier step passes as it is: the device resolves and checks it when the step runs.
+    const def = acts.find((a) => a.name === one.act)!;
+    for (const [k, v] of Object.entries(st.slots ?? {})) if (typeof v === 'string' && REF.test(v.trim()) && def.slots.some((x) => x.name === k)) one.slots[k] = v.trim();
+    steps.push({ act: one.act, slots: one.slots });
   }
-  return { act: steps.length === 1 ? steps[0]!.act : null, slots: steps.length === 1 ? steps[0]!.slots : {}, ...(steps.length > 1 ? { steps } : {}), ...say };
+  const ask = !steps.length && typeof choice.ask === 'string' && choice.ask.trim() ? { ask: choice.ask.trim().slice(0, 300) } : {};
+  const refs = steps.some((st) => Object.values(st.slots).some((v) => REF.test(v)));
+  return { act: steps.length === 1 && !refs ? steps[0]!.act : null, slots: steps.length === 1 && !refs ? steps[0]!.slots : {}, ...(steps.length > 1 || refs ? { steps } : {}), ...say, ...ask };
 }
 
 /** Keep only what the chosen act declares; option slots must use an option. */
@@ -209,8 +231,12 @@ export async function handleIntent(db: DB, input: { key: string | null; origin: 
     const hint = typeof input.body.hint === 'string' && acts.some((a) => a.name === input.body.hint) ? input.body.hint : undefined;
     // Layer 3 asks for a plan, when the app itself is published on Layer 3.
     const plan = input.body.layer === 'L3' && skill.layer === 'L3';
-    const r = await choose({ phrase: phrase.trim(), acts, appName: skill.app.name, ...(hint ? { hint } : {}), ...(plan ? { plan } : {}) });
-    choice = plan && r.choice.steps ? admitPlan(r.choice, acts) : admit(r.choice, acts);
+    const context = plan && Array.isArray(input.body.context)
+      ? (input.body.context as unknown[]).slice(-4).filter((t): t is Turn => !!t && typeof (t as Turn).said === 'string' && typeof (t as Turn).asked === 'string').map((t) => ({ said: t.said.slice(0, 500), asked: t.asked.slice(0, 300) }))
+      : [];
+    const facts = plan && Array.isArray(input.body.facts) ? (input.body.facts as unknown[]).filter((f): f is string => typeof f === 'string' && !!f.trim()).slice(0, 20).map((f) => f.slice(0, 300)) : [];
+    const r = await choose({ phrase: phrase.trim(), acts, appName: skill.app.name, ...(hint ? { hint } : {}), ...(plan ? { plan } : {}), ...(context.length ? { context } : {}), ...(facts.length ? { facts } : {}) });
+    choice = plan && (r.choice.steps || r.choice.ask) ? admitPlan(r.choice, acts) : admit(r.choice, acts);
     spent = r;
   } catch (e) {
     if (e instanceof AiError) {
@@ -225,5 +251,5 @@ export async function handleIntent(db: DB, input: { key: string | null; origin: 
     ...(channel === 'voice' ? { voice: 1 } : { text: 1 }),
     modelCalls: 1, tokensIn: spent.usage.tokensIn, tokensOut: spent.usage.tokensOut, costMicros: spent.costMicros,
   });
-  return { status: 200, body: { act: choice.act, slots: choice.slots, ...(choice.steps ? { steps: choice.steps } : {}), ...(choice.say ? { say: choice.say } : {}) }, headers: usageHeaders(u) };
+  return { status: 200, body: { act: choice.act, slots: choice.slots, ...(choice.steps ? { steps: choice.steps } : {}), ...(choice.ask ? { ask: choice.ask } : {}), ...(choice.say ? { say: choice.say } : {}) }, headers: usageHeaders(u) };
 }

@@ -51,8 +51,16 @@ export type SkillSlot = {
   label?: string;
 };
 
+/**
+ * Who may use an act (ChoreMaxx: a child asks, a parent says yes). Role names are the app's own ("parent", "child").
+ *   ask      who may ask for it at all (left out: everyone)
+ *   approve  whose yes it needs; anyone else's request is sent to them and runs when one of them says yes
+ */
+export type ActRoles = { ask?: string[]; approve?: string[] };
+
 export type SkillAct = {
   name: string;
+  roles?: ActRoles;
   title?: string;
   description?: string;
   /** Trigger phrases matched on device. */
@@ -196,6 +204,13 @@ export function validateSkill(input: unknown): ValidationResult {
       if (!Array.isArray(a.phrases) || a.phrases.length === 0 || !a.phrases.every((x) => typeof x === 'string' && x.trim()))
         err(`${p}.phrases`, 'at least one non-empty phrase');
       if (!oneOf(RADII, a.radius)) err(`${p}.radius`, `must be one of ${RADII.join(', ')}`);
+      if (a.roles !== undefined) {
+        if (!isObj(a.roles)) err(`${p}.roles`, 'must be an object with "ask" and/or "approve"');
+        else for (const k of ['ask', 'approve'] as const) {
+          const v = (a.roles as Record<string, unknown>)[k];
+          if (v !== undefined && !(Array.isArray(v) && v.length && v.every((x) => typeof x === 'string' && x.trim()))) err(`${p}.roles.${k}`, 'must be a non-empty list of role names');
+        }
+      }
       for (const f of ['undo', 'voiceOnly', 'exact'] as const) {
         if (a[f] !== undefined && typeof a[f] !== 'boolean') err(`${p}.${f}`, 'must be boolean');
       }

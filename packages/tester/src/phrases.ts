@@ -96,7 +96,43 @@ export async function checkPhrases(skill: Skill, baseUrl: string, browser: Brows
       await page.close().catch(() => {});
     }
   }
+  if (skill.layer === 'L3') results.push(await checkPlan(skill, base, browser, wait, opts.log));
   return results;
+}
+
+/**
+ * Layer 3: two features in one sentence must become one plan with both steps. Nothing runs: the card is cancelled.
+ * Uses the first two connected features that are not settings (settings always ask on their own).
+ */
+async function checkPlan(skill: Skill, base: string, browser: BrowserLike, wait: number, log?: (l: string) => void): Promise<PhraseResult> {
+  const two = skill.acts.filter((a) => actLayer(skill, a) !== 'off' && a.kind !== 'setting' && a.phrases[0]).slice(0, 2);
+  const r: PhraseResult = { act: 'plan', title: 'A plan (two things at once)', phrase: two.map((a) => a.phrases[0]).join(' and '), status: 'skipped' };
+  if (two.length < 2) { r.reason = 'fewer than two features to combine'; return r; }
+  const page = (await browser.newPage()) as unknown as PhrasePage;
+  try {
+    await page.goto(`${base}${screenPath(skill, two[0]!)}`, { waitUntil: 'load', timeout: 15_000 });
+    const input = page.locator('.entoli-input').first();
+    try { await input.waitFor({ state: 'attached', timeout: 3000 }); }
+    catch { r.reason = 'no Entoli bar on this page'; return r; }
+    await input.fill(r.phrase);
+    await input.press('Enter');
+    const card = page.locator('.entoli-card').first();
+    try { await card.waitFor({ state: 'attached', timeout: wait }); }
+    catch { r.status = 'not-understood'; r.reason = 'nothing appeared'; return r; }
+    r.phase = (await card.getAttribute('data-phase')) ?? '';
+    const steps = await page.locator('.entoli-card .entoli-step').count();
+    if (steps >= 2) { r.status = 'ok'; r.got = `${steps} steps`; }
+    else { r.status = 'not-understood'; r.reason = steps ? 'only one step' : 'it did not become a plan'; }
+    const no = page.locator('.entoli-card button:has-text("Not that")');
+    if ((await no.count()) > 0) await no.first().click({ timeout: 2000 }).catch(() => {});
+  } catch (e) {
+    r.status = 'failed';
+    r.reason = (e as Error).message.split('\n')[0] ?? 'error';
+  } finally {
+    log?.(`${r.status === 'ok' ? '✓' : r.status === 'skipped' ? '·' : '✗'} “${r.phrase}” → a plan${r.reason ? ` (${r.reason})` : ''}`);
+    await page.close().catch(() => {});
+  }
+  return r;
 }
 
 export function summarizePhrases(results: PhraseResult[]) {

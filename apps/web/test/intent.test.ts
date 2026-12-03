@@ -175,3 +175,40 @@ describe('/api/intent on Layer 3: a plan', () => {
     expect((choose as unknown as { mock: { calls: { plan?: boolean }[][] } }).mock.calls[0]![0]!.plan).toBeUndefined();
   });
 });
+
+describe('/api/intent on Layer 3: references, questions, briefs', () => {
+  async function setupL3() {
+    const u = await upsertUser(db, { githubId: `u3b${Math.random()}`, login: 'dev3b' });
+    const { app } = await createApp(db, u.id, { name: 'Fieldnotes', level: 'L3', voice: 'max' });
+    await setPlan(db, app.id, 'l2');
+    const r = await saveSkill(db, u.id, app.id, { ...skill, layer: 'L3', mode: 'max' }, 'published');
+    if (!r.ok) throw new Error(r.errors.join());
+    return (await createKey(db, u.id, app.id)).key;
+  }
+  const answer = (choice: Record<string, unknown>): Chooser => vi.fn(async () => ({ choice: { act: null, slots: {}, ...choice }, usage: { tokensIn: 1, tokensOut: 1, cacheRead: 0, cacheWrite: 0 }, costMicros: 1 }));
+  const input = (c: Chooser) => (c as unknown as { mock: { calls: Record<string, unknown>[][] } }).mock.calls[0]![0]!;
+
+  it('keeps a reference to an earlier step as it is, even in an option slot (the device checks it when it runs)', async () => {
+    const key = await setupL3();
+    const choose = answer({ steps: [{ act: 'note.create', slots: { text: 'x' } }, { act: 'settings.theme', slots: { theme: '@1.theme' } }] });
+    const r = await call(key, { phrase: 'p', channel: 'voice', acts: clientActs, layer: 'L3' }, { choose });
+    expect(r.body.steps).toEqual([{ act: 'note.create', slots: { text: 'x' } }, { act: 'settings.theme', slots: { theme: '@1.theme' } }]);
+  });
+
+  it('passes the conversation so far, and returns the AI\'s question when it has no steps', async () => {
+    const key = await setupL3();
+    const choose = answer({ steps: [], ask: 'Which note?', say: '' });
+    const r = await call(key, { phrase: 'the old one', channel: 'voice', acts: clientActs, layer: 'L3', context: [{ said: 'delete a note', asked: 'Which note?' }, { bogus: 1 }] }, { choose });
+    expect(input(choose).context).toEqual([{ said: 'delete a note', asked: 'Which note?' }]);
+    expect(r.body).toMatchObject({ act: null, ask: 'Which note?' });
+  });
+
+  it('a brief: the app\'s facts go to the AI, which proposes a plan', async () => {
+    const key = await setupL3();
+    const choose = answer({ say: 'Two notes are untagged. Tag them as work?', steps: [{ act: 'note.create', slots: { text: 'a' } }, { act: 'settings.theme', slots: { theme: 'dark' } }] });
+    const r = await call(key, { phrase: '(brief)', channel: 'voice', acts: clientActs, layer: 'L3', facts: ['2 untagged notes', 42] }, { choose });
+    expect(input(choose).facts).toEqual(['2 untagged notes']);
+    expect(r.body).toMatchObject({ say: 'Two notes are untagged. Tag them as work?' });
+    expect((r.body.steps as unknown[]).length).toBe(2);
+  });
+});

@@ -448,5 +448,14 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - Checked: SDK tests for every rule (order and screens, undo all in reverse, exact plans, AI plans wait for a yes and drop undeclared steps, step questions, failures, strict local planning, Layer 2 never plans); server tests (plan admitted step by step; Layer 2 apps never asked for a plan); a real browser: "book a table and order a taxi" on a Layer 3 app → one exact card with two steps → both ran, one receipt.
 - Plan for the three layers, and what comes next: `docs/LAYERS.md`.
 
+## Launch step 20 — Layer 3, second version: results between steps, questions, roles, briefs, plan checks, undo by voice — done
+- **Results between steps**: "find a free slot, then book it" (a missing detail after a lookup comes from its result; the AI writes `@1.time`); resolved and checked when the step runs, never into an exact step; stops honestly when the lookup found nothing.
+- **The AI asks, then carries on**: one question when unclear; the answer goes back with the conversation; the plan follows on the same card.
+- **Roles** (ChoreMaxx: a child asks, a parent says yes): `roles.ask` / `roles.approve` per feature in the skill (validated); a child's yes sends the request (`requestApproval`), the card waits, the parent's device runs it with `approve()` after checking again.
+- **Briefs**: `brief({ say, steps })` and `briefFrom(facts)` (the AI writes it from the app's facts); a plan that waits for a yes; Max says it.
+- **Sandbox tests plans** on Layer 3 apps (two features in one sentence → one plan with both steps). It found a real bug at once: apps started from an idea shipped their own skill file on Layer 1 text, whatever was chosen; fixed (the file now carries the chosen layer and voice).
+- **"Undo all of that"** by voice; lookups never block undoing a plan.
+- Checked: SDK 94 tests, web 220, tester 6; in a real browser, a Layer 3 app: two-step plan ran, "undo all of that" undid both; the sandbox reported 4/4 (three features and the plan).
+
 ## Static site
 `site/` is the home page as one static file, served at `/classic` (also deployable alone: Root Directory `site`, Framework Other; see `site/README.md`).

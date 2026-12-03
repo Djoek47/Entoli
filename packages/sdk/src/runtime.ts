@@ -76,7 +76,9 @@ export type Receipt = {
 
 export type Phase =
   | 'idle' | 'thinking' | 'ask' | 'narrow' | 'hold' | 'confirm' | 'exact'
-  | 'blocked' | 'answer' | 'none' | 'running' | 'done' | 'error';
+  | 'blocked' | 'answer' | 'none' | 'running' | 'done' | 'error'
+  /** Sent to someone whose yes it needs (roles); it runs when they say yes. */
+  | 'waiting';
 
 /** One step of a Layer 3 plan, as the card shows it. */
 export type PlanStep = { act: string; title: string; args: Arg[]; summary: string; status: 'waiting' | 'running' | 'done' | 'failed' | 'skipped' };
@@ -102,8 +104,13 @@ export type StageState = {
   reply?: string;
   /** Layer 3: the steps of the plan on the card, with where each one is. */
   plan?: PlanStep[];
+  /** Roles: whose yes this needs ("a parent"); the yes on this card sends the request to them. */
+  approval?: string;
   receipts: Receipt[];
 };
+
+/** A request that needs someone else's yes (roles). Plain data: the app delivers it to them, and their device calls approve(). */
+export type ApprovalRequest = { id: string; by: string | null; approvers: string[]; said: string; summary: string; steps: { act: string; values: Record<string, unknown> }[] };
 
 export type RemoteRequest = {
   phrase: string;
@@ -111,13 +118,17 @@ export type RemoteRequest = {
   layer: Layer;
   /** The act the device matched, if any: the AI can confirm it cheaply. */
   hint?: string;
+  /** Layer 3: what was said and asked before in this conversation (the AI asked a question; this is the answer). */
+  context?: { said: string; asked: string }[];
+  /** A brief: what is happening in the app, so the AI can start the conversation. */
+  facts?: string[];
   acts: { name: string; title: string; phrases: string[]; slots: Record<string, { type: SlotType; options?: string[] }> }[];
 };
 /**
  * What the AI (or a developer's own resolver) answers: an act from the skill or none, and, on Layer 2, what to say.
  * On Layer 3 it may answer `steps` instead: several declared acts, in order (a plan). Each is checked like a single choice.
  */
-export type RemoteChoice = { act: string | null; slots?: Record<string, unknown>; say?: string; steps?: { act: string; slots?: Record<string, unknown> }[] } | null;
+export type RemoteChoice = { act: string | null; slots?: Record<string, unknown>; say?: string; steps?: { act: string; slots?: Record<string, unknown> }[]; ask?: string } | null;
 export type RemoteResolver = (req: RemoteRequest) => Promise<RemoteChoice>;
 
 export type Timers = {
@@ -159,6 +170,10 @@ export type EntoliOptions = {
    * Without it, steps run where the person is.
    */
   navigate?: (screen: { id: string; title: string; path?: string }) => unknown;
+  /** Roles: who is using the app ("parent", "child"). Left out, role rules do not apply. */
+  role?: string;
+  /** Roles: deliver a request to the people whose yes it needs. Their device calls approve(request). */
+  requestApproval?: (request: ApprovalRequest) => unknown;
 };
 
 /** The most steps one plan may have. */
@@ -186,6 +201,15 @@ type Registered = {
 
 type Step = { reg: Registered; values: Record<string, unknown>; labels: Record<string, string> };
 
+/** A value an earlier step will provide ("find a free slot, then book it"): step index, and which field of its result. */
+type Ref = { $step: number; key?: string };
+const isRef = (v: unknown): v is Ref => !!v && typeof v === 'object' && typeof (v as Ref).$step === 'number';
+const hasRef = (values: Record<string, unknown>) => Object.values(values).some(isRef);
+/** "@1" or "@1.slot" in a plan from the AI: the result of step 1 (or one field of it). */
+const REF = /^@(\d+)(?:\.([A-Za-z][\w-]*))?$/;
+/** "undo that", "undo all of that", "take it back": undoes the last thing done (a whole plan included). */
+const UNDO_LAST = /^(?:undo(?: that| it| this| all(?: of)?(?: that| it| this)?| everything| the last (?:one|thing))?|take (?:that|it|all of that|everything) back)(?: please)?$/;
+
 type Pending = {
   reg: Registered;
   values: Record<string, unknown>;
@@ -197,6 +221,8 @@ type Pending = {
   /** Layer 3: the steps of a plan (then reg/values are unused), and which step a question is for. */
   plan?: Step[];
   askStep?: number;
+  /** Roles: whose yes it needs; the yes on the card sends it to them. */
+  approvers?: string[];
 };
 
 /** "Book Maya Friday and remind me at 2:30, then save the route" → its clauses. */
@@ -244,6 +270,10 @@ export class Entoli {
   private readonly byo: boolean;
   private readonly timers: Timers;
   private readonly navigate?: EntoliOptions['navigate'];
+  private readonly role?: string;
+  private readonly requestApproval?: EntoliOptions['requestApproval'];
+  /** Layer 3: the AI asked a question; the next sentence answers it, with this context. */
+  private convo: { said: string; asked: string }[] | null = null;
   private readonly acts = new Map<string, Registered>();
   private readonly listeners = new Set<(s: StageState) => void>();
   private readonly undoers = new Map<string, () => unknown>();
@@ -262,6 +292,8 @@ export class Entoli {
     if (opts.key !== undefined) this.key = opts.key;
     this.timers = opts.timers ?? realTimers;
     if (opts.navigate) this.navigate = opts.navigate;
+    if (opts.role) this.role = opts.role;
+    if (opts.requestApproval) this.requestApproval = opts.requestApproval;
     this.layer = opts.layer ?? opts.skill.layer;
     // Layer 1: no Entoli AI. Only a resolver the developer brings is ever asked.
     // Layer 2: Entoli's AI (with the app key), or the developer's own resolver.
@@ -387,6 +419,14 @@ export class Entoli {
     if (!said) return this._state;
     const low = said.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
 
+    // "Undo all of that": the last thing done, taken back (unless the app has its own act for these words).
+    if (UNDO_LAST.test(low) && ![...this.acts.values()].some((r) => r.phrases.some((x) => x.toLowerCase() === low))) {
+      const last = this._state.receipts.find((r) => r.undoable && !r.undone);
+      if (!last) { this.set({ phase: 'answer', said, channel, message: 'There is nothing to undo.', can: null }); return this._state; }
+      await this.undo(last.id);
+      return this._state;
+    }
+
     // A yes or a no answers the card on the stage, if one is waiting.
     const ph = this._state.phase;
     if (ph === 'hold' || ph === 'confirm' || ph === 'exact') {
@@ -488,15 +528,17 @@ export class Entoli {
       if (choice) {
         const reply = typeof choice.say === 'string' && choice.say.trim() ? choice.say.trim().slice(0, 400) : undefined;
         // Layer 3: the AI answered with a plan. Every step must be a declared, wired act the AI may pick.
-        if (this.layer === 'L3' && Array.isArray(choice.steps) && choice.steps.length) {
-          const steps: Step[] = [];
-          for (const st of choice.steps.slice(0, MAX_PLAN_STEPS)) {
-            const r = st && typeof st.act === 'string' ? this.acts.get(st.act) : undefined;
-            if (!r || !r.declared || r.layer !== 'L2') continue;
-            steps.push({ reg: r, ...this.admit(r, st.slots ?? {}) });
+        if (this.layer === 'L3') {
+          const steps = this.admitSteps(choice.steps);
+          if (steps.length > 1 || (steps.length === 1 && hasRef(steps[0]!.values))) { this.convo = null; return this.beginPlan(steps, said, channel, 'model', reply); }
+          if (steps.length === 1) { this.convo = null; return this.begin(steps[0]!.reg, { values: steps[0]!.values, labels: steps[0]!.labels }, said, channel, 'model', reply); }
+          // Unclear: the AI asks one question, and the answer carries on this conversation.
+          const asked = typeof choice.ask === 'string' ? choice.ask.trim().slice(0, 300) : '';
+          if (asked) {
+            this.convo = [...(this.convo ?? []), { said, asked }].slice(-4);
+            this.set({ phase: 'ask', said, channel, act: 'plan', title: 'One question', reply: asked, via: 'model', ask: { slot: '', prompt: asked } });
+            return this._state;
           }
-          if (steps.length > 1) return this.beginPlan(steps, said, channel, 'model', reply);
-          if (steps.length === 1) return this.begin(steps[0]!.reg, { values: steps[0]!.values, labels: steps[0]!.labels }, said, channel, 'model', reply);
         }
         const reg = choice.act ? this.acts.get(choice.act) : undefined;
         // The model may only choose among declared, wired, Layer 2 acts. Anything else is no act.
@@ -611,6 +653,7 @@ export class Entoli {
       channel,
       layer: this.layer,
       ...(hint ? { hint } : {}),
+      ...(this.convo ? { context: this.convo } : {}),
       acts: [...this.acts.values()].filter((r) => r.declared && (which === 'all' || r.layer === 'L2')).map((r) => ({
         name: r.name,
         title: r.title,
@@ -663,6 +706,19 @@ export class Entoli {
       base.args = this.args(p);
     }
 
+    // Roles: who may ask, and whose yes it needs.
+    const gate = this.roleGate([reg]);
+    if (gate.refused) {
+      this.pending = null;
+      this.set({ ...base, phase: 'blocked', message: gate.refused, why: gate.refused });
+      return this._state;
+    }
+    if (gate.approvers) {
+      p.approvers = gate.approvers;
+      this.set({ ...base, phase: 'confirm', approval: gate.approvers.join(' or '), why: `${reg.title} needs a yes from ${gate.approvers.join(' or ')}.` });
+      return this._state;
+    }
+
     let plan: CommitPlan = planCommit(
       { radius: reg.radius, undo: !!reg.undoFn, voiceOnly: reg.voiceOnly, exact: reg.exact, kind: reg.kind, fromModel: p.via === 'model' },
       channel,
@@ -711,6 +767,7 @@ export class Entoli {
       }
     }
     this.clearHold();
+    if (this.pending.approvers) return this.sendForApproval(this.pending);
     return this.commit();
   }
 
@@ -719,6 +776,7 @@ export class Entoli {
     this.clearHold();
     const was = this._state;
     this.pending = null;
+    this.convo = null;
     this.set({ phase: 'idle', said: was.said, message: was.act ? `Not done: ${was.title}.` : undefined });
   }
 
@@ -795,11 +853,19 @@ export class Entoli {
   private advancePlan(): StageState {
     const p = this.pending!;
     const steps = p.plan!;
-    const base = { said: p.said, channel: p.channel, act: 'plan', title: `${steps.length} steps`, via: p.via, ...(p.reply ? { reply: p.reply } : {}) };
+    const base = { said: p.said, channel: p.channel, act: 'plan', title: steps.length === 1 ? steps[0]!.reg.title : `${steps.length} steps`, via: p.via, ...(p.reply ? { reply: p.reply } : {}) };
 
     for (let i = 0; i < steps.length; i++) {
       const st = steps[i]!;
       for (const [name, sl] of Object.entries(st.reg.slots)) {
+        // "Find a free slot, then book it": a detail the step before (a lookup) will provide. Never into a step
+        // that needs a yes to exactly what is shown: those ask, so the card shows the real value.
+        const prev = steps[i - 1];
+        if (sl.required && !(name in st.values) && prev && prev.reg.readOnly && st.reg.radius !== 'external' && !st.reg.exact) {
+          st.values[name] = { $step: i - 1, key: name } satisfies Ref;
+          st.labels[name] = `from step ${i}`;
+          continue;
+        }
         if (sl.required && !(name in st.values)) {
           p.askStep = i;
           const opts = sl.type === 'choice' || sl.type === 'person' ? optionsOf(sl).map((o) => o.label) : undefined;
@@ -811,7 +877,7 @@ export class Entoli {
     delete p.askStep;
 
     for (const st of steps) {
-      if (!st.reg.prepare) continue;
+      if (!st.reg.prepare || hasRef(st.values)) continue; // a step with values from earlier steps is prepared when it runs
       let out: Record<string, unknown> | string;
       try { out = st.reg.prepare({ ...st.values }); } catch (e) { out = (e as Error).message; }
       if (typeof out === 'string') {
@@ -833,6 +899,17 @@ export class Entoli {
     }
     if (worst.assent === 'hold' && this.confirmMode === 'always') worst = { assent: 'yes', why: 'This app asks before every action.' };
     const view = this.planView(steps);
+    const gate = this.roleGate(steps.map((x) => x.reg));
+    if (gate.refused) {
+      this.pending = null;
+      this.set({ ...base, phase: 'blocked', plan: view, message: gate.refused, why: gate.refused });
+      return this._state;
+    }
+    if (gate.approvers) {
+      p.approvers = gate.approvers;
+      this.set({ ...base, phase: 'confirm', plan: view, approval: gate.approvers.join(' or '), why: `This needs a yes from ${gate.approvers.join(' or ')}.` });
+      return this._state;
+    }
     if (worst.assent === 'blocked') {
       this.pending = null;
       this.set({ ...base, phase: 'blocked', plan: view, message: worst.why, why: worst.why });
@@ -853,7 +930,8 @@ export class Entoli {
     this.pending = null;
     const steps = p.plan!;
     const view = this.planView(steps);
-    const ran: { summary: string; undo?: () => unknown }[] = [];
+    const ran: { summary: string; undo?: () => unknown; readOnly?: boolean }[] = [];
+    const results: unknown[] = [];
     let failed: { at: number; message: string } | null = null;
     for (let i = 0; i < steps.length; i++) {
       const st = steps[i]!;
@@ -863,11 +941,13 @@ export class Entoli {
         const screenId = this.skill.acts.find((a) => a.name === st.reg.name)?.screen;
         const node = screenId ? this.skill.map.find((n) => n.id === screenId) : undefined;
         if (this.navigate && node) await this.navigate({ id: node.id, title: node.title, ...(node.path ? { path: node.path } : {}) });
+        this.resolveRefs(st, i, results);
         const result = await st.reg.handler({ ...st.values }, { channel: p.channel, act: st.reg.name });
+        results[i] = result;
         const values = { ...st.values };
         const fn = st.reg.undoFn;
-        ran.push({ summary: this.stepSummary(st), ...(fn ? { undo: () => fn(result, values) } : {}) });
-        view[i] = { ...view[i]!, status: 'done' };
+        ran.push({ summary: this.stepSummary(st), ...(fn ? { undo: () => fn(result, values) } : {}), ...(st.reg.readOnly ? { readOnly: true } : {}) });
+        view[i] = { ...view[i]!, status: 'done', summary: this.stepSummary(st), args: this.stepArgs(st) };
       } catch (e) {
         view[i] = { ...view[i]!, status: 'failed' };
         for (let j = i + 1; j < steps.length; j++) view[j] = { ...view[j]!, status: 'skipped' };
@@ -877,9 +957,10 @@ export class Entoli {
     }
     let receipts = this._state.receipts;
     if (ran.length) {
-      const undoable = ran.every((r) => r.undo);
+      // A step that only read (a lookup) changed nothing: it never stands in the way of undoing the rest.
+      const undoable = ran.some((r) => r.undo) && ran.every((r) => r.undo || r.readOnly);
       const receipt: Receipt = { id: uid(), act: 'plan', title: `${ran.length} steps`, summary: ran.map((r) => r.summary).join(' · '), at: this.timers.now(), undoable };
-      if (undoable) this.undoers.set(receipt.id, async () => { for (const r of [...ran].reverse()) await r.undo!(); });
+      if (undoable) this.undoers.set(receipt.id, async () => { for (const r of [...ran].reverse()) await r.undo?.(); });
       receipts = [receipt, ...receipts].slice(0, 20);
     }
     const base = { said: p.said, channel: p.channel, act: 'plan', title: `${steps.length} steps`, plan: view, receipts };
@@ -890,6 +971,126 @@ export class Entoli {
       this.set({ ...base, phase: 'done', message: `Done: ${ran.map((r) => r.summary).join('; ')}.` });
     }
     return this._state;
+  }
+
+  /** The AI's plan, step by step: declared acts it may pick; "@1.slot" values become references to earlier steps. */
+  private admitSteps(raw: unknown): Step[] {
+    const steps: Step[] = [];
+    if (!Array.isArray(raw)) return steps;
+    for (const st of raw.slice(0, MAX_PLAN_STEPS) as { act?: unknown; slots?: Record<string, unknown> }[]) {
+      const r = st && typeof st.act === 'string' ? this.acts.get(st.act) : undefined;
+      if (!r || !r.declared || r.layer !== 'L2') continue;
+      const plain: Record<string, unknown> = {};
+      const refs: Record<string, Ref> = {};
+      for (const [k, v] of Object.entries(st.slots ?? {})) {
+        const m = typeof v === 'string' ? REF.exec(v.trim()) : null;
+        const n = m ? Number(m[1]) - 1 : -1;
+        // Only to an EARLIER step that is in the plan, and never into a step that needs a yes to exactly what is shown.
+        if (m && n >= 0 && n < steps.length && r.slots[k] && r.radius !== 'external' && !r.exact) refs[k] = { $step: n, ...(m[2] ? { key: m[2] } : { key: k }) };
+        else if (!m) plain[k] = v;
+      }
+      const admitted = this.admit(r, plain);
+      for (const [k, ref] of Object.entries(refs)) { admitted.values[k] = ref; admitted.labels[k] = `from step ${ref.$step + 1}`; }
+      steps.push({ reg: r, ...admitted });
+    }
+    return steps;
+  }
+
+  /** Fill a step's references from what earlier steps returned, checked like any value; then prepare it. */
+  private resolveRefs(st: Step, i: number, results: unknown[]): void {
+    if (!hasRef(st.values)) return;
+    for (const [k, v] of Object.entries(st.values)) {
+      if (!isRef(v)) continue;
+      const src = results[v.$step];
+      const got = src && typeof src === 'object' && v.key && v.key in (src as object) ? (src as Record<string, unknown>)[v.key] : src;
+      if (got === undefined || got === null || got === '') throw new Error(`step ${v.$step + 1} found nothing to use for ${st.reg.slots[k]?.label ?? humanize(k)}`);
+      if (typeof got === 'object') { st.values[k] = got; st.labels[k] = display(got); continue; }
+      const a = this.admit(st.reg, { [k]: got });
+      if (!(k in a.values)) throw new Error(`"${String(got)}" from step ${v.$step + 1} is not a valid ${st.reg.slots[k]?.label ?? humanize(k)}`);
+      st.values[k] = a.values[k]; st.labels[k] = a.labels[k] ?? display(a.values[k]);
+    }
+    if (st.reg.prepare) {
+      const out = st.reg.prepare({ ...st.values });
+      if (typeof out === 'string') throw new Error(out);
+      for (const [k, v] of Object.entries(out)) if (st.values[k] !== v) { st.values[k] = v; st.labels[k] = display(v); }
+    }
+    void i;
+  }
+
+  /** Roles: may this person ask for these acts, and whose yes do they need? */
+  private roleGate(regs: Registered[]): { refused?: string; approvers?: string[] } {
+    if (!this.role) return {};
+    const approvers = new Set<string>();
+    for (const r of regs) {
+      const roles = this.skill.acts.find((a) => a.name === r.name)?.roles;
+      if (!roles) continue;
+      if (roles.ask && !roles.ask.includes(this.role)) return { refused: `Only ${roles.ask.join(' or ')} can ${r.title.charAt(0).toLowerCase()}${r.title.slice(1)}.` };
+      if (roles.approve && !roles.approve.includes(this.role)) for (const a of roles.approve) approvers.add(a);
+    }
+    return approvers.size ? { approvers: [...approvers] } : {};
+  }
+
+  /** The yes on a card that needs someone else's yes: send the request to them. Nothing runs here. */
+  private sendForApproval(p: Pending): StageState {
+    this.pending = null;
+    const steps = p.plan ?? [{ reg: p.reg, values: p.values, labels: p.labels }];
+    const who = p.approvers!.join(' or ');
+    if (!this.requestApproval) {
+      this.set({ ...this._state, phase: 'blocked', message: `This needs a yes from ${who}, and this app has no way to ask for it yet.` });
+      return this._state;
+    }
+    const request: ApprovalRequest = {
+      id: uid(), by: this.role ?? null, approvers: p.approvers!, said: p.said,
+      summary: steps.map((st) => this.stepSummary(st)).join(' · '),
+      steps: steps.map((st) => ({ act: st.reg.name, values: { ...st.values } })),
+    };
+    try { void this.requestApproval(request); } catch { /* the app reports its own delivery errors */ }
+    this.set({ ...this._state, phase: 'waiting', message: `Sent to ${who}. It runs when they say yes.` });
+    return this._state;
+  }
+
+  /**
+   * On the approver's device: their yes to a request someone else made. It runs at once (this call is the yes),
+   * after checking every step against this app's own declared acts and this person's role.
+   */
+  async approve(request: ApprovalRequest): Promise<StageState> {
+    const steps: Step[] = [];
+    for (const st of request.steps ?? []) {
+      const reg = this.acts.get(st.act);
+      if (!reg || !reg.declared) { this.set({ ...this._state, phase: 'error', message: `This app has no "${st.act}".` }); return this._state; }
+      const roles = this.skill.acts.find((a) => a.name === reg.name)?.roles;
+      if (roles?.approve && (!this.role || !roles.approve.includes(this.role))) { this.set({ ...this._state, phase: 'error', message: `Only ${roles.approve.join(' or ')} can say yes to ${reg.title}.` }); return this._state; }
+      const plain = Object.fromEntries(Object.entries(st.values ?? {}).filter(([, v]) => !isRef(v)));
+      const refs = Object.entries(st.values ?? {}).filter(([, v]) => isRef(v));
+      const a = this.admit(reg, plain);
+      for (const [k, v] of refs) { a.values[k] = v; a.labels[k] = `from step ${(v as Ref).$step + 1}`; }
+      steps.push({ reg, ...a });
+    }
+    if (!steps.length) return this._state;
+    return this.commitPlan({ reg: steps[0]!.reg, values: {}, labels: {}, via: 'device', said: request.said, channel: 'text', plan: steps });
+  }
+
+  /**
+   * The AI (or the app) starts the conversation: "Three chores are overdue. Shall I move them to tomorrow?"
+   * A brief is a plan that waits for a yes, like any plan the AI made; Max speaks it.
+   */
+  brief(input: { say: string; steps?: { act: string; slots?: Record<string, unknown> }[] }): StageState {
+    this.clearHold();
+    this.pending = null;
+    const channel: Channel = this.mode === 'text' ? 'text' : 'voice';
+    const say = String(input.say ?? '').trim().slice(0, 400);
+    const steps = this.admitSteps(input.steps);
+    if (!steps.length) { this.set({ phase: 'answer', said: '', channel, message: say, can: null, via: 'model', reply: say }); return this._state; }
+    return this.beginPlan(steps, '', channel, 'model', say);
+  }
+
+  /** Ask the AI for a brief from what is happening in the app (the app's own facts). */
+  async briefFrom(facts: string[]): Promise<StageState> {
+    if (!this.remote || !facts.length) return this._state;
+    const req = { ...this.remoteRequest('(brief)', this.mode === 'text' ? 'text' : 'voice', null, 'L2'), facts: facts.slice(0, 20).map((f) => String(f).slice(0, 300)) };
+    const r = await this.remote(req).catch(() => null);
+    if (!r || !r.say) return this._state;
+    return this.brief({ say: r.say, ...(r.steps ? { steps: r.steps } : r.act ? { steps: [{ act: r.act, ...(r.slots ? { slots: r.slots } : {}) }] } : {}) });
   }
 
   async undo(receiptId: string): Promise<boolean> {
@@ -906,6 +1107,7 @@ export class Entoli {
   reset(): void {
     this.clearHold();
     this.pending = null;
+    this.convo = null;
     this.set({ phase: 'idle' });
   }
 }

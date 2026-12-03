@@ -264,10 +264,12 @@ export async function startBlank(db: DB, ownerId: string, input: { name: string;
     if (out) { await db.delete(apps).where(eq(apps.id, app.id)); throw new Error(out); }
   }
   const { skill, drafted, note } = await draftSkill(app.name, description, deps.drafter);
-  const saved = await saveSkill(db, ownerId, app.id, { ...skill, layer: app.level, mode: app.voice }, 'draft');
+  // The layer and the voice chosen at the start, in the dashboard AND in the app's own skill file.
+  const full = { ...skill, layer: app.level, mode: app.voice };
+  const saved = await saveSkill(db, ownerId, app.id, full, 'draft');
   if (!saved.ok) throw new Error(saved.errors.join(' '));
   const bundle = deps.bundle ?? (await sdkBundle());
-  for (const f of scaffold(app.name, skill, bundle, input.template ?? 'static')) await writeProjectFile(db, app.id, f.path, f.content);
+  for (const f of scaffold(app.name, full, bundle, input.template ?? 'static')) await writeProjectFile(db, app.id, f.path, f.content);
   return { appId: app.id, drafted, ...(note ? { note } : {}), files: (await projectFilesOf(db, app.id)).length };
 }
 

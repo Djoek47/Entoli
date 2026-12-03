@@ -16,3 +16,16 @@ describe('starter apps on Layer 3', () => {
     expect(() => execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' })).not.toThrow();
   });
 });
+
+describe('a project started on Layer 3', () => {
+  it('ships its own skill file on Layer 3 with its voice, like the dashboard', async () => {
+    const { memoryDb } = await import('@/db');
+    const { upsertUser } = await import('@/lib/apps');
+    const { startBlank, readProjectFile } = await import('@/lib/project');
+    const db = await memoryDb();
+    const u = await upsertUser(db, { githubId: 'st3', login: 'st3' });
+    const r = await startBlank(db, u.id, { name: 'Todos', description: 'I can add a todo and complete todos.', level: 'L3', voice: 'max' }, { bundle: '/* sdk */' });
+    const file = JSON.parse((await readProjectFile(db, r.appId, 'entoli.skill.json'))!) as { layer: string; mode: string };
+    expect(file).toMatchObject({ layer: 'L3', mode: 'max' });
+  });
+});

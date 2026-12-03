@@ -39,10 +39,17 @@ What works now (SDK, server, Studio):
 - **It stops at the first failure** and says what was done. **One Undo takes back every step that ran, last first.**
 - The card shows the plan as a checklist that ticks as it runs. Max speaks the reply and the result.
 
-Next, in order:
-1. **Results between steps**: let a step use what an earlier one returned ("find a free slot, then book it").
-2. **Conversation**: the AI asks one question when something is unclear and carries on, instead of a new card.
-3. **Roles**: per feature, who may ask for it and whose yes counts (ChoreMaxx: a child's request waits for a parent).
-4. **Briefs**: the AI starts the conversation ("three things are overdue; shall I reschedule them?"), still as a plan waiting for a yes.
-5. **Checks**: the sandbox tries plans as well as single phrases, and the Studio asks for feedback on them.
-6. **Undo by voice**: "undo all of that".
+Also built (second version):
+
+- **Results between steps.** "Find a free slot, then book it": when the step before is a lookup, a detail the next step is missing comes from what the lookup returned. The AI can write it too, as `"@1.time"` (the `time` field of step 1's result). It is resolved and checked like any value when the step runs, never into a step that needs a yes to exactly what is shown, and the plan stops honestly when the lookup found nothing.
+- **The AI asks, then carries on.** When a request is unclear, the AI asks one question; the answer goes back with the conversation so far, and the plan follows on the same card.
+- **Roles** (ChoreMaxx: a child asks, a parent says yes). Per feature, `roles.ask` (who may ask at all) and `roles.approve` (whose yes it needs). A child's request shows "Ask parent"; the yes sends it (`requestApproval`), the card says it is waiting, and it runs on the parent's device with `approve()`, checked again there.
+- **Briefs.** `brief({ say, steps })`, or `briefFrom(facts)` where the AI writes it from what is happening in the app: "Three chores are overdue. Shall I move them to tomorrow?" A brief is a plan that waits for a yes; Max says it.
+- **The sandbox tests plans.** On Layer 3 apps, "Test the menus" also says two features in one sentence and expects one plan with both steps (then cancels it).
+- **"Undo all of that"** (or "undo that", "take it back") undoes the last thing done, a whole plan included. A lookup in a plan never stands in the way of undoing the rest.
+
+Next:
+1. **Approvals in the dashboard**: a place where a parent sees the requests waiting for them, for apps that do not deliver them themselves.
+2. **Briefs on a schedule**: the app sends its facts each morning; the brief waits on the bar.
+3. **Roles in the Studio**: ask about roles in the interview, set them on the Map, instead of editing the skill.
+4. **Plans in the phone preview's feedback**: say "works" for a plan, not only for single features.

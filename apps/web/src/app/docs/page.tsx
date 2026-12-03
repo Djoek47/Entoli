@@ -26,6 +26,7 @@ import skill from './entoli.skill.json';
 
 mount({ el: '#entoli', skill, mode: 'voice', key: import.meta.env.VITE_ENTOLI_KEY });`}</pre>
           <p>Choose how deep in the skill: <code>layer: 'L1'</code> (Menus: some features, answered on the device), <code>'L2'</code> (Deep: the AI is woven in) or <code>'L3'</code> (Full control: the AI runs the app). And how people talk to it: <code>mode: 'text'</code> (Layer 1 only), <code>'voice'</code> (Base: it acts) or <code>'max'</code> (it also speaks back). Layer 1 needs nothing else. For Layers 2 and 3, add your public app key from the dashboard; the AI may only choose among acts your skill declares. Prefer your own AI? Pass <code>resolver</code> to <code>mount()</code>.</p>
+          <p>On Layer 3, one sentence can become a plan (&ldquo;find a free slot, then book it&rdquo;): one card, the strictest rule of its steps, then the steps in order. Give <code>navigate</code> so Entoli goes to each step&apos;s screen first; <code>entoli.brief({'{ say, steps }'})</code> (or <code>briefFrom(facts)</code>) lets it start the conversation; &ldquo;undo all of that&rdquo; takes the last thing back.</p>
         </li>
         <li>
           <h2 className="sub">Wire each act to the function that already does it</h2>

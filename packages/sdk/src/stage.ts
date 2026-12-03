@@ -119,6 +119,7 @@ const KICKER: Partial<Record<StageState['phase'], string>> = {
   hold: 'Doing this', confirm: 'Needs a yes', exact: 'Exactly this', ask: 'One thing missing',
   narrow: 'Which one?', blocked: 'Not by typing', answer: 'From this app', none: 'Not here',
   running: 'Working', done: 'Done', error: 'Stopped', thinking: 'Reading',
+  waiting: 'Waiting for a yes',
 };
 
 export function renderStage(entoli: Entoli, el: HTMLElement, opts: StageOptions = {}): StageHandle {
@@ -216,7 +217,8 @@ export function renderStage(entoli: Entoli, el: HTMLElement, opts: StageOptions 
         break;
       }
       case 'confirm':
-        actions.append(btn('Yes, do it', 'primary', () => void entoli.confirm()), btn('Not that', '', () => entoli.notThat()));
+        // Roles: the yes here sends the request to whoever must approve it.
+        actions.append(btn(s.approval ? `Ask ${s.approval}` : 'Yes, do it', 'primary', () => void entoli.confirm()), btn('Not that', '', () => entoli.notThat()));
         break;
       case 'exact': {
         const fp = s.fingerprint ?? '';
