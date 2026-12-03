@@ -64,6 +64,7 @@ export function buildTopics(skill: Skill | null, c: Classification, sources: Rec
   }
   const screens = (skill?.map ?? []).filter((n) => n.kind === 'screen');
   if (screens.length > 1) for (const s of screens.slice(0, MAX_SCREEN_TOPICS)) topics.push({ id: `screen:${s.id}`, kind: 'screen', screen: s.id, weight: 2, ask: `What is the "${s.title}" screen for?` });
+  if (skill && skill.layer !== 'L1') topics.push({ id: 'roles', kind: 'category', weight: 5, ask: 'Do different people use it differently? For example, does anything a child or a member asks for need a parent\'s or an admin\'s yes? Tell me who, and for what; you can set it per feature on the Map ("Who").' });
   topics.push({ id: 'cannot', kind: 'cannot', weight: 8, ask: `What can ${name} NOT do, that people might still ask for? I will answer those honestly instead of pretending.` });
   topics.push({ id: 'tone', kind: 'tone', weight: 3, ask: 'Last one on style: how should Entoli sound when it speaks for your app: brief and plain, warm, playful, formal?' });
   return topics;

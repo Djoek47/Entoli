@@ -48,8 +48,11 @@ Also built (second version):
 - **The sandbox tests plans.** On Layer 3 apps, "Test the menus" also says two features in one sentence and expects one plan with both steps (then cancels it).
 - **"Undo all of that"** (or "undo that", "take it back") undoes the last thing done, a whole plan included. A lookup in a plan never stands in the way of undoing the rest.
 
-Next:
-1. **Approvals in the dashboard**: a place where a parent sees the requests waiting for them, for apps that do not deliver them themselves.
-2. **Briefs on a schedule**: the app sends its facts each morning; the brief waits on the bar.
-3. **Roles in the Studio**: ask about roles in the interview, set them on the Map, instead of editing the skill.
-4. **Plans in the phone preview's feedback**: say "works" for a plan, not only for single features.
+Also built (third version):
+
+- **Approvals in the dashboard.** With an app key, a request that needs someone's yes goes to Entoli (`POST /api/approvals`, only declared features). The owner sees it on the app's **Approvals** page (or says "approvals") and answers Yes or No. The app picks decisions up with `syncApprovals()`: approved requests run on the device, each step checked again; declined ones are said. Apps can still deliver requests themselves with `requestApproval`.
+- **Briefs on a schedule.** `briefEvery({ hours, facts })`: when the app opens and every hour while it stays open, a brief is written from the app's facts if the last one is older than `hours` (remembered on the device). It waits on the bar for a yes.
+- **Roles from the Studio.** On the Map, "Who" per feature: who may ask, whose yes it needs. On Layers 2 and 3 the interview asks about it.
+- **Plans in the phone preview's feedback.** Layer 3 apps suggest a two-feature sentence; "Works" on the plan counts towards 100%.
+
+Next: a parent's view inside the app itself (approve on the phone, not only in the dashboard), and briefs sent by Entoli on a schedule for apps that keep their facts on a server.

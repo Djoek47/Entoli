@@ -2,7 +2,7 @@
 import { validateSkill, type Skill } from '@entoli/sdk/skill';
 import { CATEGORIES } from './classify';
 
-const TABS = ['studio', 'project', 'analyze', 'map', 'knowledge', 'skill', 'keys', 'usage', 'billing', 'design', 'integrate', 'sandbox', 'test'];
+const TABS = ['studio', 'project', 'analyze', 'map', 'knowledge', 'skill', 'keys', 'usage', 'billing', 'design', 'integrate', 'sandbox', 'test', 'approvals'];
 
 export const STUDIO_SKILL: Skill = {
   entoli: '0.1',

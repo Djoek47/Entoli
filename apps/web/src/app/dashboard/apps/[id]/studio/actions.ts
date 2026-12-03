@@ -37,7 +37,9 @@ export async function feedbackAction(appId: string, act: string, verdict: 'good'
   const { db, app } = await load(appId);
   const { giveFeedback } = await import('@/lib/progress');
   const { skillOf } = await import('@/lib/apps');
-  if (!skillOf(app)?.acts.some((a) => a.name === act)) throw new Error('Unknown feature.');
+  const { PLAN, planToTry } = await import('@/lib/plan-try');
+  const known = act === PLAN ? !!planToTry(skillOf(app)) : !!skillOf(app)?.acts.some((a) => a.name === act);
+  if (!known) throw new Error('Unknown feature.');
   await giveFeedback(db, app.id, act, verdict === 'good' ? 'good' : 'fix', note);
   revalidatePath(`/dashboard/apps/${appId}/studio`);
 }

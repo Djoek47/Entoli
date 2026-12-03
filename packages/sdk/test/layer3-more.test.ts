@@ -145,3 +145,40 @@ describe('"Undo all of that"', () => {
     expect((await e.hear('undo that', { channel: 'voice' })).message).toBe('There is nothing to undo.');
   });
 });
+
+describe('briefs on a schedule, approvals through Entoli', () => {
+  it('writes a brief when the last one is older than the interval, once', async () => {
+    let calls = 0;
+    const resolver: RemoteResolver = async () => { calls++; return { act: null, say: 'Two chores are overdue. Move them?', steps: [{ act: 'chore.move', slots: { day: 'tomorrow' } }] }; };
+    const { e } = app({ resolver });
+    const mem: Record<string, string> = {};
+    const storage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; } };
+    const stop = e.briefEvery({ hours: 24, facts: () => ['2 overdue'], storage });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toBe(1);
+    expect(e.state.phase).toBe('confirm');
+    e.reset();
+    const stop2 = e.briefEvery({ hours: 24, facts: () => ['2 overdue'], storage });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(calls).toBe(1); // already briefed within 24 hours
+    stop(); stop2();
+  });
+
+  it('with a key, a child\'s request goes to Entoli, and an approval decided in the dashboard runs here', async () => {
+    const posted: unknown[] = [];
+    const f = (async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith('/api/intent')) return new Response(JSON.stringify({ act: 'reward.buy', slots: {} }), { status: 200 });
+      if (init?.method === 'POST') { posted.push(JSON.parse(String(init.body))); return new Response('{}', { status: 201 }); }
+      return new Response(JSON.stringify({ decided: [{ ...(posted[0] as object), approved: true }] }), { status: 200 });
+    }) as typeof fetch;
+    const log: string[] = [];
+    const e = new Entoli({ skill, key: 'ek_test_x', fetch: f, role: 'child', timers: { now: () => 0, set: () => 0, clear: () => {} } });
+    e.register('reward.buy', {}, () => { log.push('buy'); }, { undo: () => {} });
+    await e.hear('buy a reward', { channel: 'voice' });
+    await e.confirm();
+    expect(e.state.phase).toBe('waiting');
+    expect(posted[0]).toMatchObject({ by: 'child', approvers: ['parent'] });
+    expect(await e.syncApprovals()).toBe(1);
+    expect(log).toEqual(['buy']);
+  });
+});

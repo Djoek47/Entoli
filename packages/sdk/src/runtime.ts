@@ -272,6 +272,7 @@ export class Entoli {
   private readonly navigate?: EntoliOptions['navigate'];
   private readonly role?: string;
   private readonly requestApproval?: EntoliOptions['requestApproval'];
+  private approvalsUrl?: { f?: typeof fetch; base: string; key: string };
   /** Layer 3: the AI asked a question; the next sentence answers it, with this context. */
   private convo: { said: string; asked: string }[] | null = null;
   private readonly acts = new Map<string, Registered>();
@@ -294,6 +295,14 @@ export class Entoli {
     if (opts.navigate) this.navigate = opts.navigate;
     if (opts.role) this.role = opts.role;
     if (opts.requestApproval) this.requestApproval = opts.requestApproval;
+    // With an app key, Entoli keeps waiting requests: the owner decides in the dashboard, syncApprovals() picks them up.
+    else if (opts.key) {
+      const f = opts.fetch ?? globalThis.fetch?.bind(globalThis);
+      const base = (opts.endpoint ?? 'https://entoli.dev').replace(/\/$/, '');
+      const key = opts.key;
+      this.requestApproval = (r) => f?.(`${base}/api/approvals`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` }, body: JSON.stringify(r) });
+      this.approvalsUrl = { f, base, key };
+    }
     this.layer = opts.layer ?? opts.skill.layer;
     // Layer 1: no Entoli AI. Only a resolver the developer brings is ever asked.
     // Layer 2: Entoli's AI (with the app key), or the developer's own resolver.
@@ -1053,13 +1062,31 @@ export class Entoli {
    * On the approver's device: their yes to a request someone else made. It runs at once (this call is the yes),
    * after checking every step against this app's own declared acts and this person's role.
    */
-  async approve(request: ApprovalRequest): Promise<StageState> {
+  /**
+   * Pick up requests decided in the Entoli dashboard: approved ones run here (each step checked against this app's
+   * declared acts again); declined ones are said. Call it when the app opens, or every minute.
+   */
+  async syncApprovals(): Promise<number> {
+    const a = this.approvalsUrl;
+    if (!a?.f) return 0;
+    const res = await a.f(`${a.base}/api/approvals`, { headers: { authorization: `Bearer ${a.key}` } }).catch(() => null);
+    if (!res || !res.ok) return 0;
+    const body = (await res.json().catch(() => ({}))) as { decided?: (ApprovalRequest & { approved: boolean })[] };
+    let n = 0;
+    for (const d of body.decided ?? []) {
+      if (d.approved) { await this.approve(d, { decidedElsewhere: true }); n++; }
+      else this.set({ ...this._state, phase: 'answer', said: d.said, message: `Not approved: ${d.summary}.`, can: null });
+    }
+    return n;
+  }
+
+  async approve(request: ApprovalRequest, opts: { decidedElsewhere?: boolean } = {}): Promise<StageState> {
     const steps: Step[] = [];
     for (const st of request.steps ?? []) {
       const reg = this.acts.get(st.act);
       if (!reg || !reg.declared) { this.set({ ...this._state, phase: 'error', message: `This app has no "${st.act}".` }); return this._state; }
       const roles = this.skill.acts.find((a) => a.name === reg.name)?.roles;
-      if (roles?.approve && (!this.role || !roles.approve.includes(this.role))) { this.set({ ...this._state, phase: 'error', message: `Only ${roles.approve.join(' or ')} can say yes to ${reg.title}.` }); return this._state; }
+      if (!opts.decidedElsewhere && roles?.approve && (!this.role || !roles.approve.includes(this.role))) { this.set({ ...this._state, phase: 'error', message: `Only ${roles.approve.join(' or ')} can say yes to ${reg.title}.` }); return this._state; }
       const plain = Object.fromEntries(Object.entries(st.values ?? {}).filter(([, v]) => !isRef(v)));
       const refs = Object.entries(st.values ?? {}).filter(([, v]) => isRef(v));
       const a = this.admit(reg, plain);
@@ -1082,6 +1109,31 @@ export class Entoli {
     const steps = this.admitSteps(input.steps);
     if (!steps.length) { this.set({ phase: 'answer', said: '', channel, message: say, can: null, via: 'model', reply: say }); return this._state; }
     return this.beginPlan(steps, '', channel, 'model', say);
+  }
+
+  /**
+   * Briefs on a schedule: when the app opens, and every hour while it stays open, a brief is written from the app's
+   * facts if the last one is older than `hours` (remembered on this device). Returns a function that stops it.
+   */
+  briefEvery(o: { hours?: number; facts: () => string[] | Promise<string[]>; storage?: Pick<Storage, 'getItem' | 'setItem'> }): () => void {
+    const every = Math.max(1, o.hours ?? 24) * 3_600_000;
+    const store = o.storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined);
+    const slot = `entoli:brief:${this.skill.app.name}`;
+    let stopped = false;
+    const check = async () => {
+      if (stopped) return;
+      let last: number | null = null;
+      try { const v = store?.getItem(slot); last = v === null || v === undefined ? null : Number(v); } catch { /* private mode */ }
+      const now = this.timers.now();
+      if ((last !== null && now - last < every) || this._state.phase !== 'idle') return;
+      try { store?.setItem(slot, String(now)); } catch { /* private mode */ }
+      await this.briefFrom(await o.facts());
+    };
+    void check();
+    let id: unknown = null;
+    const loop = () => { id = this.timers.set(() => { void check(); loop(); }, 3_600_000); };
+    loop();
+    return () => { stopped = true; if (id !== null) this.timers.clear(id); };
   }
 
   /** Ask the AI for a brief from what is happening in the app (the app's own facts). */

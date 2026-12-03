@@ -457,5 +457,12 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **"Undo all of that"** by voice; lookups never block undoing a plan.
 - Checked: SDK 94 tests, web 220, tester 6; in a real browser, a Layer 3 app: two-step plan ran, "undo all of that" undid both; the sandbox reported 4/4 (three features and the plan).
 
+## Launch step 21 — approvals, scheduled briefs, roles in the Studio, plan feedback — done
+- **Approvals page** per app (migration 0019): requests from the app (`POST /api/approvals`, app key, declared features only), Yes / No in the dashboard, picked up by the app (`GET /api/approvals`, `syncApprovals()` in the SDK; approved run on the device, re-checked; declined said). The SDK sends requests there by itself when it has an app key.
+- **Briefs on a schedule**: `briefEvery({ hours, facts })` in the SDK.
+- **Roles from the Studio**: "Who" per feature on the Map; a roles question in the interview on Layers 2 and 3.
+- **Plan feedback**: the phone preview suggests a two-feature sentence on Layer 3 apps; "Works" on it counts towards 100%.
+- Checked: SDK 96 tests, web 222; in a real browser: an app's request appeared, "Yes" handed it back, the Map saved roles, the preview shows the plan row.
+
 ## Static site
 `site/` is the home page as one static file, served at `/classic` (also deployable alone: Root Directory `site`, Framework Other; see `site/README.md`).

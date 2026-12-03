@@ -238,3 +238,20 @@ export const feedback = pgTable('feedback', {
   note: text('note'),
   createdAt: created(),
 }, (t) => [index('feedback_app').on(t.appId)]);
+
+/**
+ * Layer 3 roles: requests waiting for someone's yes (a child asked; a parent decides). The app sends them with its
+ * key; the owner decides in the dashboard (or by voice); the app picks up decided ones and runs the approved ones.
+ */
+export const approvals = pgTable('approvals', {
+  id: id(),
+  appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+  by: text('by'),
+  approvers: jsonb('approvers').$type<string[]>().notNull(),
+  said: text('said').notNull(),
+  summary: text('summary').notNull(),
+  steps: jsonb('steps').$type<{ act: string; values: Record<string, unknown> }[]>().notNull(),
+  status: text('status').$type<'pending' | 'approved' | 'declined' | 'done' | 'closed'>().notNull().default('pending'),
+  createdAt: created(),
+  decidedAt: timestamp('decided_at', { withTimezone: true }),
+}, (t) => [index('approvals_app').on(t.appId, t.status)]);

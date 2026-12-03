@@ -8,6 +8,7 @@ import { actLayer } from '@entoli/sdk/skill';
 import type { DB } from '@/db';
 import { analyses, apps, feedback, integrations, interviews, sandboxes } from '@/db/schema';
 import { skillOf } from './apps';
+import { PLAN, planToTry } from './plan-try';
 
 type AppRow = typeof apps.$inferSelect;
 export type Stage = { id: string; label: string; weight: number; done: number; hint: string };
@@ -24,6 +25,8 @@ export async function progressOf(db: DB, app: AppRow): Promise<{ percent: number
   const exposed = (skill?.acts ?? []).filter((a) => actLayer(skill!, a) !== 'off');
   // Layer 1 asks for feedback on the main features (up to 5); Layer 2 on every exposed one.
   const wanted = (app.level !== 'L1' ? exposed : exposed.slice(0, 5)).map((a) => a.name);
+  // Layer 3: a plan (two features in one sentence) is part of what the owner says works.
+  if (planToTry(skill)) wanted.push(PLAN);
   const latest = new Map<string, string>();
   for (const f of fb) if (!latest.has(f.act)) latest.set(f.act, f.verdict);
   const good = wanted.filter((n) => latest.get(n) === 'good').length;

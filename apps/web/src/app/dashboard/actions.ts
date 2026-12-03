@@ -555,3 +555,27 @@ export async function acceptProposalFormAction(appId: string) {
 export async function undoProposalFormAction(appId: string) {
   await undoProposalAction(appId);
 }
+
+/** Roles, from the Map: who may ask for a feature, and whose yes it needs ("parent, admin"). Empty clears. */
+export async function setActRolesAction(appId: string, act: string, form: FormData) {
+  const list = (v: FormDataEntryValue | null) => String(v ?? '').split(/[,;]/).map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 5).map((x) => x.slice(0, 40));
+  const ask = list(form.get('ask'));
+  const approve = list(form.get('approve'));
+  await editSkill(appId, (s) => {
+    const a = s.acts.find((x) => x.name === act);
+    if (!a) return;
+    if (!ask.length && !approve.length) delete a.roles;
+    else a.roles = { ...(ask.length ? { ask } : {}), ...(approve.length ? { approve } : {}) };
+  }, `/dashboard/apps/${appId}/map`);
+}
+
+/** Approvals: the owner says yes or no to a request someone made in the app. */
+export async function decideApprovalAction(appId: string, id: string, yes: boolean) {
+  const user = await requireMember();
+  const db = await getDb();
+  const app = await getApp(db, user.id, appId);
+  if (!app) redirect('/dashboard');
+  const { decide } = await import('@/lib/approvals');
+  await decide(db, app.id, id, yes);
+  revalidatePath(`/dashboard/apps/${appId}/approvals`);
+}

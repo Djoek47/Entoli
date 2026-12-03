@@ -1,4 +1,5 @@
 'use client';
+import { PLAN, planToTry } from '@/lib/plan-try';
 /**
  * A phone-sized preview of the voice menus: the real Entoli bar, with your app's skill, inside a phone frame.
  * It is a SIMULATION: your app is not running here, so each feature says what it would do instead of doing it.
@@ -37,6 +38,7 @@ export function PhonePreview({ appId, skill, appUrl, verdicts: initial, wanted }
 
   const judge = (act: string, verdict: 'good' | 'fix') => start(async () => { await feedbackAction(appId, act, verdict); setVerdicts((v) => ({ ...v, [act]: verdict })); });
   const exposed = skill.acts.filter((a) => a.layer !== 'off');
+  const plan = planToTry(skill);
 
   return (
     <div className="preview-grid">
@@ -48,7 +50,7 @@ export function PhonePreview({ appId, skill, appUrl, verdicts: initial, wanted }
             <div className="phone-screen phone-sim">
               <div className="phone-app">
                 <strong>{skill.app.name}</strong>
-                <p className="muted" style={{ fontSize: 13 }}>Try: “{exposed[0]?.phrases[0] ?? 'help'}”</p>
+                <p className="muted" style={{ fontSize: 13 }}>Try: “{plan ?? exposed[0]?.phrases[0] ?? 'help'}”</p>
               </div>
               <div ref={host} className="phone-bar" />
             </div>
@@ -73,6 +75,15 @@ export function PhonePreview({ appId, skill, appUrl, verdicts: initial, wanted }
               </div>
             </li>
           ))}
+          {plan ? (
+            <li className={wanted.includes(PLAN) ? 'wanted' : ''}>
+              <div><strong>A plan</strong> <span className="muted" style={{ fontSize: 13 }}>“{plan}”</span></div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button type="button" className={`btn small ${verdicts[PLAN] === 'good' ? 'primary' : ''}`} aria-pressed={verdicts[PLAN] === 'good'} disabled={pending} onClick={() => judge(PLAN, 'good')}>Works</button>
+                <button type="button" className={`btn small ${verdicts[PLAN] === 'fix' ? 'danger' : ''}`} aria-pressed={verdicts[PLAN] === 'fix'} disabled={pending} onClick={() => judge(PLAN, 'fix')}>Needs a fix</button>
+              </div>
+            </li>
+          ) : null}
         </ul>
       </div>
     </div>

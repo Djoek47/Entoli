@@ -7,7 +7,7 @@ const MAIN = [['studio', 'Studio'], ['map', 'Map'], ['integrate', 'Integrate']] 
 const MORE = [
   ['analyze', 'Analysis', 'What Entoli read in your code'], ['knowledge', 'Knowledge', 'What your app can and cannot do'],
   ['skill', 'Skill file', 'entoli.skill.json'], ['design', 'Style', 'Colours, fonts, corners'], ['sandbox', 'Sandbox', 'Run your app'],
-  ['test', 'Tests', 'Walk the map'], ['keys', 'Keys', 'App keys and your coding agent'], ['usage', 'Usage', 'Requests and tokens'],
+  ['test', 'Tests', 'Walk the map'], ['keys', 'Keys', 'App keys and your coding agent'], ['usage', 'Usage', 'Requests and tokens'], ['approvals', 'Approvals', 'Requests waiting for a yes'],
 ] as const;
 export const TABS = [...MAIN, ['project', 'Project'], ...MORE.map(([s, l]) => [s, l] as const)] as const;
 

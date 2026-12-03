@@ -1,5 +1,5 @@
 import type { MapNode } from '@entoli/sdk/skill';
-import { acceptProposalFormAction, proposeFormAction, setActLayerAction, setRepoAction, undoProposalFormAction } from '../../../actions';
+import { acceptProposalFormAction, proposeFormAction, setActLayerAction, setActRolesAction, setRepoAction, undoProposalFormAction } from '../../../actions';
 import { proposalOf } from '@/lib/proposal';
 import { actLayer } from '@entoli/sdk/skill';
 import { PLANS } from '@/lib/plans';
@@ -82,6 +82,15 @@ export default async function MapPage({ params, searchParams }: { params: Promis
                     </Info>
                     {r && r.change ? <span className="pill" title={r.reason}>suggest {r.recommend === 'off' ? 'off' : r.recommend === 'L2' ? 'AI' : 'device'}</span> : null}
                   </div>
+                  {a.roles ? <span className="pill" title="Who may ask · whose yes">{a.roles.ask ? `${a.roles.ask.join(', ')} only` : ''}{a.roles.ask && a.roles.approve ? ' · ' : ''}{a.roles.approve ? `yes: ${a.roles.approve.join(', ')}` : ''}</span> : null}
+                  <Dialog trigger="Who" title={`Who: ${a.title ?? a.name}`} className="btn ghost small">
+                    <form action={setActRolesAction.bind(null, app.id, a.name)} className="stack">
+                      <label>Who may ask for it<input name="ask" defaultValue={a.roles?.ask?.join(', ') ?? ''} placeholder="everyone (or: parent, admin)" /></label>
+                      <label>Whose yes it needs<input name="approve" defaultValue={a.roles?.approve?.join(', ') ?? ''} placeholder="no one (or: parent)" /></label>
+                      <p className="muted" style={{ margin: 0, fontSize: 13 }}>Use your app&apos;s own role names. A request from anyone else waits on the Approvals page for one of them.</p>
+                      <div><Submit className="btn primary" pending="Saving…">Save</Submit></div>
+                    </form>
+                  </Dialog>
                   <form key={`${a.name}-${actLayer(skill, a)}`} action={setActLayerAction.bind(null, app.id, a.name)} className="feature-layer">
                     <AutoSelect name="layer" defaultValue={actLayer(skill, a)} label={`Layer for ${a.name}`} options={[
                       { value: 'L2', label: 'AI answers', disabled: !PLANS[app.plan].ai },
