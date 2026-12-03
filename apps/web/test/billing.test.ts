@@ -156,6 +156,6 @@ describe('the Developer plan covers one app', () => {
     // Free and L1 apps never reach Entoli's AI: the device answers.
     const r = await handleIntent(db, { key: (await (async () => { await setPlan(db, second.id, 'l2', { id: 's', status: 'active' }); expect((await saveSkill(db, u.id, second.id, skill, 'published')).ok).toBe(true); const k = await createKey(db, u.id, second.id); await setPlan(db, second.id, 'developer'); return k.key; })()), origin: null, body: { phrase: 'x', channel: 'text', acts: [] } }, { modelAvailable: false });
     expect(r.status).toBe(402);
-    expect(r.body.error).toMatch(/L2 plan/);
+    expect(r.body.error).toMatch(/comes with the subscription/);
   });
 });

@@ -7,6 +7,11 @@
  *                                        among declared acts; never invent one
  *   4. the contract decides: hold 1.6 s, a yes, or "Do exactly this"
  *
+ * Layer 3 (full control): one sentence may become a PLAN, several declared acts in order. The plan is one card
+ * under the strictest contract of its steps (a plan the AI made always waits for a yes), then the steps run one
+ * after another, each on its own screen when the app gives `navigate`. It stops at the first failure and says
+ * what was done; one Undo takes back every step that ran, last first. The AI still only CHOOSES declared acts.
+ *
  * One card at a time. Every state has a way out.
  */
 
@@ -73,6 +78,9 @@ export type Phase =
   | 'idle' | 'thinking' | 'ask' | 'narrow' | 'hold' | 'confirm' | 'exact'
   | 'blocked' | 'answer' | 'none' | 'running' | 'done' | 'error';
 
+/** One step of a Layer 3 plan, as the card shows it. */
+export type PlanStep = { act: string; title: string; args: Arg[]; summary: string; status: 'waiting' | 'running' | 'done' | 'failed' | 'skipped' };
+
 export type StageState = {
   phase: Phase;
   said?: string;
@@ -92,6 +100,8 @@ export type StageState = {
   via?: 'device' | 'model';
   /** Layer 2: what the AI said back (shown above the card, spoken in voice mode). */
   reply?: string;
+  /** Layer 3: the steps of the plan on the card, with where each one is. */
+  plan?: PlanStep[];
   receipts: Receipt[];
 };
 
@@ -103,8 +113,11 @@ export type RemoteRequest = {
   hint?: string;
   acts: { name: string; title: string; phrases: string[]; slots: Record<string, { type: SlotType; options?: string[] }> }[];
 };
-/** What the AI (or a developer's own resolver) answers: an act from the skill or none, and, on Layer 2, what to say. */
-export type RemoteChoice = { act: string | null; slots?: Record<string, unknown>; say?: string } | null;
+/**
+ * What the AI (or a developer's own resolver) answers: an act from the skill or none, and, on Layer 2, what to say.
+ * On Layer 3 it may answer `steps` instead: several declared acts, in order (a plan). Each is checked like a single choice.
+ */
+export type RemoteChoice = { act: string | null; slots?: Record<string, unknown>; say?: string; steps?: { act: string; slots?: Record<string, unknown> }[] } | null;
 export type RemoteResolver = (req: RemoteRequest) => Promise<RemoteChoice>;
 
 export type Timers = {
@@ -141,7 +154,15 @@ export type EntoliOptions = {
    * 'always': every act waits for an explicit yes. Can only make things stricter.
    */
   confirm?: 'contract' | 'always';
+  /**
+   * Layer 3: take the person to a screen of the map before a step runs there (the act's `screen`).
+   * Without it, steps run where the person is.
+   */
+  navigate?: (screen: { id: string; title: string; path?: string }) => unknown;
 };
+
+/** The most steps one plan may have. */
+export const MAX_PLAN_STEPS = 8;
 
 type Registered = {
   name: string;
@@ -163,6 +184,8 @@ type Registered = {
   prepare?: ActOptions['prepare'];
 };
 
+type Step = { reg: Registered; values: Record<string, unknown>; labels: Record<string, string> };
+
 type Pending = {
   reg: Registered;
   values: Record<string, unknown>;
@@ -171,7 +194,13 @@ type Pending = {
   said: string;
   channel: Channel;
   reply?: string;
+  /** Layer 3: the steps of a plan (then reg/values are unused), and which step a question is for. */
+  plan?: Step[];
+  askStep?: number;
 };
+
+/** "Book Maya Friday and remind me at 2:30, then save the route" → its clauses. */
+const CLAUSE = /\s*(?:;|,\s*and then\b|,\s*then\b|\band then\b|\bthen\b|,\s*and\b|\band also\b|\band\b|,)\s*/i;
 
 const RANK: Record<Radius, number> = { self: 0, 'other-person': 1, external: 2 };
 const YES = /^(yes|yeah|yep|sure|ok|okay|do it|confirm|go ahead|go|yes please|do exactly this)$/;
@@ -214,6 +243,7 @@ export class Entoli {
   /** A developer's own resolver on a Layer 1 app: asked only when the device did not understand. */
   private readonly byo: boolean;
   private readonly timers: Timers;
+  private readonly navigate?: EntoliOptions['navigate'];
   private readonly acts = new Map<string, Registered>();
   private readonly listeners = new Set<(s: StageState) => void>();
   private readonly undoers = new Map<string, () => unknown>();
@@ -231,6 +261,7 @@ export class Entoli {
     this.confirmMode = opts.confirm ?? 'contract';
     if (opts.key !== undefined) this.key = opts.key;
     this.timers = opts.timers ?? realTimers;
+    if (opts.navigate) this.navigate = opts.navigate;
     this.layer = opts.layer ?? opts.skill.layer;
     // Layer 1: no Entoli AI. Only a resolver the developer brings is ever asked.
     // Layer 2: Entoli's AI (with the app key), or the developer's own resolver.
@@ -367,7 +398,10 @@ export class Entoli {
     // The card asked for a missing slot: this is the answer.
     if (ph === 'ask' && this.pending && this._state.ask) {
       const slot = this._state.ask.slot;
-      const reg = this.pending.reg;
+      // Layer 3: the question is for one step of the plan.
+      const target: { reg: Registered; values: Record<string, unknown>; labels: Record<string, string> } =
+        this.pending.plan && this.pending.askStep !== undefined ? this.pending.plan[this.pending.askStep]! : this.pending;
+      const reg = target.reg;
       const def = this.toActDef(reg).slots[slot]!;
       const spec = reg.slots[slot]!;
       let cands: Candidate[];
@@ -376,9 +410,9 @@ export class Entoli {
       else cands = matchOptions(said, optionsOf(spec));
       const top = cands[0];
       if (top && top.score >= 0.6) {
-        this.pending.values[slot] = top.value;
-        this.pending.labels[slot] = top.label ?? display(top.value);
-        return this.advance();
+        target.values[slot] = top.value;
+        target.labels[slot] = top.label ?? display(top.value);
+        return this.pending.plan ? this.advancePlan() : this.advance();
       }
       // Not an answer to the question: treat it as a new request.
     }
@@ -405,6 +439,9 @@ export class Entoli {
 
     const defs = [...this.acts.values()].map((r) => this.toActDef(r));
     const ctx = this.ctx();
+    // Layer 3: several things in one sentence become a plan. On the device only when every clause is understood.
+    const localPlan = this.layer === 'L3' ? this.planLocally(said, defs, ctx) : null;
+    if (localPlan && !this.remote) return this.beginPlan(localPlan, said, channel, 'device');
     const scores = this.local.scoreSync(said, defs, ctx, this.optionsFor);
     let decision = pickAct(scores);
     if (decision.kind === 'none') {
@@ -441,6 +478,7 @@ export class Entoli {
         choice = await this.remote(this.remoteRequest(said, channel, hint, 'L2'));
       } catch (e) {
         // The AI is unreachable or over its limit: the device still understands what it can.
+        if (localPlan) return this.beginPlan(localPlan, said, channel, 'device');
         if (decision.kind === 'none') {
           this.set({ phase: 'error', said, channel, message: `Could not reach Entoli: ${(e as Error).message}` });
           return this._state;
@@ -449,6 +487,17 @@ export class Entoli {
       }
       if (choice) {
         const reply = typeof choice.say === 'string' && choice.say.trim() ? choice.say.trim().slice(0, 400) : undefined;
+        // Layer 3: the AI answered with a plan. Every step must be a declared, wired act the AI may pick.
+        if (this.layer === 'L3' && Array.isArray(choice.steps) && choice.steps.length) {
+          const steps: Step[] = [];
+          for (const st of choice.steps.slice(0, MAX_PLAN_STEPS)) {
+            const r = st && typeof st.act === 'string' ? this.acts.get(st.act) : undefined;
+            if (!r || !r.declared || r.layer !== 'L2') continue;
+            steps.push({ reg: r, ...this.admit(r, st.slots ?? {}) });
+          }
+          if (steps.length > 1) return this.beginPlan(steps, said, channel, 'model', reply);
+          if (steps.length === 1) return this.begin(steps[0]!.reg, { values: steps[0]!.values, labels: steps[0]!.labels }, said, channel, 'model', reply);
+        }
         const reg = choice.act ? this.acts.get(choice.act) : undefined;
         // The model may only choose among declared, wired, Layer 2 acts. Anything else is no act.
         if (reg && reg.declared && reg.layer === 'L2') {
@@ -467,6 +516,7 @@ export class Entoli {
       }
     }
 
+    if (localPlan) return this.beginPlan(localPlan, said, channel, 'device');
     if (decision.kind === 'start') {
       const def = defs.find((d) => d.name === decision.act)!;
       return this.begin(this.acts.get(decision.act)!, this.fillLocal(said, def, ctx), said, channel, 'device');
@@ -652,7 +702,7 @@ export class Entoli {
     const ph = this._state.phase;
     if (!this.pending || !(ph === 'hold' || ph === 'confirm' || ph === 'exact')) return this._state;
     if (ph === 'exact') {
-      const now = fingerprint(this.pending.reg.name, this.pending.values);
+      const now = this.pending.plan ? this.planFingerprint(this.pending.plan) : fingerprint(this.pending.reg.name, this.pending.values);
       if (!shown || shown !== this._state.fingerprint || shown !== now) {
         this.clearHold();
         this.pending = null;
@@ -675,6 +725,7 @@ export class Entoli {
   private async commit(): Promise<StageState> {
     const p = this.pending;
     if (!p) return this._state;
+    if (p.plan) return this.commitPlan(p);
     this.pending = null;
     const { reg } = p;
     this.set({ ...this._state, phase: 'running' });
@@ -692,6 +743,151 @@ export class Entoli {
       this.set({ phase: 'done', said: p.said, act: reg.name, title: reg.title, args, message: said || `Done: ${summary}`, receipts: [receipt, ...this._state.receipts].slice(0, 20) });
     } catch (e) {
       this.set({ phase: 'error', said: p.said, act: reg.name, title: reg.title, message: `That failed: ${(e as Error).message}` });
+    }
+    return this._state;
+  }
+
+  // ---- Layer 3: plans ---------------------------------------------------------------------------------------
+
+  /** Split the sentence into clauses; a plan only when there are several and the device understands every one. */
+  private planLocally(said: string, defs: ActDef[], ctx: Ctx): Step[] | null {
+    const parts = said.split(CLAUSE).map((x) => x.trim()).filter((x) => x.length > 1);
+    if (parts.length < 2 || parts.length > MAX_PLAN_STEPS) return null;
+    const steps: Step[] = [];
+    for (const part of parts) {
+      const scores = this.local.scoreSync(part, defs, ctx, this.optionsFor);
+      let d = pickAct(scores);
+      if (d.kind === 'none') {
+        const named = scores.filter((x) => x.score > 0 && x.phraseMatch >= 0.9);
+        if (named.length === 1) d = { kind: 'start', act: named[0]!.act, scores };
+      }
+      if (d.kind !== 'start') return null;
+      const reg = this.acts.get(d.act)!;
+      steps.push({ reg, ...this.fillLocal(part, defs.find((x) => x.name === d.act)!, ctx) });
+    }
+    return steps;
+  }
+
+  private beginPlan(steps: Step[], said: string, channel: Channel, via: 'device' | 'model', reply?: string): StageState {
+    this.stats[via]++;
+    this.pending = { reg: steps[0]!.reg, values: {}, labels: {}, via, said, channel, ...(reply ? { reply } : {}), plan: steps.map((x) => ({ reg: x.reg, values: { ...x.values }, labels: { ...x.labels } })) };
+    return this.advancePlan();
+  }
+
+  private stepArgs(st: Step): Arg[] {
+    return Object.entries(st.reg.slots).filter(([n]) => n in st.values)
+      .map(([n, sl]) => ({ name: n, label: sl.label ?? humanize(n), value: st.values[n], display: st.labels[n] ?? display(st.values[n]) }));
+  }
+
+  private stepSummary(st: Step): string {
+    return st.reg.describe?.(st.values) ?? [st.reg.title, ...this.stepArgs(st).map((a) => a.display)].filter(Boolean).join(' · ');
+  }
+
+  private planView(steps: Step[], status: PlanStep['status'] = 'waiting'): PlanStep[] {
+    return steps.map((st) => ({ act: st.reg.name, title: st.reg.title, args: this.stepArgs(st), summary: this.stepSummary(st), status }));
+  }
+
+  private planFingerprint(steps: Step[]): string {
+    return fingerprint('plan', { steps: steps.map((st) => ({ act: st.reg.name, args: st.values })) });
+  }
+
+  /** Ask for what any step is missing, then put the whole plan under the strictest contract of its steps. */
+  private advancePlan(): StageState {
+    const p = this.pending!;
+    const steps = p.plan!;
+    const base = { said: p.said, channel: p.channel, act: 'plan', title: `${steps.length} steps`, via: p.via, ...(p.reply ? { reply: p.reply } : {}) };
+
+    for (let i = 0; i < steps.length; i++) {
+      const st = steps[i]!;
+      for (const [name, sl] of Object.entries(st.reg.slots)) {
+        if (sl.required && !(name in st.values)) {
+          p.askStep = i;
+          const opts = sl.type === 'choice' || sl.type === 'person' ? optionsOf(sl).map((o) => o.label) : undefined;
+          this.set({ ...base, phase: 'ask', plan: this.planView(steps), ask: { slot: name, prompt: `Step ${i + 1}, ${st.reg.title}: ${sl.prompt ?? `${sl.label ?? humanize(name)}?`}`, ...(opts ? { options: opts } : {}) } });
+          return this._state;
+        }
+      }
+    }
+    delete p.askStep;
+
+    for (const st of steps) {
+      if (!st.reg.prepare) continue;
+      let out: Record<string, unknown> | string;
+      try { out = st.reg.prepare({ ...st.values }); } catch (e) { out = (e as Error).message; }
+      if (typeof out === 'string') {
+        this.pending = null;
+        this.set({ ...base, phase: 'error', plan: this.planView(steps), message: `${st.reg.title}: ${out}` });
+        return this._state;
+      }
+      for (const [k, v] of Object.entries(out)) if (st.values[k] !== v) { st.values[k] = v; st.labels[k] = display(v); }
+    }
+
+    // The strictest step decides: blocked > exact > yes > hold. A plan the AI made is never silent.
+    const RANK_ASSENT = { hold: 0, yes: 1, exact: 2, blocked: 3 } as const;
+    let worst: CommitPlan = { assent: 'hold', holdMs: HOLD_MS, why: 'Every step is yours only, and can be undone.' };
+    for (const st of steps) {
+      const r = st.reg;
+      let c = planCommit({ radius: r.radius, undo: !!r.undoFn, voiceOnly: r.voiceOnly, exact: r.exact, kind: r.kind, fromModel: p.via === 'model' }, p.channel);
+      if (r.readOnly && c.assent === 'yes' && !r.undoFn && r.radius === 'self' && !r.exact && !r.voiceOnly && r.kind !== 'setting' && p.via !== 'model') c = { assent: 'hold', holdMs: HOLD_MS, why: c.why };
+      if (RANK_ASSENT[c.assent] > RANK_ASSENT[worst.assent]) worst = { ...c, why: `${r.title}: ${c.why}` } as CommitPlan;
+    }
+    if (worst.assent === 'hold' && this.confirmMode === 'always') worst = { assent: 'yes', why: 'This app asks before every action.' };
+    const view = this.planView(steps);
+    if (worst.assent === 'blocked') {
+      this.pending = null;
+      this.set({ ...base, phase: 'blocked', plan: view, message: worst.why, why: worst.why });
+    } else if (worst.assent === 'exact') {
+      this.set({ ...base, phase: 'exact', plan: view, why: worst.why, fingerprint: this.planFingerprint(steps) });
+    } else if (worst.assent === 'yes') {
+      this.set({ ...base, phase: 'confirm', plan: view, why: worst.why });
+    } else {
+      const now = this.timers.now();
+      this.set({ ...base, phase: 'hold', plan: view, why: worst.why, holdMs: worst.holdMs, holdEndsAt: now + worst.holdMs });
+      this.holdTimer = this.timers.set(() => { this.holdTimer = null; void this.commit(); }, worst.holdMs);
+    }
+    return this._state;
+  }
+
+  /** Run the steps in order, each on its own screen; stop at the first failure. One receipt undoes every step that ran. */
+  private async commitPlan(p: Pending): Promise<StageState> {
+    this.pending = null;
+    const steps = p.plan!;
+    const view = this.planView(steps);
+    const ran: { summary: string; undo?: () => unknown }[] = [];
+    let failed: { at: number; message: string } | null = null;
+    for (let i = 0; i < steps.length; i++) {
+      const st = steps[i]!;
+      view[i] = { ...view[i]!, status: 'running' };
+      this.set({ phase: 'running', said: p.said, channel: p.channel, act: 'plan', title: `${steps.length} steps`, plan: [...view], via: p.via, ...(p.reply ? { reply: p.reply } : {}) });
+      try {
+        const screenId = this.skill.acts.find((a) => a.name === st.reg.name)?.screen;
+        const node = screenId ? this.skill.map.find((n) => n.id === screenId) : undefined;
+        if (this.navigate && node) await this.navigate({ id: node.id, title: node.title, ...(node.path ? { path: node.path } : {}) });
+        const result = await st.reg.handler({ ...st.values }, { channel: p.channel, act: st.reg.name });
+        const values = { ...st.values };
+        const fn = st.reg.undoFn;
+        ran.push({ summary: this.stepSummary(st), ...(fn ? { undo: () => fn(result, values) } : {}) });
+        view[i] = { ...view[i]!, status: 'done' };
+      } catch (e) {
+        view[i] = { ...view[i]!, status: 'failed' };
+        for (let j = i + 1; j < steps.length; j++) view[j] = { ...view[j]!, status: 'skipped' };
+        failed = { at: i, message: (e as Error).message };
+        break;
+      }
+    }
+    let receipts = this._state.receipts;
+    if (ran.length) {
+      const undoable = ran.every((r) => r.undo);
+      const receipt: Receipt = { id: uid(), act: 'plan', title: `${ran.length} steps`, summary: ran.map((r) => r.summary).join(' · '), at: this.timers.now(), undoable };
+      if (undoable) this.undoers.set(receipt.id, async () => { for (const r of [...ran].reverse()) await r.undo!(); });
+      receipts = [receipt, ...receipts].slice(0, 20);
+    }
+    const base = { said: p.said, channel: p.channel, act: 'plan', title: `${steps.length} steps`, plan: view, receipts };
+    if (failed) {
+      const st = steps[failed.at]!;
+      this.set({ ...base, phase: 'error', message: `Stopped at step ${failed.at + 1}, ${st.reg.title}: ${failed.message}.${ran.length ? ` Done before it: ${ran.map((r) => r.summary).join('; ')}.` : ' Nothing ran.'}` });
+    } else {
+      this.set({ ...base, phase: 'done', message: `Done: ${ran.map((r) => r.summary).join('; ')}.` });
     }
     return this._state;
   }

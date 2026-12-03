@@ -7,6 +7,10 @@
  * is an enum in the output schema, slot names are an enum, and both are
  * checked again here. The SDK then puts the choice under the commit contract
  * like any other (a model's choice always waits for a yes).
+ *
+ * Layer 3 (full control): the model may answer with a PLAN, up to MAX_STEPS
+ * declared acts in order, each checked exactly like a single choice. The SDK
+ * shows the whole plan on one card and waits for a yes before running it.
  */
 import { askJson, AiError, hasAnthropicKey, type Usage } from '@entoli/analyzer';
 import { actLayer, type Skill, type SkillAct, type SlotType } from '@entoli/sdk/skill';
@@ -22,12 +26,18 @@ export type IntentRequest = {
   acts?: unknown;
   /** The act the device matched, if any. */
   hint?: unknown;
+  /** The calling app's layer: 'L3' asks for a plan. */
+  layer?: unknown;
 };
+
+/** The most steps one plan may have (the SDK holds the same limit). */
+export const MAX_STEPS = 8;
 
 type ClientAct = { name: string; slots: Record<string, { type: SlotType; options?: string[] }> };
 
-export type Choice = { act: string | null; slots: Record<string, string>; say?: string };
-export type Chooser = (input: { phrase: string; acts: CandidateAct[]; appName: string; hint?: string }) => Promise<{ choice: Choice; usage: Usage; costMicros: number }>;
+export type Step = { act: string; slots: Record<string, string> };
+export type Choice = { act: string | null; slots: Record<string, string>; say?: string; steps?: Step[] };
+export type Chooser = (input: { phrase: string; acts: CandidateAct[]; appName: string; hint?: string; plan?: boolean }) => Promise<{ choice: Choice; usage: Usage; costMicros: number }>;
 export type CandidateAct = { name: string; title: string; description?: string; phrases: string[]; slots: { name: string; type: SlotType; options?: string[] }[] };
 
 export type IntentResult = { status: number; body: Record<string, unknown>; headers?: Record<string, string> };
@@ -37,6 +47,9 @@ const MAX_PHRASE = 500;
 
 const SYSTEM = `You route a person's request to one of an app's declared actions. You receive the request and the list of actions the app allows. Pick the single action the request asks for, or "none" if no action fits or the request is not asking for any of them (a question, a remark, a refusal). Fill a slot only with a value the person actually said or clearly meant; for slots with options, use one of the options exactly. Leave out slots you are unsure about: the app will ask. Never pick an action just because it is the closest one.
 Also write "say": one or two short, plain sentences spoken back to the person. If you picked an action, say what you are about to do (the app still shows it and asks for a yes when needed; never claim it is done). If not, answer briefly or say what you can do instead, using only the actions listed. The device's own match, if any, is given as a hint; it is usually right.`;
+
+const SYSTEM_PLAN = `You run an app for a person who only speaks to it (full control). You receive their request and the list of actions the app allows. Turn the request into the ordered steps that do it: one step per action, in the order they must happen, at most ${MAX_STEPS}. Use only the listed actions; never invent one, and never add a step the person did not ask for or clearly need. Fill a slot only with a value the person said or clearly meant; for slots with options, use one of the options exactly; leave out what you are unsure about: the app will ask. If nothing fits, return no steps.
+Also write "say": one or two short, plain sentences spoken back, saying what you are about to do (the app shows the plan and asks for a yes; never claim it is done).`;
 
 function parseClientActs(raw: unknown): ClientAct[] | null {
   if (!Array.isArray(raw)) return null;
@@ -74,8 +87,23 @@ export function candidates(skill: Skill, client: ClientAct[]): CandidateAct[] {
   }));
 }
 
-export const claudeChooser: Chooser = async ({ phrase, acts, appName, hint }) => {
+export const claudeChooser: Chooser = async ({ phrase, acts, appName, hint, plan }) => {
   const slotNames = [...new Set(acts.flatMap((a) => a.slots.map((s) => s.name)))];
+  const slotItems = { type: 'object', additionalProperties: false, required: ['name', 'value'], properties: { name: slotNames.length ? { type: 'string', enum: slotNames } : { type: 'string' }, value: { type: 'string' } } };
+  if (plan) {
+    const r = await askJson<{ steps: { act: string; slots: { name: string; value: string }[] }[]; say: string }>({
+      system: SYSTEM_PLAN,
+      prompt: `App: ${appName}\nActions:\n${JSON.stringify(acts)}\n\nRequest: ${JSON.stringify(phrase)}`,
+      schema: { type: 'object', additionalProperties: false, required: ['steps', 'say'], properties: {
+        say: { type: 'string' },
+        steps: { type: 'array', maxItems: MAX_STEPS, items: { type: 'object', additionalProperties: false, required: ['act', 'slots'], properties: { act: { type: 'string', enum: acts.map((a) => a.name) }, slots: { type: 'array', items: slotItems } } } },
+      } },
+      effort: 'low',
+      maxTokens: 3000,
+    });
+    const steps = r.data.steps.map((st) => ({ act: st.act, slots: Object.fromEntries(st.slots.map((x) => [x.name, x.value])) }));
+    return { choice: { act: null, slots: {}, steps, say: r.data.say.slice(0, 400) }, usage: r.usage, costMicros: r.costMicros };
+  }
   const schema = {
     type: 'object', additionalProperties: false, required: ['act', 'slots', 'say'],
     properties: {
@@ -98,6 +126,17 @@ export const claudeChooser: Chooser = async ({ phrase, acts, appName, hint }) =>
   for (const s of r.data.slots) slots[s.name] = s.value;
   return { choice: { act: r.data.act === 'none' ? null : r.data.act, slots, say: r.data.say.slice(0, 400) }, usage: r.usage, costMicros: r.costMicros };
 };
+
+/** A plan: every step admitted like a single choice; steps the app does not allow are dropped. */
+export function admitPlan(choice: Choice, acts: CandidateAct[]): Choice {
+  const say = typeof choice.say === 'string' && choice.say.trim() ? { say: choice.say.trim().slice(0, 400) } : {};
+  const steps: Step[] = [];
+  for (const st of (choice.steps ?? []).slice(0, MAX_STEPS)) {
+    const one = admit({ act: st.act, slots: st.slots ?? {} }, acts);
+    if (one.act) steps.push({ act: one.act, slots: one.slots });
+  }
+  return { act: steps.length === 1 ? steps[0]!.act : null, slots: steps.length === 1 ? steps[0]!.slots : {}, ...(steps.length > 1 ? { steps } : {}), ...say };
+}
 
 /** Keep only what the chosen act declares; option slots must use an option. */
 export function admit(choice: Choice, acts: CandidateAct[]): Choice {
@@ -140,7 +179,7 @@ export async function handleIntent(db: DB, input: { key: string | null; origin: 
 
   const plan = PLANS[app.plan];
   // Layer 1 has no Entoli AI: the device answers, or the developer's own resolver.
-  if (!plan.ai) return { status: 402, body: { error: 'Entoli AI (Layer 2) is part of the L2 plan. On Layer 1 phrases resolve on the device, or connect your own AI with the resolver option.', plan: plan.id } };
+  if (!plan.ai) return { status: 402, body: { error: 'Entoli AI (Layers 2 and 3) comes with the subscription. On Layer 1 phrases resolve on the device, or connect your own AI with the resolver option.', plan: plan.id } };
   if (!(await freeAppAllowed(db, app))) return { status: 402, body: { error: 'The Developer plan covers one app. Upgrade this app in the dashboard.', plan: plan.id } };
   const usage = await getUsage(db, app.id);
   if (plan.hardLimit && usage.textIntents >= plan.includedText) {
@@ -168,8 +207,10 @@ export async function handleIntent(db: DB, input: { key: string | null; origin: 
   let spent: { usage: Usage; costMicros: number } = { usage: { tokensIn: 0, tokensOut: 0, cacheRead: 0, cacheWrite: 0 }, costMicros: 0 };
   try {
     const hint = typeof input.body.hint === 'string' && acts.some((a) => a.name === input.body.hint) ? input.body.hint : undefined;
-    const r = await choose({ phrase: phrase.trim(), acts, appName: skill.app.name, ...(hint ? { hint } : {}) });
-    choice = admit(r.choice, acts);
+    // Layer 3 asks for a plan, when the app itself is published on Layer 3.
+    const plan = input.body.layer === 'L3' && skill.layer === 'L3';
+    const r = await choose({ phrase: phrase.trim(), acts, appName: skill.app.name, ...(hint ? { hint } : {}), ...(plan ? { plan } : {}) });
+    choice = plan && r.choice.steps ? admitPlan(r.choice, acts) : admit(r.choice, acts);
     spent = r;
   } catch (e) {
     if (e instanceof AiError) {
@@ -184,5 +225,5 @@ export async function handleIntent(db: DB, input: { key: string | null; origin: 
     ...(channel === 'voice' ? { voice: 1 } : { text: 1 }),
     modelCalls: 1, tokensIn: spent.usage.tokensIn, tokensOut: spent.usage.tokensOut, costMicros: spent.costMicros,
   });
-  return { status: 200, body: { act: choice.act, slots: choice.slots, ...(choice.say ? { say: choice.say } : {}) }, headers: usageHeaders(u) };
+  return { status: 200, body: { act: choice.act, slots: choice.slots, ...(choice.steps ? { steps: choice.steps } : {}), ...(choice.say ? { say: choice.say } : {}) }, headers: usageHeaders(u) };
 }

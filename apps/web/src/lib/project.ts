@@ -94,7 +94,8 @@ for (const node of skill.map) {
   s.querySelector('h2').textContent = node.title;
   app.append(s);
 }
-const entoli = Entoli.mount({ el: '#entoli', skill });
+// Layer 3: the AI goes to each step's screen before it acts there.
+const entoli = Entoli.mount({ el: '#entoli', skill, navigate: (sc) => { const el = document.querySelector('[data-screen="' + sc.id + '"]'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.animate?.([{ outline: '3px solid #A6E01C' }, { outline: '3px solid transparent' }], { duration: 900 }); } } });
 for (const act of skill.acts) {
   entoli.register(act.name, {}, async () => ({ built: false }), { say: () => act.title + ' is not built yet.', describe: () => act.title });
 }
@@ -112,7 +113,7 @@ const REACT_BODY = (skillUrl: string) => `  const [skill, setSkill] = useState(n
   useEffect(() => { fetch('${skillUrl}').then((r) => r.json()).then(setSkill); }, []);
   useEffect(() => {
     if (!skill || !window.Entoli) return;
-    const bar = window.Entoli.mount({ el: '#entoli', skill, fonts: false });
+    const bar = window.Entoli.mount({ el: '#entoli', skill, fonts: false, navigate: (sc) => { const el = document.querySelector('[data-screen="' + sc.id + '"]'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.animate?.([{ outline: '3px solid #A6E01C' }, { outline: '3px solid transparent' }], { duration: 900 }); } } });
     for (const act of skill.acts) bar.register(act.name, {}, async () => ({ built: false }), { say: () => act.title + ' is not built yet.', describe: () => act.title });
     return () => { document.getElementById('entoli').replaceChildren(); };
   }, [skill]);

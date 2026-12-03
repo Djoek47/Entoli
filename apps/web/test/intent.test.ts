@@ -81,7 +81,7 @@ describe('/api/intent', () => {
       const { key, app } = await setup(plan);
       const r = await call(key, { phrase: 'make it purple', channel: 'text', acts: clientActs }, { choose: fixed('settings.theme', { theme: 'dark' }) });
       expect(r.status).toBe(402);
-      expect(r.body.error).toMatch(/L2 plan/);
+      expect(r.body.error).toMatch(/comes with the subscription/);
       expect((await getUsage(db, app.id)).textIntents).toBe(0);
     }
   });
@@ -137,5 +137,41 @@ describe('rate limit and candidates', () => {
     const c = candidates(skill as never, clientActs as never);
     expect(c.find((a) => a.name === 'settings.theme')!.slots[0]).toEqual({ name: 'theme', type: 'choice', options: ['light', 'dark'] });
     expect(c.find((a) => a.name === 'note.delete')!.slots[0]).toEqual({ name: 'note', type: 'choice', options: ['n1', 'n2'] });
+  });
+});
+
+describe('/api/intent on Layer 3: a plan', () => {
+  async function setupL3() {
+    const u = await upsertUser(db, { githubId: `u3${Math.random()}`, login: 'dev3' });
+    const { app } = await createApp(db, u.id, { name: 'Fieldnotes', level: 'L3', voice: 'max' });
+    await setPlan(db, app.id, 'l2');
+    const r = await saveSkill(db, u.id, app.id, { ...skill, layer: 'L3', mode: 'max' }, 'published');
+    if (!r.ok) throw new Error(r.errors.join());
+    const { key } = await createKey(db, u.id, app.id);
+    return key;
+  }
+  const planner = (steps: { act: string; slots: Record<string, string> }[]): Chooser => vi.fn(async () => ({ choice: { act: null, slots: {}, steps, say: 'Writing it down, then switching to dark.' }, usage: { tokensIn: 500, tokensOut: 80, cacheRead: 0, cacheWrite: 0 }, costMicros: 3000 }));
+
+  it('asks the model for a plan and returns only the steps the app allows, checked like single choices', async () => {
+    const key = await setupL3();
+    const choose = planner([
+      { act: 'note.create', slots: { text: 'buy film' } },
+      { act: 'shop.buy', slots: {} },                       // not declared: dropped
+      { act: 'settings.theme', slots: { theme: 'Dark' } },  // option matched case-insensitively
+      { act: 'note.delete', slots: { note: 'n9' } },        // off-list value: the slot is dropped, the app will ask
+    ]);
+    const r = await call(key, { phrase: 'write buy film, go dark, and delete the old one', channel: 'voice', acts: clientActs, layer: 'L3' }, { choose });
+    expect(r.status).toBe(200);
+    expect((choose as unknown as { mock: { calls: { plan?: boolean }[][] } }).mock.calls[0]![0]!.plan).toBe(true);
+    expect(r.body).toMatchObject({ act: null, say: 'Writing it down, then switching to dark.', steps: [
+      { act: 'note.create', slots: { text: 'buy film' } }, { act: 'settings.theme', slots: { theme: 'dark' } }, { act: 'note.delete', slots: {} },
+    ] });
+  });
+
+  it('a Layer 2 app is never asked for a plan, whatever the client says', async () => {
+    const { key } = await setup();
+    const choose = fixed('note.create', { text: 'x' });
+    await call(key, { phrase: 'write x', channel: 'text', acts: clientActs, layer: 'L3' }, { choose });
+    expect((choose as unknown as { mock: { calls: { plan?: boolean }[][] } }).mock.calls[0]![0]!.plan).toBeUndefined();
   });
 });

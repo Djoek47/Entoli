@@ -441,5 +441,12 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **The layers acted out**: three animated phones (Layer 1 fills one calendar slot; Layer 2 proposes, you pick, it books and tells Maya; Layer 3 moves through Calendar, Reminders and Maps by itself). The hero phone plays them in turn with Layer 1/2/3 chips; the "Three layers" section shows all three with their explanation. Same on the static page. Still under reduced motion.
 - Website copy, tour, the site's voice answers, docs (Quickstart, Safety), ECONOMICS follow. Checked: tests (SDK 77, web 213), accessibility clean (26 pages × 2 widths, and the static page in day, night and phone), usability checks green.
 
+## Launch step 19 — Layer 3, first version: one sentence, a plan, under the contract — done
+- **SDK**: on Layer 3 one sentence may become a plan (up to 8 declared features, in order). From the AI (`steps` in its answer, each checked like a single choice; a plan from the AI always waits for a yes) or, without a model, from the device (split into clauses; only when every clause is understood). The plan is one card under the strictest contract of its steps (blocked, exact with one fingerprint for every step, yes, or the visible pause); missing details are asked step by step; the steps run in order, each on its own screen (`navigate`); it stops at the first failure and says what ran; one Undo takes back every step, last first. The card shows a checklist that ticks. Layers 1 and 2 are unchanged.
+- **Server**: `/api/intent` asks the model for a plan when the app is published on Layer 3 (and only then), and admits each step like a single choice.
+- **Studio**: the phone preview plans on Layer 3 apps and uses the app's voice (Max speaks); starter apps navigate between screens.
+- Checked: SDK tests for every rule (order and screens, undo all in reverse, exact plans, AI plans wait for a yes and drop undeclared steps, step questions, failures, strict local planning, Layer 2 never plans); server tests (plan admitted step by step; Layer 2 apps never asked for a plan); a real browser: "book a table and order a taxi" on a Layer 3 app → one exact card with two steps → both ran, one receipt.
+- Plan for the three layers, and what comes next: `docs/LAYERS.md`.
+
 ## Static site
 `site/` is the home page as one static file, served at `/classic` (also deployable alone: Root Directory `site`, Framework Other; see `site/README.md`).

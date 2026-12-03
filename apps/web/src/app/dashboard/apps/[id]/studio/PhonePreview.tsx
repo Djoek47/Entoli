@@ -23,7 +23,7 @@ export function PhonePreview({ appId, skill, appUrl, verdicts: initial, wanted }
     const el = host.current;
     let m: Mounted | null = null;
     try {
-      m = mount({ el, skill: { ...skill, mode: 'voice' }, fonts: false, global: false });
+      m = mount({ el, skill: { ...skill, mode: skill.mode === 'max' ? 'max' : 'voice' }, fonts: false, global: false });
       for (const a of skill.acts) {
         m.register(a.name, {}, async () => { setTried((t) => (t.includes(a.name) ? t : [...t, a.name])); return a.name; }, {
           ...(a.undo ? { undo: () => {} } : {}),

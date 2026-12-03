@@ -50,6 +50,13 @@ font-family:var(--e-font,'Hanken Grotesk',system-ui,sans-serif);color:var(--e-in
 .entoli-kicker b{color:var(--e-lime-text);font-weight:500}
 .entoli-title{font:600 20px var(--e-font-display,'Sora',system-ui,sans-serif);margin:4px 0 8px;letter-spacing:-.01em}
 .entoli-args{list-style:none;margin:8px 0;padding:0;border-top:1px solid var(--e-line)}
+.entoli-plan{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px;counter-reset:step}
+.entoli-step{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border:1px solid var(--e-line);border-radius:10px}
+.entoli-step-mark{font-weight:700;width:1em;text-align:center}
+.entoli-step.done{border-color:var(--e-lime,#A6E01C)}.entoli-step.done .entoli-step-mark{color:var(--e-lime-text,#4F7A00)}
+.entoli-step.running{border-color:var(--e-ink)}.entoli-step.failed{border-color:#B42318}.entoli-step.failed .entoli-step-mark{color:#B42318}
+.entoli-step.skipped{opacity:.6}
+.entoli .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .entoli-args li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--e-line)}
 .entoli-args span{color:var(--e-muted)}
 .entoli-args code{font-family:var(--e-font-mono,'JetBrains Mono',monospace);font-size:13px;word-break:break-all;text-align:right}
@@ -180,7 +187,16 @@ export function renderStage(entoli: Entoli, el: HTMLElement, opts: StageOptions 
     const kicker = h(doc, 'div', { class: 'entoli-kicker' }, KICKER[s.phase] ?? '', s.via === 'model' ? h(doc, 'b', {}, ' · read by AI') : null);
     card.append(kicker);
     if (s.title && s.phase !== 'answer' && s.phase !== 'none') card.append(h(doc, 'div', { class: 'entoli-title' }, s.title));
-    if (s.args && s.args.length && ['hold', 'confirm', 'exact', 'ask', 'running', 'done'].includes(s.phase)) {
+    // Layer 3: the plan, as a checklist that ticks as the steps run.
+    if (s.plan && s.plan.length) {
+      const mark: Record<string, string> = { waiting: '○', running: '◐', done: '✓', failed: '✕', skipped: '–' };
+      card.append(h(doc, 'ol', { class: 'entoli-plan', 'aria-label': 'Plan' }, ...s.plan.map((st) =>
+        h(doc, 'li', { class: `entoli-step ${st.status}`, 'data-status': st.status },
+          h(doc, 'span', { class: 'entoli-step-mark', 'aria-hidden': 'true' }, mark[st.status] ?? ''),
+          h(doc, 'span', {}, st.summary),
+          h(doc, 'span', { class: 'sr-only' }, ` (${st.status})`)))));
+    }
+    if (!s.plan && s.args && s.args.length && ['hold', 'confirm', 'exact', 'ask', 'running', 'done'].includes(s.phase)) {
       card.append(h(doc, 'ul', { class: 'entoli-args' }, ...s.args.map((a) => h(doc, 'li', {}, h(doc, 'span', {}, a.label), h(doc, 'code', {}, a.display)))));
     }
     if (s.message) card.append(h(doc, 'p', { class: 'entoli-msg' }, s.message));
