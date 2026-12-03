@@ -117,7 +117,7 @@ const KICKER: Partial<Record<StageState['phase'], string>> = {
 export function renderStage(entoli: Entoli, el: HTMLElement, opts: StageOptions = {}): StageHandle {
   const doc = opts.document ?? el.ownerDocument;
   injectOnce(doc, opts.fonts ?? true);
-  const voice = entoli.mode === 'voice' && !!opts.speech?.supported;
+  const voice = entoli.mode !== 'text' && !!opts.speech?.supported;
 
   const root = h(doc, 'div', { class: 'entoli', 'data-entoli': '', role: 'region', 'aria-label': 'Ask this app' });
   const input = h(doc, 'input', { class: 'entoli-input', type: 'text', 'aria-label': 'Ask this app', placeholder: opts.placeholder ?? (voice ? 'Say or type what you want' : 'Type what you want'), autocomplete: 'off', enterkeyhint: 'go' });
@@ -230,10 +230,10 @@ export function renderStage(entoli: Entoli, el: HTMLElement, opts: StageOptions 
     card.append(actions);
     stage.replaceChildren(...([said, reply, card].filter(Boolean) as HTMLElement[]));
 
-    // Voice mode speaks back: the AI's reply first (Layer 2), otherwise the outcome.
+    // Max speaks back (Base stays quiet unless the app asks with speak: true): the AI's reply first, otherwise the outcome.
     const spoken = s.reply && (s.phase === 'hold' || s.phase === 'confirm' || s.phase === 'exact' || s.phase === 'ask' || s.phase === 'answer') ? s.reply
       : s.phase === 'answer' || s.phase === 'done' || s.phase === 'blocked' ? s.message : undefined;
-    if (voice && opts.speak !== false && s.channel === 'voice' && spoken && spoken !== lastSpoken) {
+    if (voice && (opts.speak ?? entoli.mode === 'max') && s.channel === 'voice' && spoken && spoken !== lastSpoken) {
       lastSpoken = spoken;
       opts.speech?.speak?.(spoken);
     }

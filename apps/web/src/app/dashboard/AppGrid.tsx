@@ -22,7 +22,7 @@ export function AppGrid({ apps }: { apps: AppCard[] }) {
             <span className="meter" aria-hidden="true"><i style={{ width: `${a.percent}%` }} /></span>
             <span className="app-foot">
               <span className="app-next">{a.next ? <>Next: {a.next}</> : 'Done: every menu works'}</span>
-              <span className="app-tags">{a.category ? <span className="pill">{a.category.split(' (')[0]}</span> : null}<span className="pill">{a.level === 'L2' ? 'Layer 2' : 'Layer 1'}</span></span>
+              <span className="app-tags">{a.category ? <span className="pill">{a.category.split(' (')[0]}</span> : null}<span className="pill">{a.level === 'L3' ? 'Layer 3' : a.level === 'L2' ? 'Layer 2' : 'Layer 1'}</span></span>
             </span>
           </a>
         ))}

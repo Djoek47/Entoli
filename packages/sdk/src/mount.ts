@@ -58,7 +58,7 @@ export function mount(opts: MountOptions): Mounted {
     if (placeholder !== undefined) so.placeholder = placeholder;
     if (speak !== undefined) so.speak = speak;
     if (d) so.document = d;
-    const sp: SpeechProvider | undefined = speech ?? (entoli.mode === 'voice' ? webSpeech() : undefined);
+    const sp: SpeechProvider | undefined = speech ?? (entoli.mode !== 'text' ? webSpeech() : undefined);
     if (sp) so.speech = sp;
     stage = renderStage(entoli, target, so);
   }

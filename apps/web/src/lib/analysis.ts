@@ -69,8 +69,9 @@ export async function runAnalysis(db: DB, app: AppRow, analysisId: string, sourc
     }
     // The repo name is a better app name than the folder we extracted into.
     r.skill.app = { ...r.skill.app, name: app.name, repo: app.repo ?? undefined };
-    // The level chosen at the start: Layer 2 lets Entoli's AI answer every exposed feature.
+    // The layer and the voice chosen at the start (Layers 2 and 3: the AI answers every exposed feature).
     r.skill.layer = app.level;
+    r.skill.mode = app.voice;
     const saved = await saveSkill(db, app.ownerId, app.id, r.skill, 'draft');
     if (!saved.ok) throw new Error(`Draft did not validate: ${saved.errors.slice(0, 3).join('; ')}`);
     log.push('Saved as a draft. Review the map, the acts and their contract, then publish.');

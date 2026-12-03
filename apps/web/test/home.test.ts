@@ -58,7 +58,9 @@ describe('the website, by voice or typing', () => {
     e.reset();
     expect((await e.hear('take me to the layers')).args?.[0]).toMatchObject({ display: 'Layers' });
     e.reset();
-    expect((await e.hear('what is the difference between text mode and voice mode?')).message).toMatch(/type what they want/);
+    expect((await e.hear('what is the difference between base and max?')).message).toMatch(/speaks back/);
+    e.reset();
+    expect((await e.hear('what are the layers?')).message).toMatch(/Layer 3, Full control/);
     e.reset();
     expect((await e.hear('does it work for an ios app?')).can).toBe(false);
     expect(validateSkill(SITE_SKILL).ok).toBe(true);

@@ -20,7 +20,7 @@ export type Plan = {
   includedText: number;
   /** Per AI voice turn, USD (Layer 2 only). */
   voicePerTurn: number | null;
-  layers: ('L1' | 'L2')[];
+  layers: ('L1' | 'L2' | 'L3')[];
   /** Voice-tool turns a month in the dashboard (integrate by speaking). 0: not included. */
   voiceToolTurns: number;
   /** Always-on voice conversation in the dashboard, minutes a month. 0: not included. */

@@ -9,6 +9,7 @@ import { useId, useState } from 'react';
 import { Submit } from '@/components/Submit';
 import { Info } from '@/components/Info';
 import { parseRepoSpec } from '@/lib/repo-spec';
+import { LEVELS, VOICES, type Level, type Voice } from '@/lib/layers';
 
 type Mode = 'connect' | 'blank' | 'rebuild';
 type Action = (form: FormData) => void | Promise<void>;
@@ -30,6 +31,10 @@ export function NewApp({ connect, start, first, allowL2 = true }: { connect: Act
   const [repo, setRepo] = useState('');
   const [name, setName] = useState('');
   const [touchedName, setTouchedName] = useState(false);
+  const [level, setLevel] = useState<Level>('L1');
+  const [voice, setVoice] = useState<Voice>('voice');
+  // Layers 2 and 3 always have a voice.
+  const v: Voice = level !== 'L1' && voice === 'text' ? 'voice' : voice;
   const id = useId();
   const spec = repo.trim() ? parseRepoSpec(repo) : null;
   const repoError = repo.trim() && !spec ? 'Use owner/name, owner/name#folder for an app inside a monorepo, or a github.com link.' : '';
@@ -100,18 +105,32 @@ export function NewApp({ connect, start, first, allowL2 = true }: { connect: Act
         </>
       ) : null}
 
-      <fieldset className="choice">
-        <legend className="legend">Depth</legend>
-        <label className="choice-card">
-          <input type="radio" name="level" value="L1" defaultChecked />
-          <strong>Layer 1 · Menus <Info label="About Layer 1">People say or type what they want; their own device matches it to one of your features. No AI at runtime, so no running cost. Best for clear, short actions.</Info></strong>
-          <span className="muted">No AI · free to run</span>
-        </label>
-        <label className="choice-card">
-          <input type="radio" name="level" value="L2" disabled={!allowL2} />
-          <strong>Layer 2 · AI <Info label="About Layer 2">Entoli understands whole sentences ("book Maya for Friday at 3"), answers questions about your app and fills in the details, then acts through your menus. A deeper interview and integration: about twice the tokens.</Info></strong>
-          <span className="muted">{allowL2 ? 'Understands sentences · uses more tokens' : <>With the subscription · <a href="/dashboard/billing">subscribe</a></>}</span>
-        </label>
+      <fieldset className="choice three">
+        <legend className="legend">How deep</legend>
+        {LEVELS.map((l) => {
+          const locked = l.id !== 'L1' && !allowL2;
+          return (
+            <label key={l.id} className={`choice-card${level === l.id ? ' on' : ''}`}>
+              <input type="radio" name="level" value={l.id} checked={level === l.id} disabled={locked} onChange={() => setLevel(l.id)} />
+              <strong>{l.name.replace(' · ', ' · ')} <Info label={`About ${l.name}`}>{l.detail}</Info></strong>
+              <span className="muted">{locked ? <>With the subscription · <a href="/dashboard/billing">subscribe</a></> : l.short}</span>
+            </label>
+          );
+        })}
+      </fieldset>
+
+      <fieldset className="choice three">
+        <legend className="legend">How people talk to it <Info label="About Base and Max">Base: people speak (or type) and it acts, showing what it did. Max: the same, and it speaks back. Layers 2 and 3 always have a voice; text only is for Layer 1.</Info></legend>
+        {VOICES.map((o) => {
+          const off = o.id === 'text' && level !== 'L1';
+          return (
+            <label key={o.id} className={`choice-card${v === o.id ? ' on' : ''}`}>
+              <input type="radio" name="voice" value={o.id} checked={v === o.id} disabled={off} onChange={() => setVoice(o.id)} />
+              <strong>{o.name}</strong>
+              <span className="muted">{off ? 'Layer 1 only' : o.short}</span>
+            </label>
+          );
+        })}
       </fieldset>
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>

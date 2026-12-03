@@ -1,0 +1,1 @@
+ALTER TABLE "apps" ADD COLUMN "voice" text DEFAULT 'voice' NOT NULL;

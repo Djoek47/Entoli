@@ -3,7 +3,7 @@ import { validateSkill, type Skill } from '@entoli/sdk/skill';
 
 export const SECTIONS = [
   { value: 'how', label: 'How it works', aliases: ['how it works', 'the steps', 'how does it work'] },
-  { value: 'modes', label: 'Text and voice', aliases: ['text mode', 'voice mode', 'modes'] },
+  { value: 'modes', label: 'Base and Max', aliases: ['base', 'max', 'base and max', 'voice', 'text mode', 'voice mode', 'modes'] },
   { value: 'layers', label: 'Layers', aliases: ['layers', 'layer one', 'layer two', 'depth'] },
   { value: 'studio', label: 'Studio', aliases: ['the studio', 'studio', 'interview'] },
   { value: 'safe', label: 'Safety', aliases: ['safety', 'safe', 'is it safe', 'undo', 'integration', 'integrate', 'ship', 'github'] },
@@ -15,8 +15,8 @@ export const SITE_SKILL: Skill = {
   map: [{ id: 'home', kind: 'screen', title: 'Entoli', path: '/' }],
   knowledge: [
     { topic: 'what is entoli', can: true, answer: 'Entoli makes your app work by voice: it reads your code, asks you about your app, builds voice menus in your style and ships them to your repository for you to approve.', phrases: ['what is this', 'what does entoli do', 'what is entoli'] },
-    { topic: 'text mode and voice mode', can: true, answer: 'In text mode people type what they want into your app\'s bar. In voice mode they say it, and Entoli can answer out loud. Both reach the same features, with the same safety.', phrases: ['difference between text and voice', 'text mode', 'voice mode'] },
-    { topic: 'layer 1 and layer 2', can: true, answer: 'Layer 1: the menus answer, matched on the device, with no AI and no running cost. Layer 2: Entoli\'s AI understands whole sentences and answers questions about your app, then acts through your menus.', phrases: ['layers', 'which layer'] },
+    { topic: 'base and max', can: true, answer: 'Base: people speak (or type) and Entoli does it, showing what it did. Max: the same, and Entoli speaks back. Layers 2 and 3 always have a voice; Layer 1 can also be typing only.', phrases: ['base and max', 'what is max', 'what is base', 'text mode', 'voice mode', 'does it talk back'] },
+    { topic: 'the three layers', can: true, answer: 'Layer 1, Menus: Entoli runs some of your features, like a calendar or a menu, on the device. Layer 2, Deep: the AI is woven into your app; without it people can use only part of the app. Layer 3, Full control: the AI runs the whole app and people just speak. You choose per app, all in the same plan.', phrases: ['what are the layers', 'layer 1', 'layer 2', 'layer 3', 'the layers', 'how deep'] },
     { topic: 'price', can: true, answer: 'One subscription: Layer 1 or Layer 2, your choice for each app, with tokens every month that stay yours. Or Teams, where we do it all for you. The price is in the Pricing section.', phrases: ['how much', 'price', 'cost'] },
     { topic: 'the name entoli', can: true, answer: 'Entoli comes from the Greek ἐντολή, a command. The chevron is the command line; the bars are a voice.', phrases: ['what does entoli mean', 'the name', 'why entoli'] },
     { topic: 'mobile apps', can: false, answer: 'Not yet. Entoli works in web apps; native iOS and Android apps are not supported yet.', phrases: ['ios app', 'android app', 'react native', 'native app'] },

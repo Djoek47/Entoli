@@ -35,13 +35,13 @@ export default async function IntegratePage({ params, searchParams }: { params: 
   const prev = (latest?.answers ?? null) as Partial<Answers> | null;
   const chosen: Record<keyof typeof QUESTIONS, string> = {
     layer: prev?.layer ?? app.level,
-    mode: prev?.mode ?? (skill?.mode === 'voice' ? 'voice' : 'text'),
+    mode: prev?.mode ?? app.voice,
     design: prev?.design ?? (app.design ? 'theirs' : 'entoli'),
     settingsBy: prev?.settingsBy ?? 'admins',
     confirm: prev?.confirm ?? 'contract',
   };
   const SHORT: Record<keyof typeof QUESTIONS, Record<string, string>> = {
-    layer: { L1: 'Layer 1', L2: 'Layer 2' }, mode: { text: 'text only', voice: 'voice and text' },
+    layer: { L1: 'Layer 1', L2: 'Layer 2', L3: 'Layer 3' }, mode: { text: 'text', voice: 'Base', max: 'Max' },
     design: { entoli: "Entoli's look", theirs: app.design ? 'your style' : 'your fonts and colours', generate: 'theme from your CSS' },
     settingsBy: { anyone: 'anyone changes settings', admins: 'admins change settings', nobody: 'settings stay manual' },
     confirm: { contract: 'hold with undo', always: 'always ask' },

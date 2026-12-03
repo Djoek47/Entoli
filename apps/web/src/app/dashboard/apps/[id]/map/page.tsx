@@ -59,7 +59,7 @@ export default async function MapPage({ params, searchParams }: { params: Promis
         <section className="stack">
           <div className="page-head">
             <h2 style={{ margin: 0 }}>Features <span className="muted" style={{ fontWeight: 400 }}>{skill.acts.length}</span>
-              <Info label="About layers"><strong>Layer 2</strong>: Entoli&apos;s AI understands sentences and acts. <strong>Layer 1</strong>: the device matches what people say; no AI. <strong>Off</strong>: not connected (keep sensitive things manual).</Info>
+              <Info label="Who answers each feature"><strong>AI answers</strong>: Entoli&apos;s AI understands sentences and acts (the default on Layers 2 and 3). <strong>On the device</strong>: the device matches what people say, no AI (the default on Layer 1). <strong>Off</strong>: not connected (keep sensitive things manual).</Info>
             </h2>
             <div className="row-actions">
               {prop?.applied ? <form action={undoProposalFormAction.bind(null, app.id)}><Submit className="btn small ghost">Undo suggestions</Submit></form> : null}
@@ -80,12 +80,12 @@ export default async function MapPage({ params, searchParams }: { params: Promis
                       {Object.keys(a.slots ?? {}).length ? <>Asks for: {Object.entries(a.slots ?? {}).map(([k, s2]) => `${k} (${s2.type})`).join(', ')}<br /></> : null}
                       {contract(a)}
                     </Info>
-                    {r && r.change ? <span className="pill" title={r.reason}>suggest {r.recommend === 'off' ? 'off' : r.recommend}</span> : null}
+                    {r && r.change ? <span className="pill" title={r.reason}>suggest {r.recommend === 'off' ? 'off' : r.recommend === 'L2' ? 'AI' : 'device'}</span> : null}
                   </div>
                   <form key={`${a.name}-${actLayer(skill, a)}`} action={setActLayerAction.bind(null, app.id, a.name)} className="feature-layer">
                     <AutoSelect name="layer" defaultValue={actLayer(skill, a)} label={`Layer for ${a.name}`} options={[
-                      { value: 'L2', label: 'Layer 2 · AI', disabled: !PLANS[app.plan].ai },
-                      { value: 'L1', label: 'Layer 1 · menus' },
+                      { value: 'L2', label: 'AI answers', disabled: !PLANS[app.plan].ai },
+                      { value: 'L1', label: 'On the device' },
                       { value: 'off', label: 'Off' },
                     ]} />
                   </form>

@@ -6,7 +6,7 @@ export {
 } from './runtime.js';
 export { planCommit, fingerprint, canonical, type Channel, type CommitPlan, type ContractInput } from './contract.js';
 export {
-  validateSkill, assertSkill, actLayer, optionValue, skillJsonSchema, SKILL_VERSION, SLOT_TYPES, RADII, LAYERS, MODES, MAP_KINDS,
+  validateSkill, assertSkill, actLayer, aiLayer, speaksBack, optionValue, skillJsonSchema, SKILL_VERSION, SLOT_TYPES, RADII, LAYERS, MODES, MAP_KINDS,
   type Skill, type SkillAct, type SkillSlot, type SlotType, type Radius, type Layer, type Mode, type MapNode, type MapKind,
   type KnowledgeEntry, type ActLayer, type ChoiceOption, type ValidationResult,
 } from './skill.js';

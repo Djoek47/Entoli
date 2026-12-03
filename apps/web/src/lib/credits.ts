@@ -25,7 +25,7 @@ type UserRow = typeof users.$inferSelect;
  * ENTOLI_COST_ASSUMPTIONS when they change) × MARGIN, rounded up. Admins can override any single price with
  * ENTOLI_COSTS='{"interviewTurn": 15}'. docs/ECONOMICS.md explains every number.
  */
-/** The one subscription: Layer 1 or Layer 2 is a choice per app, not a price. */
+/** The one subscription: Layer 1, 2 or 3 is a choice per app, not a price. */
 export const PRICE_USD = Number(process.env.ENTOLI_PRICE_CENTS ?? 29900) / 100;
 export const TOKENS_PER_PERIOD = Number(process.env.ENTOLI_TOKENS_PER_PERIOD ?? 120_000);
 export const TOKEN_VALUE_USD = PRICE_USD / TOKENS_PER_PERIOD;
@@ -144,7 +144,7 @@ export async function charge(db: DB, appId: string, what: CostKey, opts: { times
   catch (e) { if (e instanceof OutOfTokens) return e.message; throw e; }
 }
 
-/** May this account build Layer 2 apps (Entoli's AI answers)? Every subscriber may: the layer is chosen per app. */
+/** May this account build Layer 2 and Layer 3 apps (Entoli's AI)? Every subscriber may: the layer is chosen per app. */
 export const layer2Allowed = (u: Pick<UserRow, 'login' | 'githubId' | 'subscriptionStatus'>) => isAdmin(u) || !tokensEnforced() || subscribed(u);
 
 export async function tierList() {

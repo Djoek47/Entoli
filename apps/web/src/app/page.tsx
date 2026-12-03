@@ -4,6 +4,9 @@ import { optionalUser } from '@/lib/session';
 import { SiteBar } from './SiteBar';
 import { TourButton } from '@/components/Tour';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { LayerShowcase } from '@/components/LayerShowcase';
+import { LayerScene } from '@/components/LayerScene';
+import { LEVELS, VOICES } from '@/lib/layers';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,15 +43,7 @@ export default async function Home() {
             <div className="lp-cta"><a className="btn primary" href={cta.href}>{cta.label}</a><TourButton tour="site">Let Entoli show you</TourButton></div>
             <p className="lp-works">Works with React, Next.js, Vue, Svelte, Angular and plain HTML. Or start from an idea.</p>
           </div>
-          <div className="lp-phone" aria-hidden="true">
-            <div className="lp-phone-screen">
-              <div className="lp-bubble me a1">Book Maya for Friday at 3pm</div>
-              <div className="lp-bubble card a2"><strong>Book Maya</strong><span>Friday · 15:00</span><em>Say yes to confirm</em></div>
-              <div className="lp-bubble me a3">Yes</div>
-              <div className="lp-bubble done a4">✓ Booked · Undo</div>
-              <div className="lp-bar"><span className="mk"><i /><i /><i /></span><span className="lp-bar-t">Listening…</span></div>
-            </div>
-          </div>
+          <LayerShowcase />
         </div></section>
 
         <section id="how" className="lp-sec"><div className="wrap">
@@ -56,22 +51,30 @@ export default async function Home() {
           <ol className="lp-steps">{STEPS.map((s) => <li key={s.n}><span className="lp-n">{s.n}</span><strong>{s.t}</strong><span>{s.d}</span></li>)}</ol>
         </div></section>
 
-        <section id="modes" className="lp-sec alt"><div className="wrap">
-          <h2>Text or voice</h2>
-          <div className="lp-two">
-            <div className="lp-card"><span className="lp-tag">Text mode</span><p>People <strong>type</strong> what they want into one bar: “move my 3pm to Friday”.</p><p className="muted">Quiet places, desks, keyboards.</p></div>
-            <div className="lp-card voice"><span className="lp-tag">Voice mode</span><p>People <strong>say</strong> it, and Entoli can answer out loud.</p><p className="muted">Hands busy, on the move, accessibility.</p></div>
+        <section id="layers" className="lp-sec alt"><div className="wrap">
+          <h2>Three layers</h2>
+          <p className="lp-note" style={{ margin: '-14px 0 28px' }}>You choose how deep Entoli goes, app by app. All three are in the same plan; deeper layers take more tokens to set up.</p>
+          <div className="ls-three">
+            {LEVELS.map((l) => (
+              <div key={l.id} className="ls-col">
+                <div className="ls-phone small" aria-hidden="true"><LayerScene level={l.id} /></div>
+                <span className="ls-voices">{l.voices.map((v) => VOICES.find((x) => x.id === v)!.name).join(' · ')}</span>
+                <h3>{l.name}</h3>
+                <p><strong style={{ color: 'var(--ink)' }}>{l.short}</strong> {l.detail}</p>
+              </div>
+            ))}
           </div>
-          <p className="lp-note">Same features, same safety: anything that changes something shows what it will do, and asks first when it matters.</p>
         </div></section>
 
-        <section id="layers" className="lp-sec"><div className="wrap">
-          <h2>Two depths</h2>
+        <section id="modes" className="lp-sec"><div className="wrap">
+          <h2>Base or Max</h2>
           <div className="lp-two">
-            <div className="lp-card"><span className="lp-tag">Layer 1 · Menus</span><p>The device matches what people say to your features.</p><p className="muted">No AI at runtime. Free to run.</p></div>
-            <div className="lp-card voice"><span className="lp-tag">Layer 2 · AI</span><p>Entoli understands whole sentences and answers questions about your app.</p><p className="muted">Deeper. Uses more tokens.</p></div>
+            <div className="lp-card"><span className="lp-tag">Base</span><p>People <strong>speak</strong> (or type), and Entoli does it, showing what it did.</p><p className="muted">Quiet offices, shared spaces.</p></div>
+            <div className="lp-card voice"><span className="lp-tag">Max</span><p>The same, and Entoli <strong>speaks back</strong>: a real conversation with your app.</p><p className="muted">Hands busy, on the move, accessibility.</p></div>
           </div>
+          <p className="lp-note">Layers 2 and 3 always have a voice. Layer 1 can also be typing only. Either way, anything that changes something shows what it will do, and asks first when it matters.</p>
         </div></section>
+
 
         <section id="studio" className="lp-sec alt"><div className="wrap lp-split">
           <div>

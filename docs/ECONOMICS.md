@@ -4,7 +4,7 @@ Internal. Numbers and the reasoning behind them.
 
 ## The model
 
-- **One subscription: $299 / month → 120,000 tokens**, granted on `invoice.paid` (`ENTOLI_PRICE_CENTS`, `ENTOLI_TOKENS_PER_PERIOD`; Stripe price `entoli_l2_monthly`). Layer 1 or Layer 2 is a choice per app, at the same price: Layer 2 simply spends more tokens (a deeper interview, AI answers). **Teams** (we do it for you): from $2,500 once, then the subscription. Packs: **10,000 tokens for $25** (`ENTOLI_PACK_CENTS`, `ENTOLI_TOKENS_PER_PACK`). Unused tokens never expire.
+- **One subscription: $299 / month → 120,000 tokens**, granted on `invoice.paid` (`ENTOLI_PRICE_CENTS`, `ENTOLI_TOKENS_PER_PERIOD`; Stripe price `entoli_l2_monthly`). Layer 1, 2 or 3 is a choice per app, at the same price: deeper layers simply spend more tokens (an interview turn costs 1×, 2× or 3×; AI answers on Layers 2 and 3). **Teams** (we do it for you): from $2,500 once, then the subscription. Packs: **10,000 tokens for $25** (`ENTOLI_PACK_CENTS`, `ENTOLI_TOKENS_PER_PACK`). Unused tokens never expire.
 - **Value of a token** = price / tokens per period = $299 / 120,000 = **$0.00249**. Packs sell tokens at $0.0025: never cheaper than the subscription.
 - **Price of an action, in tokens** = ⌈ what it costs us × margin ÷ value of a token ⌉, with a margin of **2.5×** (`ENTOLI_MARGIN`). A test fails if any action would sell below cost × margin.
 - What costs us nothing (looking around, editing by hand, the deterministic layer proposal, typing to a bar on the device) costs **0 tokens** and leaves no ledger row.
@@ -15,7 +15,7 @@ Internal. Numbers and the reasoning behind them.
 |---|---|---|---|
 | Read the code (static) | $0.003 | 4 | $0.010 |
 | Read the code, with the model review | $0.60 | 603 | $1.50 |
-| Interview turn (×2 on Layer 2) | $0.02 | 21 | $0.05 |
+| Interview turn (×2 on Layer 2, ×3 on Layer 3) | $0.02 | 21 | $0.05 |
 | Live voice, per started minute | $0.05 | 51 | $0.13 |
 | Start a sandbox (up to 30 min) | $0.06 | 61 | $0.15 |
 | Prepare one changed file | $0.08 | 81 | $0.20 |

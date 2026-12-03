@@ -19,10 +19,20 @@ export const RADII = ['self', 'other-person', 'external'] as const;
 export type Radius = (typeof RADII)[number];
 
 /** L1: the device answers, no AI (the menu responds). L2: Entoli's AI answers, then the change goes on the card. */
-export const LAYERS = ['L1', 'L2'] as const;
+/**
+ * How deep Entoli goes into an app.
+ *   L1  menus: some features, answered on the device (text or voice).
+ *   L2  deep: the AI is woven into the app; without it the app works, but only partly.
+ *   L3  full control: the AI runs the app (navigation, access, everything); people just speak.
+ */
+export const LAYERS = ['L1', 'L2', 'L3'] as const;
 export type Layer = (typeof LAYERS)[number];
 
-export const MODES = ['text', 'voice'] as const;
+/**
+ * How people talk to it. text: typed (Layer 1 only). voice (Base): spoken or typed, it acts and shows what it did.
+ * max: the same, and it speaks back. Layers 2 and 3 need a voice (Base or Max).
+ */
+export const MODES = ['text', 'voice', 'max'] as const;
 export type Mode = (typeof MODES)[number];
 
 export const MAP_KINDS = ['screen', 'menu', 'button', 'form', 'setting', 'link'] as const;
@@ -69,10 +79,16 @@ export type SkillAct = {
 
 export type ActLayer = 'L1' | 'L2' | 'off';
 
-/** The layer an act actually runs at: its own, else the app's. */
+/** The layer an act actually runs at: its own, else the app's ('L2' = the AI answers it; on Layer 3 the AI answers everything). */
 export function actLayer(skill: Pick<Skill, 'layer'>, act: Pick<SkillAct, 'layer'>): ActLayer {
-  return act.layer ?? skill.layer;
+  return act.layer ?? (skill.layer === 'L1' ? 'L1' : 'L2');
 }
+
+/** Does this layer put the AI in charge of answering (Layer 2 and Layer 3)? */
+export const aiLayer = (layer: Layer): boolean => layer !== 'L1';
+
+/** Does this mode speak back (Max)? */
+export const speaksBack = (mode: Mode): boolean => mode === 'max';
 
 export type MapNode = {
   id: string;
@@ -134,6 +150,7 @@ export function validateSkill(input: unknown): ValidationResult {
   if (!isObj(s.app) || typeof s.app.name !== 'string' || !s.app.name) err('app.name', 'required string');
   if (!oneOf(LAYERS, s.layer)) err('layer', `must be one of ${LAYERS.join(', ')}`);
   if (!oneOf(MODES, s.mode)) err('mode', `must be one of ${MODES.join(', ')}`);
+  else if (s.layer !== 'L1' && s.mode === 'text') err('mode', 'Layers 2 and 3 need a voice: "voice" (Base) or "max" (speaks back)');
 
   // map
   const nodeIds = new Set<string>();

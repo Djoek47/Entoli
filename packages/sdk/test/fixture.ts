@@ -5,7 +5,7 @@ export const skill: Skill = {
   entoli: '0.1',
   app: { name: 'Notes' },
   layer: 'L2',
-  mode: 'text',
+  mode: 'voice',
   map: [
     { id: 'notes', kind: 'screen', title: 'Notes', path: '/' },
     { id: 'notes.new', kind: 'button', title: 'New note', parent: 'notes', act: 'note.create' },

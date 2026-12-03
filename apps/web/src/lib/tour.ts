@@ -8,8 +8,8 @@ export type Stop = { path: string; target?: string; say: string; needsApp?: bool
 export const SITE_TOUR: Stop[] = [
   { path: '/', target: '.lp-hero h1', say: 'Hi, I am Entoli. I make apps work by voice. Let me show you around: you will not need to click anything.' },
   { path: '/', target: '#how', say: 'Four steps. You connect your app, or just an idea. I read the code and interview you about it. You try your new voice menus on a phone. Then I ship them to your repository, and you approve.' },
-  { path: '/', target: '#modes', say: 'Your users can type what they want, or say it. Same features, same safety: anything that changes something asks first when it matters.' },
-  { path: '/', target: '#layers', say: 'Two depths. Layer one: the menus answer, on the device, with no AI cost. Layer two: I understand whole sentences and answer questions about your app.' },
+  { path: '/', target: '#layers', say: 'Three layers, and you choose for each app. Layer one: I run some of your features, like a calendar or a menu. Layer two: the AI is woven into your app; without it, people can use only part of it. Layer three: the AI runs the whole app, and people just speak.' },
+  { path: '/', target: '#modes', say: 'Two voices. Base: people speak, and I do it. Max: I also speak back. Layers two and three always have a voice.' },
   { path: '/', target: '#studio', say: 'The studio is where we work together. I ask, you answer out loud, and a bar shows how well I understand your app.' },
   { path: '/', target: '#safe', say: 'And it is safe by design. Anything that pays, sends or deletes waits for a yes. Small changes can be undone. And nothing reaches your code without your approval.' },
   { path: '/', target: '#pricing', say: 'One subscription, with tokens every month. You choose Layer one or Layer two for each app, at the same price. Or Teams, where we do it all for you. Tokens you do not use stay yours.' },

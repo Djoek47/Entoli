@@ -57,7 +57,9 @@ export async function answerInterview(db: DB, app: AppRow, text: string, opts: {
   const state = await getInterview(db, app.id) ?? (await startInterview(db, app)).state;
   if (!state.current) return { state, question: null };
   const skill = skillOf(app);
-  const out = await charge(db, app.id, 'interviewTurn', { times: skill?.layer === 'L2' ? 2 : 1 });
+  // Deeper layers are interviewed more deeply: a turn costs 1×, 2× or 3× (Layer 1, 2, 3).
+  const { levelOf } = await import('./layers');
+  const out = await charge(db, app.id, 'interviewTurn', { times: levelOf(skill?.layer ?? app.level).interviewWeight });
   if (out) return { state, question: currentQuestion(state), error: out };
   const brain = opts.brain === undefined ? (hasAnthropicKey() ? claudeBrain : undefined) : opts.brain ?? undefined;
   const next = await answer(state, text.slice(0, 4000), { via: opts.via ?? 'text', ...(brain ? { brain } : {}), appName: app.name });

@@ -235,7 +235,7 @@ export class Entoli {
     // Layer 1: no Entoli AI. Only a resolver the developer brings is ever asked.
     // Layer 2: Entoli's AI (with the app key), or the developer's own resolver.
     if (opts.resolver) this.remote = opts.resolver;
-    else if (opts.key && (this.layer === 'L2' || opts.skill.acts.some((a) => a.layer === 'L2'))) this.remote = httpResolver(opts.endpoint ?? 'https://entoli.dev', opts.key, opts.fetch);
+    else if (opts.key && (this.layer !== 'L1' || opts.skill.acts.some((a) => a.layer === 'L2'))) this.remote = httpResolver(opts.endpoint ?? 'https://entoli.dev', opts.key, opts.fetch);
     this.byo = !!opts.resolver && this.layer === 'L1' && !opts.skill.acts.some((a) => a.layer === 'L2');
   }
 
@@ -265,7 +265,7 @@ export class Entoli {
    */
   register(name: string, slots: SlotsSpec, handler: ActHandler, opts: ActOptions = {}): () => void {
     const declared = this.skill.acts.find((a) => a.name === name);
-    const layer = declared ? actLayer({ layer: this.layer }, declared) : this.layer;
+    const layer = actLayer({ layer: this.layer }, declared ?? {});
     if (layer === 'off') {
       // Declared but not connected: the developer chose to keep it manual.
       return () => {};

@@ -23,7 +23,7 @@ export async function progressOf(db: DB, app: AppRow): Promise<{ percent: number
   ]);
   const exposed = (skill?.acts ?? []).filter((a) => actLayer(skill!, a) !== 'off');
   // Layer 1 asks for feedback on the main features (up to 5); Layer 2 on every exposed one.
-  const wanted = (app.level === 'L2' ? exposed : exposed.slice(0, 5)).map((a) => a.name);
+  const wanted = (app.level !== 'L1' ? exposed : exposed.slice(0, 5)).map((a) => a.name);
   const latest = new Map<string, string>();
   for (const f of fb) if (!latest.has(f.act)) latest.set(f.act, f.verdict);
   const good = wanted.filter((n) => latest.get(n) === 'good').length;
@@ -35,7 +35,7 @@ export async function progressOf(db: DB, app: AppRow): Promise<{ percent: number
     // A project Entoli started from an idea has the voice menus built in from the first file.
     { id: 'integrate', label: 'Integrate', weight: 15, done: (app.origin?.kind === 'blank' && !app.repo) || changes.some((c) => c.status === 'approved') || ints.some((i) => i.status === 'pr_opened') ? 1 : changes.length ? 0.5 : 0, hint: 'Entoli (or your own coding agent) wires each feature.' },
     { id: 'try', label: 'Try on a phone', weight: 10, done: sbx.length || latest.size ? 1 : 0, hint: 'Try the voice menus in the phone preview.' },
-    { id: 'feedback', label: 'Your feedback', weight: 25, done: wanted.length ? good / wanted.length : 0, hint: app.level === 'L2' ? 'Say "works" or "needs a fix" for every feature (Layer 2 goes deeper).' : 'Say "works" or "needs a fix" for the main features.' },
+    { id: 'feedback', label: 'Your feedback', weight: 25, done: wanted.length ? good / wanted.length : 0, hint: app.level !== 'L1' ? 'Say "works" or "needs a fix" for every feature (Layers 2 and 3 go deeper).' : 'Say "works" or "needs a fix" for the main features.' },
   ];
   const raw = stages.reduce((n, s) => n + s.weight * Math.min(1, s.done), 0);
   const complete = wanted.length > 0 && good === wanted.length;

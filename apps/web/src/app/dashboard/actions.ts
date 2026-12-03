@@ -14,7 +14,9 @@ export async function createAppAction(form: FormData) {
   const db = await getDb();
   let id: string;
   try {
-    const { app } = await createApp(db, user.id, { name: String(form.get('name') ?? ''), repo: String(form.get('repo') ?? ''), level: form.get('level') === 'L2' ? 'L2' : 'L1' });
+    const { parseLevel, fitVoice } = await import('@/lib/layers');
+    const level = parseLevel(form.get('level'));
+    const { app } = await createApp(db, user.id, { name: String(form.get('name') ?? ''), repo: String(form.get('repo') ?? ''), level, voice: fitVoice(level, form.get('voice')) });
     id = app.id;
   } catch (e) {
     redirect(`/dashboard?error=${q((e as Error).message)}`);
@@ -31,13 +33,16 @@ export async function startProjectAction(form: FormData) {
     const { startBlank, startRebuild } = await import('@/lib/project');
     const { parseRepoSpec } = await import('@/lib/apps');
     const name = String(form.get('name') ?? '');
+    const { parseLevel, fitVoice } = await import('@/lib/layers');
+    const level = parseLevel(form.get('level'));
+    const voice = fitVoice(level, form.get('voice'));
     if (how === 'rebuild') {
       const spec = parseRepoSpec(String(form.get('repo') ?? ''));
       if (!spec) throw new Error('Choose the original repository (owner/name, or owner/name#folder for an app inside a monorepo).');
-      id = (await startRebuild(db, user.id, { name, repo: spec.repo, subdir: spec.subdir, level: form.get('level') === 'L2' ? 'L2' : 'L1' })).appId;
+      id = (await startRebuild(db, user.id, { name, repo: spec.repo, subdir: spec.subdir, level, voice })).appId;
     } else {
       const t = String(form.get('template') ?? 'static');
-      id = (await startBlank(db, user.id, { name, description: String(form.get('description') ?? ''), template: t === 'vite' || t === 'next' ? t : 'static', level: form.get('level') === 'L2' ? 'L2' : 'L1' })).appId;
+      id = (await startBlank(db, user.id, { name, description: String(form.get('description') ?? ''), template: t === 'vite' || t === 'next' ? t : 'static', level, voice })).appId;
     }
   } catch (e) {
     redirect(`/dashboard?error=${q((e as Error).message)}`);
@@ -47,7 +52,7 @@ export async function startProjectAction(form: FormData) {
 
 /** For the voice act: starts a blank project and returns where to go (no redirect, so the bar can say what happened). */
 /** For the voice act: connect a repository and return the new app (no redirect, so the bar can say what happened). */
-export async function connectByVoiceAction(repo: string, level: 'L1' | 'L2' = 'L1'): Promise<{ appId: string; name: string }> {
+export async function connectByVoiceAction(repo: string, level: 'L1' | 'L2' | 'L3' = 'L1'): Promise<{ appId: string; name: string }> {
   const user = await requireMember();
   const { parseRepoSpec } = await import('@/lib/apps');
   const spec = parseRepoSpec(repo);
@@ -57,7 +62,7 @@ export async function connectByVoiceAction(repo: string, level: 'L1' | 'L2' = 'L
   return { appId: app.id, name: app.name };
 }
 
-export async function startBlankByVoiceAction(description: string, name?: string, level?: 'L1' | 'L2'): Promise<{ appId: string; note?: string }> {
+export async function startBlankByVoiceAction(description: string, name?: string, level?: 'L1' | 'L2' | 'L3'): Promise<{ appId: string; note?: string }> {
   const user = await requireMember();
   const db = await getDb();
   const { startBlank, nameFromDescription } = await import('@/lib/project');

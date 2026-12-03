@@ -31,16 +31,16 @@ import { tokensOf } from './design';
 
 export type Answers = {
   features: string[];
-  layer: 'L1' | 'L2';
-  mode: 'text' | 'voice';
+  layer: 'L1' | 'L2' | 'L3';
+  mode: 'text' | 'voice' | 'max';
   design: 'entoli' | 'theirs' | 'generate';
   settingsBy: 'anyone' | 'admins' | 'nobody';
   confirm: 'contract' | 'always';
 };
 
 export const QUESTIONS = {
-  layer: { q: 'Which layer by default? (each feature can be changed later)', options: [['L1', 'Layer 1: the device answers, no AI'], ['L2', 'Layer 2: Entoli AI answers, then makes the change']] },
-  mode: { q: 'Text, or voice too?', options: [['text', 'Text only (cheapest)'], ['voice', 'Voice and text']] },
+  layer: { q: 'How deep? (each feature can be changed later)', options: [['L1', 'Layer 1 · Menus: some features, answered on the device'], ['L2', 'Layer 2 · Deep: the AI is woven into the app'], ['L3', 'Layer 3 · Full control: the AI runs the app']] },
+  mode: { q: 'How do people talk to it?', options: [['text', 'Text: they type (Layer 1 only)'], ['voice', 'Base: they speak, it acts'], ['max', 'Max: they speak, and it speaks back']] },
   design: { q: 'How should the bar and the card look?', options: [['entoli', "Copy Entoli's design"], ['theirs', 'Inherit your fonts and colours'], ['generate', 'Generate a theme from your CSS variables']] },
   settingsBy: { q: 'Who may change settings through Entoli?', options: [['anyone', 'Any signed-in user'], ['admins', 'Admins only'], ['nobody', 'Nobody (settings stay manual)']] },
   confirm: { q: 'How should actions be confirmed?', options: [['contract', 'Short hold with undo for small things; a yes for the rest'], ['always', 'Always ask for a yes']] },
@@ -53,8 +53,9 @@ export function parseAnswers(form: Record<string, unknown>, skill: Skill): Answe
   if (!features.length) return { error: 'Pick at least one feature.' };
   return {
     features,
-    layer: pick(form.layer, ['L1', 'L2'] as const, 'L1'),
-    mode: pick(form.mode, ['text', 'voice'] as const, 'text'),
+    layer: pick(form.layer, ['L1', 'L2', 'L3'] as const, 'L1'),
+    // Layers 2 and 3 always have a voice: text becomes Base.
+    mode: ((l, m) => (l !== 'L1' && m === 'text' ? 'voice' : m))(pick(form.layer, ['L1', 'L2', 'L3'] as const, 'L1'), pick(form.mode, ['text', 'voice', 'max'] as const, 'voice')),
     design: pick(form.design, ['entoli', 'theirs', 'generate'] as const, 'entoli'),
     settingsBy: pick(form.settingsBy, ['anyone', 'admins', 'nobody'] as const, 'admins'),
     confirm: pick(form.confirm, ['contract', 'always'] as const, 'contract'),

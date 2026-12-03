@@ -38,7 +38,7 @@ export async function getApp(db: DB, ownerId: string, appId: string) {
 export { parseRepo, parseRepoSpec } from './repo-spec';
 import { parseRepoSpec } from './repo-spec';
 
-export async function createApp(db: DB, ownerId: string, input: { name: string; repo?: string | null; subdir?: string | null; level?: 'L1' | 'L2' }) {
+export async function createApp(db: DB, ownerId: string, input: { name: string; repo?: string | null; subdir?: string | null; level?: 'L1' | 'L2' | 'L3'; voice?: 'text' | 'voice' | 'max' }) {
   const name = input.name.trim().slice(0, 80);
   if (!name) throw new Error('Give the app a name.');
   let repo: string | null = null;
@@ -57,8 +57,10 @@ export async function createApp(db: DB, ownerId: string, input: { name: string; 
   const { isAdmin, layer2Allowed, subscribed } = await import('./credits');
   // The subscription opens every feature, for both layers (the layer is chosen per app); admins get everything.
   const plan = !owner ? 'developer' as const : isAdmin(owner) || subscribed(owner) ? 'l2' as const : 'developer' as const;
-  if (input.level === 'L2' && owner && !layer2Allowed(owner)) throw new Error('Layer 2 apps come with the subscription. Choose Layer 1, or subscribe in Billing.');
-  const [row] = await db.insert(apps).values({ ownerId, name, repo, subdir, plan, level: input.level === 'L2' ? 'L2' : 'L1' }).returning();
+  const { parseLevel, fitVoice } = await import('./layers');
+  const level = parseLevel(input.level);
+  if (level !== 'L1' && owner && !layer2Allowed(owner)) throw new Error('Layers 2 and 3 come with the subscription. Choose Layer 1, or subscribe in Billing.');
+  const [row] = await db.insert(apps).values({ ownerId, name, repo, subdir, plan, level, voice: fitVoice(level, input.voice) }).returning();
   return { app: row!, overFreeLimit: existing.filter((a) => a.plan === 'developer').length >= (PLANS.developer.maxApps ?? 1) };
 }
 
@@ -103,7 +105,7 @@ export async function saveSkill(db: DB, ownerId: string, appId: string, input: u
   if (!app) return { ok: false, errors: ['App not found.'] };
   const r = validateSkill(input);
   if (!r.ok) return { ok: false, errors: r.errors };
-  const usesAi = r.skill.layer === 'L2' ? r.skill.acts.some((a) => a.layer !== 'L1' && a.layer !== 'off') : r.skill.acts.some((a) => a.layer === 'L2');
+  const usesAi = r.skill.layer !== 'L1' ? r.skill.acts.some((a) => a.layer !== 'L1' && a.layer !== 'off') : r.skill.acts.some((a) => a.layer === 'L2');
   if (status === 'published' && usesAi && !PLANS[app.plan].ai) {
     return { ok: false, errors: [`Layer 2 (Entoli AI answers) needs the L2 plan. You are on ${PLANS[app.plan].name}: set those acts to "L1" or upgrade.`] };
   }

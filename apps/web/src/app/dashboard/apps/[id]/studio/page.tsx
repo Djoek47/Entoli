@@ -10,6 +10,7 @@ import { Submit } from '@/components/Submit';
 import { Info } from '@/components/Info';
 import { applyPresetAction, extractDesignAction, startAnalysisAction } from '../../../actions';
 import { PRESETS, presetOf } from '@/lib/style-presets';
+import { levelOf, shortLabel } from '@/lib/layers';
 import { Refresh } from '../analyze/Refresh';
 import { Interview } from './Interview';
 import { PhonePreview } from './PhonePreview';
@@ -119,8 +120,8 @@ export default async function StudioPage({ params, searchParams }: { params: Pro
         <div className="progress-head">
           <span className="big-num mono">{progress.percent}%</span>
           <div className="meter big" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100} aria-label="Integration progress"><i style={{ width: `${progress.percent}%` }} /></div>
-          <span className="pill">{app.level === 'L2' ? 'Layer 2' : 'Layer 1'}</span>
-          <Info label="About this bar">It fills as Entoli reads, learns and integrates your app. The last part is yours: it reaches 100% only once you have tried the menus and said they work{app.level === 'L2' ? ' (every feature, on Layer 2)' : ''}.</Info>
+          <span className="pill" title={levelOf(app.level).short}>{shortLabel(app.level, app.voice)}</span>
+          <Info label="About this bar">It fills as Entoli reads, learns and integrates your app. The last part is yours: it reaches 100% only once you have tried the menus and said they work{app.level === 'L2' ? ' (every feature, on Layers 2 and 3)' : ''}.</Info>
         </div>
       </section>
 

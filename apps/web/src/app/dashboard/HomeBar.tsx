@@ -20,7 +20,7 @@ export function HomeBar({ apps, voice, member = false }: { apps: { id: string; n
   live.current = apps;
   useEffect(() => {
     if (!el.current) return;
-    const lvl = (v: unknown): 'L1' | 'L2' => (v === 'L2' ? 'L2' : 'L1');
+    const lvl = (v: unknown): 'L1' | 'L2' | 'L3' => (v === 'L3' ? 'L3' : v === 'L2' ? 'L2' : 'L1');
     const offs = [
       ...tourActs('home', defineAct as never, 'app'),
       defineAct('home.open', { app: { type: 'choice', options: () => live.current.map((a) => ({ value: a.id, label: a.name })) } }, ({ app }) => { router.push(`/dashboard/apps/${String(app)}/studio`); return null; }, { undo: () => router.push('/dashboard'), describe: ({ app }) => `Open ${live.current.find((a) => a.id === app)?.name ?? 'the app'}` }),

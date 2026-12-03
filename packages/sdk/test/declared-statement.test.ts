@@ -33,3 +33,19 @@ describe('a statement the skill declared as a trigger', () => {
     expect((await hear('my bill is due')).act).toBeUndefined();
   });
 });
+
+describe('three layers, two voices', () => {
+  it('Layer 3 is a layer; on it the AI answers every feature; Layers 2 and 3 need a voice', async () => {
+    const { validateSkill, actLayer, aiLayer, speaksBack } = await import('../src/skill.js');
+    const base = { ...skill, layer: 'L3', mode: 'voice' } as unknown as Skill;
+    expect(validateSkill(base).ok).toBe(true);
+    expect(actLayer(base, {})).toBe('L2');
+    expect(actLayer({ layer: 'L1' }, {})).toBe('L1');
+    expect([aiLayer('L1'), aiLayer('L2'), aiLayer('L3')]).toEqual([false, true, true]);
+    expect(validateSkill({ ...base, mode: 'text' }).ok).toBe(false);
+    expect(validateSkill({ ...base, layer: 'L2', mode: 'text' }).ok).toBe(false);
+    expect(validateSkill({ ...base, layer: 'L1', mode: 'text' }).ok).toBe(true);
+    expect(validateSkill({ ...base, mode: 'max' }).ok).toBe(true);
+    expect([speaksBack('voice'), speaksBack('max')]).toEqual([false, true]);
+  });
+});

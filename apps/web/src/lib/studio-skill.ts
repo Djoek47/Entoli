@@ -47,8 +47,8 @@ export const STUDIO_SKILL: Skill = {
     { name: 'studio.integrate', title: 'Prepare the integration', phrases: ['integrate', 'prepare the integration', 'wire up', 'expose'], radius: 'self',
       slots: {
         features: { type: 'freeText', label: 'Features', prompt: 'Which features? Say "all" or name them.' },
-        layer: { type: 'choice', label: 'Default layer', options: [{ value: 'L2', aliases: ['layer two', 'layer 2', 'with ai'] }, { value: 'L1', aliases: ['layer one', 'layer 1', 'no ai', 'device only'] }] },
-        mode: { type: 'choice', label: 'Mode', options: [{ value: 'voice', aliases: ['by voice', 'spoken'] }, { value: 'text', aliases: ['text only', 'typed'] }] },
+        layer: { type: 'choice', label: 'Layer', options: [{ value: 'L3', aliases: ['layer three', 'layer 3', 'full control'] }, { value: 'L2', aliases: ['layer two', 'layer 2', 'deep', 'with ai'] }, { value: 'L1', aliases: ['layer one', 'layer 1', 'menus', 'no ai', 'device only'] }] },
+        mode: { type: 'choice', label: 'Voice', options: [{ value: 'max', label: 'Max', aliases: ['speaks back', 'talks back', 'max'] }, { value: 'voice', label: 'Base', aliases: ['base', 'by voice', 'spoken'] }, { value: 'text', aliases: ['text only', 'typed'] }] },
         settingsBy: { type: 'choice', label: 'Settings by', options: [{ value: 'admins', aliases: ['admins only', 'admin'] }, { value: 'anyone' }, { value: 'nobody', aliases: ['no one', 'none'] }] },
       } },
     { name: 'studio.sandbox', title: 'Start the test sandbox', phrases: ['start the sandbox', 'test my app', 'boot the sandbox', 'let me try it'], radius: 'self', slots: {} },
@@ -68,7 +68,7 @@ export const STUDIO_SKILL: Skill = {
     { name: 'studio.layer', title: 'Set a feature\'s layer', phrases: ['set layer', 'turn off', 'move to layer'], radius: 'self', undo: true, kind: 'setting',
       slots: {
         act: { type: 'choice', required: true, label: 'Feature', prompt: 'Which feature?' },
-        layer: { type: 'choice', required: true, label: 'Layer', options: [{ value: 'L2', aliases: ['layer two', 'layer 2', 'ai'] }, { value: 'L1', aliases: ['layer one', 'layer 1', 'device'] }, { value: 'off', aliases: ['disconnect', 'not connected'] }] },
+        layer: { type: 'choice', required: true, label: 'Who answers', options: [{ value: 'L2', label: 'AI', aliases: ['the ai', 'ai answers', 'layer two', 'layer 2'] }, { value: 'L1', label: 'device', aliases: ['on the device', 'the device', 'layer one', 'layer 1'] }, { value: 'off', aliases: ['disconnect', 'not connected'] }] },
       } },
     { name: 'studio.publish', title: 'Publish the skill', phrases: ['publish', 'go live', 'publish the skill'], radius: 'external', exact: true,
       slots: { app: { type: 'freeText', label: 'App' } } },

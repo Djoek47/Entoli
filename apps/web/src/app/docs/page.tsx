@@ -25,7 +25,7 @@ import { mount } from '@entoli/sdk';
 import skill from './entoli.skill.json';
 
 mount({ el: '#entoli', skill, mode: 'voice', key: import.meta.env.VITE_ENTOLI_KEY });`}</pre>
-          <p>Layer 1 needs nothing else: every request resolves on the device. For Layer 2 acts (Entoli AI answers), add your public app key from the dashboard; the AI may only choose among acts you set to L2. Prefer your own AI? Pass <code>resolver</code> to <code>mount()</code>.</p>
+          <p>Choose how deep in the skill: <code>layer: 'L1'</code> (Menus: some features, answered on the device), <code>'L2'</code> (Deep: the AI is woven in) or <code>'L3'</code> (Full control: the AI runs the app). And how people talk to it: <code>mode: 'text'</code> (Layer 1 only), <code>'voice'</code> (Base: it acts) or <code>'max'</code> (it also speaks back). Layer 1 needs nothing else. For Layers 2 and 3, add your public app key from the dashboard; the AI may only choose among acts your skill declares. Prefer your own AI? Pass <code>resolver</code> to <code>mount()</code>.</p>
         </li>
         <li>
           <h2 className="sub">Wire each act to the function that already does it</h2>

@@ -400,3 +400,68 @@ details.card summary{cursor:pointer}
 /* Short pages: the footer stays at the bottom of the screen */
 main.wrap{min-height:calc(100vh - 150px)}
 @media (max-width:640px){main.wrap{min-height:calc(100vh - 210px)}}
+
+/* New app: three layers, three voices */
+.choice.three{grid-template-columns:repeat(3,1fr)}
+@media (max-width:640px){.choice.three{grid-template-columns:1fr}}
+
+/* ---- The three layers, acted out on a phone (components/LayerScene) ---- */
+.ls-phone{justify-self:center;width:240px;aspect-ratio:9/17;border:9px solid var(--ink);border-radius:40px;background:var(--paper);box-shadow:0 30px 60px rgba(14,15,12,.18);overflow:hidden;position:relative}
+.ls-phone.small{width:210px}
+.ls{height:100%;display:flex;flex-direction:column;gap:7px;padding:14px 11px 12px;font-size:12px}
+.ls-app-head{display:flex;justify-content:space-between;align-items:baseline;padding:2px 2px 6px;border-bottom:1px solid var(--line)}
+.ls-app-head strong{font:600 14px var(--display)}.ls-app-head span{color:var(--muted);font-size:11px}
+.ls-ai{font:600 10px var(--mono);color:var(--lime-text);margin-left:4px}
+.ls-slots{display:grid;gap:5px}
+.ls-slot{position:relative;display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.ls-slot span{font-weight:600}.ls-slot em{font-style:normal;color:var(--muted)}
+.ls-target .ls-filled{position:absolute;right:9px;color:var(--ink);font-weight:700;background:var(--card)}
+.ls-bubble{align-self:flex-start;max-width:88%;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:7px 9px;line-height:1.35}
+.ls-bubble.me{align-self:flex-end;background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ls-bubble.ai{display:grid;gap:4px;grid-template-columns:auto 1fr;align-items:center}
+.ls-bubble.ai .ls-chips{grid-column:1/-1;display:flex;gap:5px}
+.ls-chips b{font:600 10px var(--mono);padding:3px 7px;border-radius:999px;border:1px solid var(--line)}
+.ls-chips b:last-child{border-color:var(--lime)}
+.ls-bubble.done{background:color-mix(in srgb,var(--lime) 22%,var(--card));border-color:var(--lime);font-weight:600}
+.ls-toast{align-self:center;margin-top:auto;font-weight:700;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--lime) 22%,var(--card));border:1px solid var(--lime)}
+.ls-bar{display:flex;align-items:center;gap:7px;border:1.5px solid var(--ink);border-radius:999px;padding:7px 11px;font:500 11px var(--mono);margin-top:auto}
+.ls-l1 .ls-bar,.ls-l2 .ls-bar{margin-top:auto}.ls-l1 .ls-toast+.ls-bar{margin-top:6px}
+.ls-wave{display:inline-flex;align-items:center;gap:2px}.ls-wave i{display:block;width:3px;height:6px;border-radius:2px;background:var(--lime);animation:ls-w .9s ease-in-out infinite alternate}.ls-wave i:nth-child(2){height:11px;animation-delay:.15s}.ls-wave i:nth-child(3){height:8px;animation-delay:.3s}
+@keyframes ls-w{from{transform:scaleY(.45)}to{transform:scaleY(1.35)}}
+/* Layer 3: the screen is the AI */
+.ls-l3{justify-content:flex-start}
+.ls-orb{align-self:center;margin:14px 0 10px;width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:4px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--lime) 40%,var(--card)),var(--card) 70%);border:1.5px solid color-mix(in srgb,var(--lime) 60%,var(--line));box-shadow:0 0 0 8px color-mix(in srgb,var(--lime) 12%,transparent);animation:ls-glow 2.4s ease-in-out infinite}
+.ls-orb i{display:block;width:4px;height:14px;border-radius:3px;background:var(--lime);animation:ls-w .8s ease-in-out infinite alternate}.ls-orb i:nth-child(2){height:24px;animation-delay:.1s}.ls-orb i:nth-child(3){height:32px;animation-delay:.2s}.ls-orb i:nth-child(4){height:22px;animation-delay:.3s}.ls-orb i:nth-child(5){height:12px;animation-delay:.4s}
+@keyframes ls-glow{0%,100%{box-shadow:0 0 0 6px color-mix(in srgb,var(--lime) 10%,transparent)}50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--lime) 18%,transparent)}}
+.ls-steps{list-style:none;margin:4px 0;padding:0;display:grid;gap:5px}
+.ls-steps li{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.ls-steps li span{font:600 9px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--lime-text);min-width:60px}
+/* The timeline: each line appears at its moment and stays (12 s loop) */
+.ls .t1,.ls .t2,.ls .t3,.ls .t4,.ls .t5{visibility:hidden}
+.ls .t1{animation:ls-t1 12s ease-out infinite}.ls .t2{animation:ls-t2 12s ease-out infinite}.ls .t3{animation:ls-t3 12s ease-out infinite}.ls .t4{animation:ls-t4 12s ease-out infinite}.ls .t5{animation:ls-t5 12s ease-out infinite}
+.ls-l1 .ls-free{animation:ls-hide 12s linear infinite}
+.ls-l1 .ls-target{animation:ls-hl 12s ease-out infinite}
+@keyframes ls-t1{0%,6%{visibility:hidden;transform:translateY(8px)}7%{visibility:visible;transform:translateY(8px)}12%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-t2{0%,24%{visibility:hidden;transform:translateY(8px)}25%{visibility:visible;transform:translateY(8px)}30%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-t3{0%,42%{visibility:hidden;transform:translateY(8px)}43%{visibility:visible;transform:translateY(8px)}48%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-t4{0%,58%{visibility:hidden;transform:translateY(8px)}59%{visibility:visible;transform:translateY(8px)}64%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-t5{0%,72%{visibility:hidden;transform:scale(.94)}73%{visibility:visible;transform:scale(.94)}78%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-hide{0%,24%{visibility:visible}25%,94%{visibility:hidden}95%,100%{visibility:visible}}
+@keyframes ls-hl{0%,24%{border-color:var(--line)}25%,94%{border-color:var(--lime);box-shadow:0 0 0 3px color-mix(in srgb,var(--lime) 25%,transparent)}95%,100%{border-color:var(--line)}}
+@media (prefers-reduced-motion:reduce){.ls .t1,.ls .t2,.ls .t3,.ls .t4,.ls .t5{animation:none;visibility:visible}.ls-l1 .ls-free{animation:none;visibility:hidden}.ls-l1 .ls-target{animation:none;border-color:var(--lime)}.ls-wave i,.ls-orb i,.ls-orb{animation:none}}
+/* The hero: one phone, three layers */
+.ls-show{display:grid;gap:12px;justify-items:center}
+.ls-switch{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1.5px solid var(--line);background:var(--card)}
+.ls-switch button{font:600 12px var(--sans);border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer}
+.ls-switch button.on{background:var(--ink);color:var(--paper)}
+.ls-switch button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.ls-caption{margin:0;max-width:280px;text-align:center;font-size:14px;color:var(--muted)}.ls-caption strong{color:var(--ink)}
+/* The layers section: three phones, three explanations */
+.ls-three{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.ls-col{display:grid;gap:12px;align-content:start;justify-items:start}
+.ls-col .ls-phone{justify-self:center}
+.ls-col h3{margin:6px 0 0;font:600 19px var(--display)}
+.ls-col p{margin:0;color:var(--muted);font-size:15px}
+.ls-col .ls-voices{font:500 11px var(--mono);color:var(--lime-text);letter-spacing:.04em;text-transform:uppercase}
+@media (max-width:900px){.ls-three{grid-template-columns:1fr;max-width:420px;margin:0 auto}}
+.ls-chips b{white-space:nowrap}.ls-phone.small .ls-chips b{font-size:9px;padding:3px 6px}

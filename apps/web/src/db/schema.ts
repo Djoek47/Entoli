@@ -46,8 +46,10 @@ export const apps = pgTable('apps', {
   repo: text('repo'),
   /** A folder inside the repository (a monorepo's app): the sandbox and the rebuild start there. */
   subdir: text('subdir'),
-  /** The integration level chosen at the start: L1 (the device answers, no AI cost) or L2 (Entoli's AI answers; deeper, costs more). */
-  level: text('level').$type<'L1' | 'L2'>().notNull().default('L1'),
+  /** How deep Entoli goes, chosen at the start: L1 menus (some features), L2 deep (the AI woven in), L3 full control (the AI runs the app). */
+  level: text('level').$type<'L1' | 'L2' | 'L3'>().notNull().default('L1'),
+  /** How people talk to it: text (Layer 1 only), voice (Base: spoken, it acts) or max (it also speaks back). */
+  voice: text('voice').$type<'text' | 'voice' | 'max'>().notNull().default('voice'),
   installationId: text('installation_id'),
   plan: text('plan').$type<PlanId>().notNull().default('developer'),
   /** One Stripe customer per app: meters aggregate per customer, so apps never share usage. */

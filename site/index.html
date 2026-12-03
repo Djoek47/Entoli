@@ -125,6 +125,67 @@ h1,h2{font-family:var(--display);letter-spacing:-.02em;line-height:1.2}
 @media (max-width:760px){.nav{display:none}.top .theme-btn{margin-left:auto}}
 @media (max-width:560px){.steps,.two{grid-template-columns:1fr}.hero{padding:56px 0 40px}.sec{padding:48px 0}}
 @media (prefers-reduced-motion:reduce){.a1,.a2,.a3,.a4{animation:none;visibility:visible}.bar .mk i{animation:none}}
+
+/* ---- The three layers, acted out on a phone (components/LayerScene) ---- */
+.ls-phone{justify-self:center;width:240px;aspect-ratio:9/17;border:9px solid var(--ink);border-radius:40px;background:var(--paper);box-shadow:0 30px 60px rgba(14,15,12,.18);overflow:hidden;position:relative}
+.ls-phone.small{width:210px}
+.ls{height:100%;display:flex;flex-direction:column;gap:7px;padding:14px 11px 12px;font-size:12px}
+.ls-app-head{display:flex;justify-content:space-between;align-items:baseline;padding:2px 2px 6px;border-bottom:1px solid var(--line)}
+.ls-app-head strong{font:600 14px var(--display)}.ls-app-head span{color:var(--muted);font-size:11px}
+.ls-ai{font:600 10px var(--mono);color:var(--lime-text);margin-left:4px}
+.ls-slots{display:grid;gap:5px}
+.ls-slot{position:relative;display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.ls-slot span{font-weight:600}.ls-slot em{font-style:normal;color:var(--muted)}
+.ls-target .ls-filled{position:absolute;right:9px;color:var(--ink);font-weight:700;background:var(--card)}
+.ls-bubble{align-self:flex-start;max-width:88%;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:7px 9px;line-height:1.35}
+.ls-bubble.me{align-self:flex-end;background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ls-bubble.ai{display:grid;gap:4px;grid-template-columns:auto 1fr;align-items:center}
+.ls-bubble.ai .ls-chips{grid-column:1/-1;display:flex;gap:5px}
+.ls-chips b{font:600 10px var(--mono);padding:3px 7px;border-radius:999px;border:1px solid var(--line)}
+.ls-chips b:last-child{border-color:var(--lime)}
+.ls-bubble.done{background:color-mix(in srgb,var(--lime) 22%,var(--card));border-color:var(--lime);font-weight:600}
+.ls-toast{align-self:center;margin-top:auto;font-weight:700;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,var(--lime) 22%,var(--card));border:1px solid var(--lime)}
+.ls-bar{display:flex;align-items:center;gap:7px;border:1.5px solid var(--ink);border-radius:999px;padding:7px 11px;font:500 11px var(--mono);margin-top:auto}
+.ls-l1 .ls-bar,.ls-l2 .ls-bar{margin-top:auto}.ls-l1 .ls-toast+.ls-bar{margin-top:6px}
+.ls-wave{display:inline-flex;align-items:center;gap:2px}.ls-wave i{display:block;width:3px;height:6px;border-radius:2px;background:var(--lime);animation:ls-w .9s ease-in-out infinite alternate}.ls-wave i:nth-child(2){height:11px;animation-delay:.15s}.ls-wave i:nth-child(3){height:8px;animation-delay:.3s}
+@keyframes ls-w{from{transform:scaleY(.45)}to{transform:scaleY(1.35)}}
+/* Layer 3: the screen is the AI */
+.ls-l3{justify-content:flex-start}
+.ls-orb{align-self:center;margin:14px 0 10px;width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:4px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--lime) 40%,var(--card)),var(--card) 70%);border:1.5px solid color-mix(in srgb,var(--lime) 60%,var(--line));box-shadow:0 0 0 8px color-mix(in srgb,var(--lime) 12%,transparent);animation:ls-glow 2.4s ease-in-out infinite}
+.ls-orb i{display:block;width:4px;height:14px;border-radius:3px;background:var(--lime);animation:ls-w .8s ease-in-out infinite alternate}.ls-orb i:nth-child(2){height:24px;animation-delay:.1s}.ls-orb i:nth-child(3){height:32px;animation-delay:.2s}.ls-orb i:nth-child(4){height:22px;animation-delay:.3s}.ls-orb i:nth-child(5){height:12px;animation-delay:.4s}
+@keyframes ls-glow{0%,100%{box-shadow:0 0 0 6px color-mix(in srgb,var(--lime) 10%,transparent)}50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--lime) 18%,transparent)}}
+.ls-steps{list-style:none;margin:4px 0;padding:0;display:grid;gap:5px}
+.ls-steps li{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.ls-steps li span{font:600 9px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--lime-text);min-width:60px}
+/* The timeline: each line appears at its moment and stays (12 s loop) */
+.ls .t1,.ls .t2,.ls .t3,.ls .t4,.ls .t5{visibility:hidden}
+.ls .t1{animation:ls-t1 12s ease-out infinite}.ls .t2{animation:ls-t2 12s ease-out infinite}.ls .t3{animation:ls-t3 12s ease-out infinite}.ls .t4{animation:ls-t4 12s ease-out infinite}.ls .t5{animation:ls-t5 12s ease-out infinite}
+.ls-l1 .ls-free{animation:ls-hide 12s linear infinite}
+.ls-l1 .ls-target{animation:ls-hl 12s ease-out infinite}
+@keyframes ls-t1{0%,6%{visibility:hidden;transform:translateY(8px)}7%{visibility:visible;transform:translateY(8px)}12%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-t2{0%,24%{visibility:hidden;transform:translateY(8px)}25%{visibility:visible;transform:translateY(8px)}30%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-t3{0%,42%{visibility:hidden;transform:translateY(8px)}43%{visibility:visible;transform:translateY(8px)}48%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-t4{0%,58%{visibility:hidden;transform:translateY(8px)}59%{visibility:visible;transform:translateY(8px)}64%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-t5{0%,72%{visibility:hidden;transform:scale(.94)}73%{visibility:visible;transform:scale(.94)}78%,94%{visibility:visible;transform:none}95%,100%{visibility:hidden}}
+@keyframes ls-hide{0%,24%{visibility:visible}25%,94%{visibility:hidden}95%,100%{visibility:visible}}
+@keyframes ls-hl{0%,24%{border-color:var(--line)}25%,94%{border-color:var(--lime);box-shadow:0 0 0 3px color-mix(in srgb,var(--lime) 25%,transparent)}95%,100%{border-color:var(--line)}}
+@media (prefers-reduced-motion:reduce){.ls .t1,.ls .t2,.ls .t3,.ls .t4,.ls .t5{animation:none;visibility:visible}.ls-l1 .ls-free{animation:none;visibility:hidden}.ls-l1 .ls-target{animation:none;border-color:var(--lime)}.ls-wave i,.ls-orb i,.ls-orb{animation:none}}
+/* The hero: one phone, three layers */
+.ls-show{display:grid;gap:12px;justify-items:center}
+.ls-switch{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1.5px solid var(--line);background:var(--card)}
+.ls-switch button{font:600 12px var(--sans);border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer}
+.ls-switch button.on{background:var(--ink);color:var(--paper)}
+.ls-switch button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.ls-caption{margin:0;max-width:280px;text-align:center;font-size:14px;color:var(--muted)}.ls-caption strong{color:var(--ink)}
+/* The layers section: three phones, three explanations */
+.ls-three{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.ls-col{display:grid;gap:12px;align-content:start;justify-items:start}
+.ls-col .ls-phone{justify-self:center}
+.ls-col h3{font-family:var(--display);margin:6px 0 0;font:600 19px var(--display)}
+.ls-col p{margin:0;color:var(--muted);font-size:15px}
+.ls-col .ls-voices{font:500 11px var(--mono);color:var(--lime-text);letter-spacing:.04em;text-transform:uppercase}
+@media (max-width:900px){.ls-three{grid-template-columns:1fr;max-width:420px;margin:0 auto}}
+.ls-chips b{white-space:nowrap}.ls-phone.small .ls-chips b{font-size:9px;padding:3px 6px}
 </style>
 </head>
 <body>
@@ -144,14 +205,47 @@ h1,h2{font-family:var(--display);letter-spacing:-.02em;line-height:1.2}
       <div class="cta"><a class="btn primary" data-app href="/login">Get started</a><a class="btn ghost" href="#how">See how it works</a></div>
       <p class="works">Works with React, Next.js, Vue, Svelte, Angular and plain HTML. Or start from an idea.</p>
     </div>
-    <div class="phone" aria-hidden="true">
-      <div class="screen">
-        <div class="bubble me a1">Book Maya for Friday at 3pm</div>
-        <div class="bubble confirm a2"><strong>Book Maya</strong><span>Friday · 15:00</span><em>Say yes to confirm</em></div>
-        <div class="bubble me a3">Yes</div>
-        <div class="bubble done a4">✓ Booked · Undo</div>
-        <div class="bar"><span class="mk"><i></i><i></i><i></i></span><span>Listening…</span></div>
-      </div>
+    <div class="ls-show">
+      <div class="ls-phone" id="show-phone" aria-hidden="true"><div class="ls ls-l1">
+        <div class="ls-app-head"><strong>Calendar</strong><span>Week 48</span></div>
+        <div class="ls-slots">
+          <div class="ls-slot"><span>Thu 15:00</span><em>Sam</em></div>
+          <div class="ls-slot ls-target"><span>Fri 15:00</span><em class="ls-free">free</em><em class="ls-filled t2">Maya ✓</em></div>
+          <div class="ls-slot"><span>Fri 16:00</span><em>free</em></div>
+        </div>
+        <div class="ls-bubble me t1">Book Maya Friday 3pm</div>
+        <div class="ls-toast t3">✓ Booked · Undo</div>
+        <div class="ls-bar"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span><span>Ask Calendar…</span></div>
+      </div></div>
+      <div class="ls-switch" role="group" aria-label="See a layer"><button type="button" data-l="L1" class="on" aria-pressed="true">Layer 1</button><button type="button" data-l="L2" aria-pressed="false">Layer 2</button><button type="button" data-l="L3" aria-pressed="false">Layer 3</button></div>
+      <p class="ls-caption" id="show-caption" aria-live="polite"><strong>Menus</strong> · Entoli runs some of your features: a calendar, a menu, a form.</p>
+      <template id="scene-L1"><div class="ls ls-l1">
+        <div class="ls-app-head"><strong>Calendar</strong><span>Week 48</span></div>
+        <div class="ls-slots">
+          <div class="ls-slot"><span>Thu 15:00</span><em>Sam</em></div>
+          <div class="ls-slot ls-target"><span>Fri 15:00</span><em class="ls-free">free</em><em class="ls-filled t2">Maya ✓</em></div>
+          <div class="ls-slot"><span>Fri 16:00</span><em>free</em></div>
+        </div>
+        <div class="ls-bubble me t1">Book Maya Friday 3pm</div>
+        <div class="ls-toast t3">✓ Booked · Undo</div>
+        <div class="ls-bar"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span><span>Ask Calendar…</span></div>
+      </div></template><template id="scene-L2"><div class="ls ls-l2">
+        <div class="ls-app-head"><strong>Calendar <span class="ls-ai">✦ AI</span></strong><span>Week 48</span></div>
+        <div class="ls-bubble me t1">Find time with Maya next week, no mornings</div>
+        <div class="ls-bubble ai t2"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span>Thursday 4pm or Friday 3pm?<span class="ls-chips"><b>Thu 16:00</b><b>Fri 15:00</b></span></div>
+        <div class="ls-bubble me t3">Friday</div>
+        <div class="ls-bubble ai done t4"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span>Booked Friday 15:00. I told Maya.</div>
+        <div class="ls-bar"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span><span>Listening…</span></div>
+      </div></template><template id="scene-L3"><div class="ls ls-l3">
+        <div class="ls-orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="ls-bubble me t1">Get me ready for Friday</div>
+        <ul class="ls-steps">
+          <li class="t2"><span>Calendar</span>Booked Maya, 15:00 ✓</li>
+          <li class="t3"><span>Reminders</span>Leave at 14:30 ✓</li>
+          <li class="t4"><span>Maps</span>Route saved ✓</li>
+        </ul>
+        <div class="ls-bubble ai done t5"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span>All set for Friday.</div>
+      </div></template>
     </div>
   </div></section>
 
@@ -165,21 +259,64 @@ h1,h2{font-family:var(--display);letter-spacing:-.02em;line-height:1.2}
     </ol>
   </div></section>
 
-  <section id="modes" class="sec alt"><div class="wrap">
-    <h2>Text or voice</h2>
-    <div class="two">
-      <div class="card"><span class="tag">Text mode</span><p>People <strong>type</strong> what they want into one bar: “move my 3pm to Friday”.</p><p class="muted">Quiet places, desks, keyboards.</p></div>
-      <div class="card voice"><span class="tag">Voice mode</span><p>People <strong>say</strong> it, and Entoli can answer out loud.</p><p class="muted">Hands busy, on the move, accessibility.</p></div>
+  <section id="layers" class="sec alt"><div class="wrap">
+    <h2>Three layers</h2>
+    <p class="note" style="margin:-14px 0 28px">You choose how deep Entoli goes, app by app. All three are in the same plan; deeper layers take more tokens to set up.</p>
+    <div class="ls-three">
+      <div class="ls-col">
+        <div class="ls-phone small" aria-hidden="true"><div class="ls ls-l1">
+        <div class="ls-app-head"><strong>Calendar</strong><span>Week 48</span></div>
+        <div class="ls-slots">
+          <div class="ls-slot"><span>Thu 15:00</span><em>Sam</em></div>
+          <div class="ls-slot ls-target"><span>Fri 15:00</span><em class="ls-free">free</em><em class="ls-filled t2">Maya ✓</em></div>
+          <div class="ls-slot"><span>Fri 16:00</span><em>free</em></div>
+        </div>
+        <div class="ls-bubble me t1">Book Maya Friday 3pm</div>
+        <div class="ls-toast t3">✓ Booked · Undo</div>
+        <div class="ls-bar"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span><span>Ask Calendar…</span></div>
+      </div></div>
+        <span class="ls-voices">Text · Base · Max</span>
+        <h3>Layer 1 · Menus</h3>
+        <p><strong style="color:var(--ink)">Entoli runs some of your features: a calendar, a menu, a form.</strong> A light integration. People speak or type to the features you pick; their own device understands them, with no AI cost at runtime. The rest of your app stays exactly as it is.</p>
+      </div>
+      <div class="ls-col">
+        <div class="ls-phone small" aria-hidden="true"><div class="ls ls-l2">
+        <div class="ls-app-head"><strong>Calendar <span class="ls-ai">✦ AI</span></strong><span>Week 48</span></div>
+        <div class="ls-bubble me t1">Find time with Maya next week, no mornings</div>
+        <div class="ls-bubble ai t2"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span>Thursday 4pm or Friday 3pm?<span class="ls-chips"><b>Thu 16:00</b><b>Fri 15:00</b></span></div>
+        <div class="ls-bubble me t3">Friday</div>
+        <div class="ls-bubble ai done t4"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span>Booked Friday 15:00. I told Maya.</div>
+        <div class="ls-bar"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span><span>Listening…</span></div>
+      </div></div>
+        <span class="ls-voices">Base · Max</span>
+        <h3>Layer 2 · Deep</h3>
+        <p><strong style="color:var(--ink)">The AI is woven into your app.</strong> People can still use your app without the AI, but only part of it: the AI unlocks the rest. It understands whole sentences, answers questions about your app and fills in the details, then acts through your features. Needs a voice (Base or Max), and uses more tokens.</p>
+      </div>
+      <div class="ls-col">
+        <div class="ls-phone small" aria-hidden="true"><div class="ls ls-l3">
+        <div class="ls-orb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="ls-bubble me t1">Get me ready for Friday</div>
+        <ul class="ls-steps">
+          <li class="t2"><span>Calendar</span>Booked Maya, 15:00 ✓</li>
+          <li class="t3"><span>Reminders</span>Leave at 14:30 ✓</li>
+          <li class="t4"><span>Maps</span>Route saved ✓</li>
+        </ul>
+        <div class="ls-bubble ai done t5"><span class="ls-wave" aria-hidden="true"><i></i><i></i><i></i></span>All set for Friday.</div>
+      </div></div>
+        <span class="ls-voices">Base · Max</span>
+        <h3>Layer 3 · Full control</h3>
+        <p><strong style="color:var(--ink)">The AI runs your app. People just speak.</strong> People log in and talk. The AI does the rest: it moves through your screens, opens what they need and does it for them, inside the rules you set. Needs a voice (Base or Max), and takes the most tokens to set up.</p>
+      </div>
     </div>
-    <p class="note">Same features, same safety: anything that changes something shows what it will do, and asks first when it matters.</p>
   </div></section>
 
-  <section id="layers" class="sec"><div class="wrap">
-    <h2>Two depths</h2>
+  <section id="modes" class="sec"><div class="wrap">
+    <h2>Base or Max</h2>
     <div class="two">
-      <div class="card"><span class="tag">Layer 1 · Menus</span><p>The device matches what people say to your features.</p><p class="muted">No AI at runtime. Free to run.</p></div>
-      <div class="card voice"><span class="tag">Layer 2 · AI</span><p>Entoli understands whole sentences and answers questions about your app.</p><p class="muted">Deeper. Uses more tokens.</p></div>
+      <div class="card"><span class="tag">Base</span><p>People <strong>speak</strong> (or type), and Entoli does it, showing what it did.</p><p class="muted">Quiet offices, shared spaces.</p></div>
+      <div class="card voice"><span class="tag">Max</span><p>The same, and Entoli <strong>speaks back</strong>: a real conversation with your app.</p><p class="muted">Hands busy, on the move, accessibility.</p></div>
     </div>
+    <p class="note">Layers 2 and 3 always have a voice. Layer 1 can also be typing only. Either way, anything that changes something shows what it will do, and asks first when it matters.</p>
   </div></section>
 
   <section id="studio" class="sec alt"><div class="wrap split">
@@ -214,7 +351,7 @@ h1,h2{font-family:var(--display);letter-spacing:-.02em;line-height:1.2}
     <h2>Pricing</h2>
     <div class="tiers">
       <div class="tier featured"><strong>Entoli</strong><div><span class="tier-price">$299</span> <span class="muted">/ month</span></div><span class="tier-tokens">120,000 tokens a month</span>
-        <ul><li>Layer 1 or Layer 2, your choice per app</li><li>Read, interview, map and style</li><li>Phone preview and sandbox</li><li>Entoli integrates, ships and merges</li><li>Or hand it to your coding agent</li></ul>
+        <ul><li>Layer 1, 2 or 3, your choice per app</li><li>Read, interview, map and style</li><li>Phone preview and sandbox</li><li>Entoli integrates, ships and merges</li><li>Or hand it to your coding agent</li></ul>
         <a class="btn primary" data-app href="/login">Subscribe</a></div>
       <div class="tier"><strong>Teams · We do it for you</strong><div><span class="tier-price">from $2,500</span> <span class="muted">once</span></div><span class="tier-tokens">then the monthly plan</span>
         <ul><li>We interview, integrate and test</li><li>Shipped to your repository</li><li>For your whole team</li></ul>
@@ -245,6 +382,18 @@ h1,h2{font-family:var(--display);letter-spacing:-.02em;line-height:1.2}
   var paint = function () { var d = dark(); b.textContent = d ? '☀' : '☾'; b.setAttribute('aria-label', d ? 'Switch to day mode' : 'Switch to night mode'); b.title = d ? 'Day mode' : 'Night mode'; };
   b.addEventListener('click', function () { var next = dark() ? 'light' : 'dark'; document.documentElement.dataset.theme = next; try { localStorage.setItem('entoli:theme', next); } catch (e) {} paint(); });
   paint();
+  // The hero phone: the three layers in turn (12 s each), or the one you pick.
+  var phone = document.getElementById('show-phone'), cap = document.getElementById('show-caption');
+  var names = { L1: ['Menus', 'Entoli runs some of your features: a calendar, a menu, a form.'], L2: ['Deep', 'The AI is woven into your app.'], L3: ['Full control', 'The AI runs your app. People just speak.'] };
+  var order = ['L1', 'L2', 'L3'], cur = 'L1', auto = !matchMedia('(prefers-reduced-motion: reduce)').matches, timer;
+  var show = function (l) {
+    cur = l; phone.innerHTML = document.getElementById('scene-' + l).innerHTML;
+    cap.innerHTML = '<strong>' + names[l][0] + '</strong> · ' + names[l][1];
+    document.querySelectorAll('.ls-switch button').forEach(function (x) { var on = x.getAttribute('data-l') === l; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    clearTimeout(timer); if (auto) timer = setTimeout(function () { show(order[(order.indexOf(cur) + 1) % 3]); }, 12000);
+  };
+  document.querySelectorAll('.ls-switch button').forEach(function (x) { x.addEventListener('click', function () { auto = false; show(x.getAttribute('data-l')); }); });
+  show('L1');
 })();
 </script>
 </body>

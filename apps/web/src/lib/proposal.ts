@@ -66,7 +66,7 @@ function judge(skill: Skill, a: SkillAct): { recommend: ActLayer; reason: string
   if (rich && a.undo) {
     return { recommend: 'L2', reason: 'Here one spoken sentence replaces several clicks (details, free text, a time or a person), and it can be undone. This is where the AI saves people the most effort.' };
   }
-  return { recommend: skill.layer, reason: 'No strong signal either way, so I would leave it as it is.' };
+  return { recommend: skill.layer === 'L1' ? 'L1' : 'L2', reason: 'No strong signal either way, so I would leave it as it is.' };
 }
 
 const layerName = (l: ActLayer) => (l === 'L2' ? 'Layer 2, where the AI answers' : l === 'L1' ? 'Layer 1, on the device' : 'kept manual');

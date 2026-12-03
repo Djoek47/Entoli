@@ -434,5 +434,12 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - Code: one checkout price (`entoli_l2_monthly`), one monthly grant, every subscriber may build Layer 2 apps; apps of subscribers get every feature whatever their layer. A token is now worth $299 / 120,000 = $0.00249, so action prices moved by a token or two (still ≥ cost × 2.5, enforced by a test).
 - Everywhere it shows: home page, /pricing, Billing (balance, then the two plans, "Subscribe"), the New app dialog ("With the subscription"), the site's voice answers and tour, the static page, ECONOMICS, SETUP, LAUNCH_PLAN, `.env.example`, the Stripe setup script's product names.
 
+## Launch step 18 — three layers, two voices, the layers acted out — done
+- **Layer 1 · Menus**: Entoli runs some features (a calendar, a menu), on the device. **Layer 2 · Deep**: the AI is woven into the app; without it the app works, but only partly. **Layer 3 · Full control**: the AI runs the app (navigation, access, everything); people just speak. Chosen per app, all in the one plan; deeper layers take more tokens (an interview turn 1×, 2×, 3×).
+- **Base or Max**: Base, people speak (or type) and it acts; Max, it also speaks back. Layers 2 and 3 always have a voice (text only is Layer 1).
+- SDK: `L3` layer, `max` mode (only Max speaks back; Base is quiet), a skill on Layer 2 or 3 in text mode is refused; on Layer 3 the AI answers every feature by default. Web: `apps.voice` (migration 0018), the New app dialog (three layers, three voices), integration questions, Studio and apps list labels, Map ("AI answers" / "On the device" / "Off" per feature), progress and interview depth, the Studio's voice commands.
+- **The layers acted out**: three animated phones (Layer 1 fills one calendar slot; Layer 2 proposes, you pick, it books and tells Maya; Layer 3 moves through Calendar, Reminders and Maps by itself). The hero phone plays them in turn with Layer 1/2/3 chips; the "Three layers" section shows all three with their explanation. Same on the static page. Still under reduced motion.
+- Website copy, tour, the site's voice answers, docs (Quickstart, Safety), ECONOMICS follow. Checked: tests (SDK 77, web 213), accessibility clean (26 pages × 2 widths, and the static page in day, night and phone), usability checks green.
+
 ## Static site
 `site/` is the home page as one static file, served at `/classic` (also deployable alone: Root Directory `site`, Framework Other; see `site/README.md`).
