@@ -11,7 +11,7 @@ describe('the setup checklist', () => {
   });
 
   it('a finished deployment on Vercel is ready', () => {
-    const env = { NODE_ENV: 'production', VERCEL: '1', AUTH_GITHUB_ID: 'a', AUTH_GITHUB_SECRET: 'b', AUTH_SECRET: 'c', ADMIN_LOGINS: 'me', DATABASE_URL: 'postgresql://u:p@x.pooler.supabase.com:6543/postgres', APP_URL: 'https://e.x', STRIPE_SECRET_KEY: 'sk', STRIPE_WEBHOOK_SECRET: 'wh', ANTHROPIC_API_KEY: 'k', GITHUB_APP_ID: '1', GITHUB_APP_SLUG: 'entoli', GITHUB_APP_PRIVATE_KEY: 'pk', CRON_SECRET: 'c' };
+    const env = { NODE_ENV: 'production', VERCEL: '1', AUTH_GITHUB_ID: 'a', AUTH_GITHUB_SECRET: 'b', AUTH_SECRET: 'c', ADMIN_LOGINS: 'me', DATABASE_URL: 'postgresql://u:p@x.pooler.supabase.com:6543/postgres', APP_URL: 'https://e.x', STRIPE_SECRET_KEY: 'sk', STRIPE_WEBHOOK_SECRET: 'wh', ANTHROPIC_API_KEY: 'k', GITHUB_APP_ID: '1', GITHUB_APP_SLUG: 'entoli', GITHUB_APP_PRIVATE_KEY: 'pk', CRON_SECRET: 'c', CONTACT_EMAIL: 'hi@e.x' };
     const r = readiness(setupChecks(env));
     expect(r).toMatchObject({ ready: true });
     expect(byId(env).voice).toBe('optional');

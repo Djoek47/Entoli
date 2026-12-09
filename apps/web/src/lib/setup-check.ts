@@ -53,6 +53,12 @@ export function setupChecks(env: Env = process.env): Check[] {
       next: 'Set APP_URL to your domain, like https://entoli.example.',
     },
     {
+      id: 'contact', title: 'Contact address',
+      status: has(env, 'CONTACT_EMAIL') ? 'ok' : prod ? 'missing' : 'optional',
+      unlocks: 'The address shown in the terms and the privacy policy, for questions and data requests.',
+      next: 'Set CONTACT_EMAIL to the address people should write to.',
+    },
+    {
       id: 'stripe', title: 'Payments (Stripe)',
       status: has(env, 'STRIPE_SECRET_KEY') && has(env, 'STRIPE_WEBHOOK_SECRET') ? 'ok' : has(env, 'STRIPE_SECRET_KEY') ? 'warn' : 'missing',
       unlocks: 'Subscriptions and token packs. Without it, everything is open and nothing is charged.',
@@ -94,7 +100,7 @@ export function setupChecks(env: Env = process.env): Check[] {
     {
       id: 'cron', title: 'Hourly usage report',
       status: has(env, 'CRON_SECRET') ? 'ok' : prod && has(env, 'STRIPE_SECRET_KEY') ? 'warn' : 'optional',
-      unlocks: 'Metered usage reported to Stripe every hour.',
+      unlocks: 'Metered usage reported to Stripe every hour, and daily briefs written at each app\'s hour.',
       next: 'Set CRON_SECRET (any random value); vercel.json schedules the job.',
     },
   ];

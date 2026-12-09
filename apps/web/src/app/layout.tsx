@@ -1,10 +1,11 @@
 import { Analytics } from '@vercel/analytics/next';
+import { siteUrl } from '@/lib/site-url';
 import type { Metadata } from 'next';
 import './globals.css';
 import { Tour } from '@/components/Tour';
 import { THEME_SCRIPT } from '@/components/ThemeToggle';
 
-const SITE = (process.env.APP_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')).replace(/\/$/, '');
+const SITE = siteUrl();
 const DESCRIPTION = 'Entoli learns your app, asks you about it, and ships voice menus into your code.';
 
 export const metadata: Metadata = {

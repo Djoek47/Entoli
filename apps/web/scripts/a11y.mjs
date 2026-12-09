@@ -20,8 +20,8 @@ await setup.click('button:has-text("Create the app")');
 await setup.waitForURL(/\/dashboard\/apps\/.+\/studio/);
 const id = setup.url().match(/apps\/([^/]+)/)[1];
 
-const tabs = ['studio', 'map', 'project', 'analyze', 'knowledge', 'skill', 'keys', 'usage', 'billing', 'design', 'integrate', 'sandbox', 'test'];
-const paths = ['/', '/about', '/pricing', '/docs', '/docs/voice', '/docs/skill', '/docs/safety', '/privacy', '/terms', '/dashboard', '/dashboard/billing', '/dashboard/admin', '/dashboard/admin/setup', ...tabs.map((t) => `/dashboard/apps/${id}/${t}`)];
+const tabs = ['studio', 'map', 'project', 'analyze', 'knowledge', 'skill', 'keys', 'usage', 'billing', 'design', 'integrate', 'sandbox', 'test', 'approvals'];
+const paths = ['/', '/about', '/pricing', '/docs', '/docs/voice', '/docs/skill', '/docs/layer3', '/docs/safety', '/privacy', '/terms', '/dashboard', '/dashboard/billing', '/dashboard/admin', '/dashboard/admin/setup', ...tabs.map((t) => `/dashboard/apps/${id}/${t}`)];
 let problems = 0;
 for (const [label, viewport] of [['phone', { width: 375, height: 800 }], ['desktop', { width: 1280, height: 900 }]]) {
   const ctx = await browser.newContext({ viewport });

@@ -10,7 +10,7 @@ export default function IntegrateByVoice() {
       <div className="kicker" style={{ marginTop: 24 }}>Docs</div>
       <h1>Integrate by voice</h1>
       <DocsNav at="/docs/voice" />
-      <p>The dashboard is itself an Entoli app. On the L2 plan you can talk to it, or type to it, and it does the work through the same declared acts, guardrails and yes-before-it-changes-anything contract your own app will have.</p>
+      <p>The dashboard is itself an Entoli app. With the subscription you can talk to it, or type to it, and it does the work through the same declared acts, guardrails and yes-before-it-changes-anything contract your own app will have.</p>
 
       <h2>1. Start</h2>
       <ul>
@@ -35,7 +35,7 @@ export default function IntegrateByVoice() {
 
       <h2>Limits and privacy</h2>
       <ul>
-        <li>{l2.liveMinutes} live-voice minutes and {l2.voiceToolTurns} dashboard instructions a month on L2. One live session lasts up to 10 minutes and turns itself off after 3 quiet minutes. Typing never runs out.</li>
+        <li>{l2.liveMinutes} live-voice minutes and {l2.voiceToolTurns} dashboard instructions a month with the subscription. One live session lasts up to 10 minutes and turns itself off after 3 quiet minutes. Typing never runs out.</li>
         <li>The microphone is on only while the orb says so; mute is always one click.</li>
         <li>Audio goes from your browser to the voice provider with a key that expires in two minutes. We do not record or store audio.</li>
         <li>Read the full <a href="/privacy">privacy policy</a> and the <a href="/docs/safety">safety model</a>.</li>

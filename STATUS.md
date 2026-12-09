@@ -469,5 +469,12 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Scheduled briefs**: `POST /api/briefs` (facts from the app), `GET /api/briefs?since=` (`pickUpBrief()`), and an hourly job (`/api/cron/briefs`) that fetches facts from the address set on the Approvals page at the chosen hour (public https only, names resolving to private addresses refused). Migration `0020_briefs` must be applied on deploy.
 - Checked: SDK 98 tests, web 226, production build.
 
+## Launch step 23 — the website, brought up to date for launch — done
+- **Docs**: a Layer 3 page (plans, roles, approvals on a parent's phone, briefs from the device, the server or a schedule); old per-plan wording ("on the L2 plan", "on L1") gone from the Quickstart and Integrate-by-voice pages; the skill format's roles row points to approvals kept by Entoli.
+- **Terms and privacy**: one subscription with tokens, Teams billed once, no refunds of paid periods except where the law requires; what approvals and briefs keep; Neon or Supabase; a contact address from `CONTACT_EMAIL` (new on the Setup checklist). Still marked as drafts for counsel.
+- **Search engines**: `robots.txt` (dashboard, APIs and sign-in excluded) and `sitemap.xml` for the public pages, from `APP_URL`.
+- **The site's voice**: prices name the three layers; a new answer on approvals and briefs.
+- Checked: web 226 tests, accessibility clean (28 pages × 2 widths, the new Layer 3 page and the Approvals tab included), the brief schedule form in a browser (a private address refused, a public one saved), production build.
+
 ## Static site
 `site/` is the home page as one static file, served at `/classic` (also deployable alone: Root Directory `site`, Framework Other; see `site/README.md`).
