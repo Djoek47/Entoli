@@ -464,5 +464,10 @@ Plan for the whole voice tool: `docs/VOICE_TOOL_PLAN.md` (7 steps, decisions rec
 - **Plan feedback**: the phone preview suggests a two-feature sentence on Layer 3 apps; "Works" on it counts towards 100%.
 - Checked: SDK 96 tests, web 222; in a real browser: an app's request appeared, "Yes" handed it back, the Map saved roles, the preview shows the plan row.
 
+## Launch step 22 — parent approvals in the app, briefs written by Entoli on a schedule — done
+- **Parent approvals in the app**: `pendingApprovals()` and `decideApproval()` in the SDK; the bar lists waiting requests with Yes and No, or "yes"/"no" by voice when one waits. `POST /api/approvals/decide` checks the role is an approver and decides once; a yes runs on the parent's device.
+- **Scheduled briefs**: `POST /api/briefs` (facts from the app), `GET /api/briefs?since=` (`pickUpBrief()`), and an hourly job (`/api/cron/briefs`) that fetches facts from the address set on the Approvals page at the chosen hour (public https only, names resolving to private addresses refused). Migration `0020_briefs` must be applied on deploy.
+- Checked: SDK 98 tests, web 226, production build.
+
 ## Static site
 `site/` is the home page as one static file, served at `/classic` (also deployable alone: Root Directory `site`, Framework Other; see `site/README.md`).

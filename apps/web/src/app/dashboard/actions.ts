@@ -579,3 +579,14 @@ export async function decideApprovalAction(appId: string, id: string, yes: boole
   await decide(db, app.id, id, yes);
   revalidatePath(`/dashboard/apps/${appId}/approvals`);
 }
+
+export async function briefScheduleAction(appId: string, _prev: { error?: string; ok?: boolean } | null, form: FormData) {
+  const user = await requireMember();
+  const db = await getDb();
+  const app = await getApp(db, user.id, appId);
+  if (!app) redirect('/dashboard');
+  const { setBriefSchedule } = await import('@/lib/briefs');
+  const err = await setBriefSchedule(db, app.id, String(form.get('url') ?? '').trim(), Number(form.get('hour') ?? 8));
+  revalidatePath(`/dashboard/apps/${appId}/approvals`);
+  return err ? { error: err } : { ok: true };
+}

@@ -58,3 +58,23 @@ export async function decide(db: DB, appId: string, id: string, approve: boolean
     .where(and(eq(approvals.id, id), eq(approvals.appId, appId), eq(approvals.status, 'pending'))).returning({ id: approvals.id });
   return r.length > 0;
 }
+
+/** From a parent's device: the requests waiting for this role (the app vouches for the role, as it does in the SDK). */
+export async function pendingForRole(db: DB, key: string | null, role: string) {
+  const app = key ? await appByKey(db, key) : null;
+  if (!app) return { status: 401, body: { error: 'invalid or revoked app key' } };
+  const rows = await listApprovals(db, app.id);
+  return { status: 200, body: { pending: rows.filter((r) => r.approvers.includes(role)).map((r) => ({ id: r.id, by: r.by, approvers: r.approvers, said: r.said, summary: r.summary, steps: r.steps })) } };
+}
+
+/** From a parent's device: yes or no, by someone whose role is one of the request's approvers. */
+export async function decideFromApp(db: DB, key: string | null, body: unknown) {
+  const app = key ? await appByKey(db, key) : null;
+  if (!app) return { status: 401, body: { error: 'invalid or revoked app key' } };
+  const b = (body ?? {}) as { id?: unknown; approve?: unknown; role?: unknown };
+  if (typeof b.id !== 'string' || typeof b.approve !== 'boolean' || typeof b.role !== 'string') return { status: 400, body: { error: 'id, approve and role required' } };
+  const [row] = await db.select().from(approvals).where(and(eq(approvals.id, b.id), eq(approvals.appId, app.id)));
+  if (!row) return { status: 404, body: { error: 'no such request' } };
+  if (!row.approvers.includes(b.role)) return { status: 403, body: { error: `only ${row.approvers.join(' or ')} can decide this` } };
+  return (await decide(db, app.id, row.id, b.approve)) ? { status: 200, body: { id: row.id, status: b.approve ? 'approved' : 'declined' } } : { status: 409, body: { error: 'already decided' } };
+}

@@ -141,6 +141,13 @@
       "when": 1796275331157,
       "tag": "0019_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796854519833,
+      "tag": "0020_briefs",
+      "breakpoints": true
     }
   ]
 }

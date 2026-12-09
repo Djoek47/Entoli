@@ -181,4 +181,35 @@ describe('briefs on a schedule, approvals through Entoli', () => {
     expect(await e.syncApprovals()).toBe(1);
     expect(log).toEqual(['buy']);
   });
+
+  it('a parent\'s device lists what waits for them, and their yes runs it there', async () => {
+    const req = { id: 'r1', by: 'child', approvers: ['parent'], said: 'buy a reward', summary: 'Buy a reward', steps: [{ act: 'reward.buy', values: {} }] };
+    let decided: unknown = null;
+    const f = (async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes('?pending=parent')) return new Response(JSON.stringify({ pending: decided ? [] : [req] }), { status: 200 });
+      if (u.endsWith('/api/approvals/decide')) { decided = JSON.parse(String(init?.body)); return new Response('{}', { status: 200 }); }
+      return new Response(JSON.stringify({ decided: decided ? [{ ...req, approved: true }] : [] }), { status: 200 });
+    }) as typeof fetch;
+    const log: string[] = [];
+    const e = new Entoli({ skill, key: 'ek_test_x', fetch: f, role: 'parent', timers: { now: () => 0, set: () => 0, clear: () => {} } });
+    e.register('reward.buy', {}, () => { log.push('buy'); }, { undo: () => {} });
+    expect((await e.pendingApprovals()).length).toBe(1);
+    expect(e.state.requests?.length).toBe(1);
+    await e.hear('yes', { channel: 'voice' });
+    expect(decided).toEqual({ id: 'r1', approve: true, role: 'parent' });
+    expect(log).toEqual(['buy']);
+  });
+
+  it('a device picks up the brief Entoli wrote on schedule, once', async () => {
+    const f = (async (url: string) => new Response(JSON.stringify({ brief: String(url).includes('since=0') ? { say: 'Two chores are overdue. Move them?', steps: [{ act: 'chore.move', slots: { day: 'tomorrow' } }], at: 5 } : null }), { status: 200 })) as typeof fetch;
+    const e = new Entoli({ skill, key: 'ek_test_x', fetch: f, timers: { now: () => 0, set: () => 0, clear: () => {} } });
+    e.register('chore.move', {}, () => {});
+    const mem: Record<string, string> = {};
+    const storage = { getItem: (k: string) => mem[k] ?? null, setItem: (k: string, v: string) => { mem[k] = v; } };
+    expect(await e.pickUpBrief(storage)).toBe(true);
+    expect(e.state.phase).toBe('confirm');
+    e.reset();
+    expect(await e.pickUpBrief(storage)).toBe(false);
+  });
 });

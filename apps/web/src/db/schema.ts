@@ -50,6 +50,9 @@ export const apps = pgTable('apps', {
   level: text('level').$type<'L1' | 'L2' | 'L3'>().notNull().default('L1'),
   /** How people talk to it: text (Layer 1 only), voice (Base: spoken, it acts) or max (it also speaks back). */
   voice: text('voice').$type<'text' | 'voice' | 'max'>().notNull().default('voice'),
+  /** Scheduled briefs: where Entoli fetches the app's facts, and at what hour (UTC) each day. Null: no schedule. */
+  briefUrl: text('brief_url'),
+  briefHour: integer('brief_hour'),
   installationId: text('installation_id'),
   plan: text('plan').$type<PlanId>().notNull().default('developer'),
   /** One Stripe customer per app: meters aggregate per customer, so apps never share usage. */
@@ -255,3 +258,12 @@ export const approvals = pgTable('approvals', {
   createdAt: created(),
   decidedAt: timestamp('decided_at', { withTimezone: true }),
 }, (t) => [index('approvals_app').on(t.appId, t.status)]);
+
+/** Layer 3 briefs written by Entoli (from facts an app sent, or fetched on its schedule). Devices pick up the latest. */
+export const briefs = pgTable('briefs', {
+  id: id(),
+  appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+  say: text('say').notNull(),
+  steps: jsonb('steps').$type<{ act: string; slots: Record<string, string> }[]>().notNull(),
+  createdAt: created(),
+}, (t) => [index('briefs_app').on(t.appId, t.createdAt)]);

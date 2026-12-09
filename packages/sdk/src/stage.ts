@@ -201,6 +201,13 @@ export function renderStage(entoli: Entoli, el: HTMLElement, opts: StageOptions 
       card.append(h(doc, 'ul', { class: 'entoli-args' }, ...s.args.map((a) => h(doc, 'li', {}, h(doc, 'span', {}, a.label), h(doc, 'code', {}, a.display)))));
     }
     if (s.message) card.append(h(doc, 'p', { class: 'entoli-msg' }, s.message));
+    // Roles, on the approver's device: each waiting request with its own yes and no.
+    if (s.requests && s.requests.length) {
+      card.append(h(doc, 'ul', { class: 'entoli-requests', 'aria-label': 'Waiting for your yes' }, ...s.requests.map((r) =>
+        h(doc, 'li', {}, h(doc, 'span', {}, `${r.by ? `${r.by}: ` : ''}${r.summary}`),
+          btn('Yes', 'primary', () => void entoli.decideApproval(r.id, true), { 'aria-label': `Approve ${r.summary}` }),
+          btn('No', '', () => void entoli.decideApproval(r.id, false), { 'aria-label': `Decline ${r.summary}` })))));
+    }
     if (s.why && s.phase !== 'blocked') card.append(h(doc, 'p', { class: 'entoli-why' }, s.why));
 
     const actions = h(doc, 'div', { class: 'entoli-actions' });

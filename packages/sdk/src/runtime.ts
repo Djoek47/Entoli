@@ -106,6 +106,8 @@ export type StageState = {
   plan?: PlanStep[];
   /** Roles: whose yes this needs ("a parent"); the yes on this card sends the request to them. */
   approval?: string;
+  /** Roles, on the approver's device: requests waiting for this person's yes. */
+  requests?: ApprovalRequest[];
   receipts: Receipt[];
 };
 
@@ -427,6 +429,13 @@ export class Entoli {
     const channel: Channel = opts.channel ?? 'text';
     if (!said) return this._state;
     const low = said.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+    // One request waiting for this person: "yes" or "no" decides it.
+    const waiting = this._state.requests;
+    if (waiting && waiting.length === 1 && /^(yes|yeah|yep|approve|ok|okay|sure)( please| do it)?$|^(no|nope|decline|not now)$/.test(low)) {
+      await this.decideApproval(waiting[0]!.id, !/^(no|nope|decline|not now)$/.test(low));
+      return this._state;
+    }
 
     // "Undo all of that": the last thing done, taken back (unless the app has its own act for these words).
     if (UNDO_LAST.test(low) && ![...this.acts.values()].some((r) => r.phrases.some((x) => x.toLowerCase() === low))) {
@@ -1078,6 +1087,52 @@ export class Entoli {
       else this.set({ ...this._state, phase: 'answer', said: d.said, message: `Not approved: ${d.summary}.`, can: null });
     }
     return n;
+  }
+
+  /**
+   * On the approver's device (a parent's phone): the requests waiting for this person's role, shown as a list with
+   * yes and no. The app vouches for the role: set role only for a person it has signed in as that role.
+   */
+  async pendingApprovals(): Promise<ApprovalRequest[]> {
+    const a = this.approvalsUrl;
+    if (!a?.f || !this.role) return [];
+    const res = await a.f(`${a.base}/api/approvals?pending=${encodeURIComponent(this.role)}`, { headers: { authorization: `Bearer ${a.key}` } }).catch(() => null);
+    if (!res || !res.ok) return [];
+    const body = (await res.json().catch(() => ({}))) as { pending?: ApprovalRequest[] };
+    const list = (body.pending ?? []).slice(0, 20);
+    if (list.length && (this._state.phase === 'idle' || this._state.requests)) {
+      this.set({ ...this._state, phase: 'answer', said: '', message: list.length === 1 ? `${list[0]!.by ?? 'Someone'} asks: ${list[0]!.summary}.` : `${list.length} requests wait for your yes.`, requests: list, can: null });
+    } else if (!list.length && this._state.requests) this.set({ phase: 'idle', receipts: this._state.receipts });
+    return list;
+  }
+
+  /** The approver's yes or no, recorded with Entoli; a yes runs here at once (each step checked again). */
+  async decideApproval(id: string, yes: boolean): Promise<boolean> {
+    const a = this.approvalsUrl;
+    if (!a?.f || !this.role) return false;
+    const res = await a.f(`${a.base}/api/approvals/decide`, { method: 'POST', headers: { authorization: `Bearer ${a.key}`, 'content-type': 'application/json' }, body: JSON.stringify({ id, approve: yes, role: this.role }) }).catch(() => null);
+    const rest = (this._state.requests ?? []).filter((r) => r.id !== id);
+    if (!res || !res.ok) { this.set({ ...this._state, phase: 'error', message: 'That could not be decided. Try again.' }); return false; }
+    this.set({ ...this._state, requests: rest.length ? rest : undefined, phase: 'answer', message: yes ? 'Approved.' : 'Declined.', can: null });
+    if (yes) await this.syncApprovals();
+    return true;
+  }
+
+  /** Pick up the latest brief Entoli wrote for this app (from facts the app sent, or on its schedule). */
+  async pickUpBrief(storage?: Pick<Storage, 'getItem' | 'setItem'>): Promise<boolean> {
+    const a = this.approvalsUrl;
+    if (!a?.f) return false;
+    const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined);
+    const slot = `entoli:brief-seen:${this.skill.app.name}`;
+    let since = 0;
+    try { since = Number(store?.getItem(slot) ?? 0) || 0; } catch { /* private mode */ }
+    const res = await a.f(`${a.base}/api/briefs?since=${since}`, { headers: { authorization: `Bearer ${a.key}` } }).catch(() => null);
+    if (!res || !res.ok) return false;
+    const body = (await res.json().catch(() => ({}))) as { brief?: { say: string; steps?: { act: string; slots?: Record<string, unknown> }[]; at: number } | null };
+    if (!body.brief || this._state.phase !== 'idle') return false;
+    try { store?.setItem(slot, String(body.brief.at)); } catch { /* private mode */ }
+    this.brief(body.brief);
+    return true;
   }
 
   async approve(request: ApprovalRequest, opts: { decidedElsewhere?: boolean } = {}): Promise<StageState> {

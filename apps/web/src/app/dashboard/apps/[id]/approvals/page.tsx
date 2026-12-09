@@ -3,6 +3,7 @@ import { listApprovals } from '@/lib/approvals';
 import { decideApprovalAction } from '../../../actions';
 import { Submit } from '@/components/Submit';
 import { Info } from '@/components/Info';
+import { BriefSchedule } from './BriefSchedule';
 
 export const metadata = { title: 'Approvals' };
 
@@ -29,6 +30,10 @@ export default async function ApprovalsPage({ params }: { params: Promise<{ id: 
           ))}
         </ul>
       )}
+      <section className="stack" style={{ gap: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 18 }}>Daily brief <Info label="About briefs">Once a day, at the hour you choose, Entoli fetches a short list of facts from your app (JSON: {'{'} &quot;facts&quot;: [&quot;3 chores are overdue&quot;] {'}'}) and the AI writes a brief that proposes your app&apos;s own features, like &ldquo;Three chores are overdue. Shall I move them to tomorrow?&rdquo; The app shows it with pickUpBrief(), and nothing runs without a yes. Your app can also send facts at any time to /api/briefs. Layer 2 and 3 apps only; each brief costs tokens like a voice turn.</Info></h2>
+        <BriefSchedule appId={app.id} url={app.briefUrl} hour={app.briefHour} />
+      </section>
       {decided.length ? <details><summary className="muted">Decided ({decided.length})</summary><ul className="ledger">{decided.slice(0, 20).map((r) => <li key={r.id}><span>{r.summary}</span><span className="muted">{r.status === 'declined' || r.status === 'closed' ? 'no' : r.status === 'approved' ? 'yes · not picked up yet' : 'yes'}</span></li>)}</ul></details> : null}
     </div>
   );
