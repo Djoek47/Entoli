@@ -5,13 +5,14 @@
  * and the button says what is happening while the server works, because
  * drafting a skill or copying a repository takes a while.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Submit } from '@/components/Submit';
 import { Info } from '@/components/Info';
 import { parseRepoSpec } from '@/lib/repo-spec';
 import { LEVELS, VOICES, type Level, type Voice } from '@/lib/layers';
 
 type Mode = 'connect' | 'blank' | 'rebuild';
+type Repo = { fullName: string; description: string | null; private: boolean; pushedAt: string | null };
 type Action = (form: FormData) => void | Promise<void>;
 
 const MODES: { id: Mode; title: string; hint: string }[] = [
@@ -37,8 +38,26 @@ export function NewApp({ connect, start, first, allowL2 = true }: { connect: Act
   const v: Voice = level !== 'L1' && voice === 'text' ? 'voice' : voice;
   const id = useId();
   const spec = repo.trim() ? parseRepoSpec(repo) : null;
-  const repoError = repo.trim() && !spec ? 'Use owner/name, owner/name#folder for an app inside a monorepo, or a github.com link.' : '';
   const needsRepo = mode === 'rebuild';
+
+  // The person's own repositories, listed under the field: click one instead of typing it.
+  const [repos, setRepos] = useState<Repo[] | null>(null);
+  const [reposNote, setReposNote] = useState('');
+  useEffect(() => {
+    if (mode === 'blank' || repos) return;
+    let live = true;
+    fetch('/api/github/repos').then((r) => r.json()).then((b: { repos?: Repo[]; reason?: string; error?: string }) => {
+      if (!live) return;
+      setRepos(b.repos ?? []);
+      setReposNote(b.reason ? `${b.reason[0]!.toUpperCase()}${b.reason.slice(1)}.` : b.error ? 'Sign in with GitHub to see your repositories here.' : '');
+    }).catch(() => { if (live) { setRepos([]); setReposNote('Could not list your repositories.'); } });
+    return () => { live = false; };
+  }, [mode, repos]);
+  const q = repo.trim().toLowerCase();
+  const shown = (repos ?? []).filter((r) => !q || r.fullName.toLowerCase().includes(q)).slice(0, 6);
+  const picked = spec && repos?.some((r) => r.fullName.toLowerCase() === spec.repo.toLowerCase());
+  // While the text still matches some of their repositories it is a search, not a mistake.
+  const repoError = repo.trim() && !spec && !shown.length ? 'Use owner/name, owner/name#folder for an app inside a monorepo, or a github.com link.' : '';
 
   // Suggest a name from the repository until the person types their own.
   const onRepo = (v: string) => {
@@ -80,6 +99,23 @@ export function NewApp({ connect, start, first, allowL2 = true }: { connect: Act
           </span>
         </label>
       ) : null}
+      {mode !== 'blank' && !picked ? (
+        <div className="repo-pick" aria-live="polite">
+          {repos === null ? <span className="muted">Loading your repositories…</span>
+            : shown.length ? (
+              <ul aria-label="Your repositories">
+                {shown.map((r) => (
+                  <li key={r.fullName}>
+                    <button type="button" onClick={() => onRepo(r.fullName)}>
+                      <strong>{r.fullName}</strong>{r.private ? <span className="pill">private</span> : null}
+                      {r.description ? <span className="muted">{r.description}</span> : null}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : <span className="muted">{reposNote || (q ? 'None of your repositories match. Type owner/name for any public one.' : 'No repositories found.')}</span>}
+        </div>
+      ) : null}
 
       <label>
         Name
@@ -110,9 +146,10 @@ export function NewApp({ connect, start, first, allowL2 = true }: { connect: Act
         {LEVELS.map((l) => {
           const locked = l.id !== 'L1' && !allowL2;
           return (
-            <label key={l.id} className={`choice-card${level === l.id ? ' on' : ''}`}>
+            <label key={l.id} className={`choice-card depth d${l.id.slice(1)}${level === l.id ? ' on' : ''}`}>
               <input type="radio" name="level" value={l.id} checked={level === l.id} disabled={locked} onChange={() => setLevel(l.id)} />
-              <strong>{l.name.replace(' · ', ' · ')} <Info label={`About ${l.name}`}>{l.detail}</Info></strong>
+              <span className="gauge" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} className={n <= Number(l.id.slice(1)) ? 'f' : ''} />)}</span>
+              <strong>{l.name} <Info label={`About ${l.name}`}>{l.detail}</Info></strong>
               <span className="muted">{locked ? <>With the subscription · <a href="/dashboard/billing">subscribe</a></> : l.short}</span>
             </label>
           );
@@ -124,8 +161,9 @@ export function NewApp({ connect, start, first, allowL2 = true }: { connect: Act
         {VOICES.map((o) => {
           const off = o.id === 'text' && level !== 'L1';
           return (
-            <label key={o.id} className={`choice-card${v === o.id ? ' on' : ''}`}>
+            <label key={o.id} className={`choice-card talk t-${o.id}${v === o.id ? ' on' : ''}`}>
               <input type="radio" name="voice" value={o.id} checked={v === o.id} disabled={off} onChange={() => setVoice(o.id)} />
+              <span className="wave" aria-hidden="true">{o.id === 'text' ? <b>Aa</b> : [1, 2, 3, 4].map((n) => <i key={n} />)}</span>
               <strong>{o.name}</strong>
               <span className="muted">{off ? 'Layer 1 only' : o.short}</span>
             </label>
@@ -134,7 +172,7 @@ export function NewApp({ connect, start, first, allowL2 = true }: { connect: Act
       </fieldset>
 
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Submit className="btn primary" pending={pendingText} disabled={!!repoError || (needsRepo && !spec)}>
+        <Submit className="btn primary" pending={pendingText} disabled={(!!repo.trim() && !spec) || (needsRepo && !spec)}>
           {mode === 'connect' ? 'Create the app' : mode === 'blank' ? 'Start the project' : 'Copy and start'}
         </Submit>
       </div>

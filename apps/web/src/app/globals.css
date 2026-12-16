@@ -465,3 +465,46 @@ main.wrap{min-height:calc(100vh - 150px)}
 .ls-col .ls-voices{font:500 11px var(--mono);color:var(--lime-text);letter-spacing:.04em;text-transform:uppercase}
 @media (max-width:900px){.ls-three{grid-template-columns:1fr;max-width:420px;margin:0 auto}}
 .ls-chips b{white-space:nowrap}.ls-phone.small .ls-chips b{font-size:9px;padding:3px 6px}
+
+/* New app: repositories to pick from */
+.repo-pick{margin-top:-6px}
+.repo-pick ul{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.repo-pick li+li{border-top:1px solid var(--line)}
+.repo-pick button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto auto 1fr;gap:2px 8px;align-items:center;width:100%;padding:10px 14px;cursor:pointer}
+.repo-pick button .muted{grid-column:1/-1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.repo-pick button:hover,.repo-pick button:focus-visible{background:color-mix(in srgb,var(--lime) 14%,var(--card))}
+.repo-pick button:focus-visible{outline:3px solid var(--lime);outline-offset:-3px}
+.repo-pick strong{overflow-wrap:anywhere}
+/* New app: each layer a deeper green, with a depth gauge */
+.choice-card.depth{--d:#C9EE6B}
+.choice-card.depth.d2{--d:#7FB800}
+.choice-card.depth.d3{--d:#2F6B00}
+.choice-card.depth{border-left:5px solid var(--d)}
+.choice-card.depth:has(input:checked),.choice-card.depth.on{border-color:var(--d);box-shadow:inset 0 0 0 1px var(--d);background:color-mix(in srgb,var(--d) 14%,var(--card))}
+.gauge{position:absolute;right:12px;top:12px;display:flex;gap:3px;align-items:flex-end}
+.gauge i{width:6px;border-radius:3px;background:var(--line)}
+.gauge i:nth-child(1){height:8px}.gauge i:nth-child(2){height:13px}.gauge i:nth-child(3){height:18px}
+.gauge i.f{background:var(--d)}
+.choice-card.depth:has(input:checked) .gauge i.f{animation:fill .5s ease-out both}
+.choice-card.depth:has(input:checked) .gauge i.f:nth-child(2){animation-delay:.08s}
+.choice-card.depth:has(input:checked) .gauge i.f:nth-child(3){animation-delay:.16s}
+@keyframes fill{from{transform:scaleY(.2);transform-origin:bottom}to{transform:scaleY(1);transform-origin:bottom}}
+/* New app: each voice its own colour; the bars move on the chosen one */
+.choice-card.talk{--t:#8A8F98}
+.choice-card.talk.t-voice{--t:#7FB800}
+.choice-card.talk.t-max{--t:#2D8CFF}
+.choice-card.talk:has(input:checked),.choice-card.talk.on{border-color:var(--t);box-shadow:inset 0 0 0 1px var(--t);background:color-mix(in srgb,var(--t) 12%,var(--card))}
+.wave{position:absolute;right:12px;top:12px;display:flex;gap:3px;align-items:center;height:18px;color:var(--t)}
+.wave b{font:700 13px var(--mono)}
+.wave i{width:4px;height:10px;border-radius:2px;background:var(--t)}
+.wave i:nth-child(2){height:16px}.wave i:nth-child(3){height:12px}.wave i:nth-child(4){height:7px}
+.choice-card.talk:has(input:checked) .wave i{animation:talk 1s ease-in-out infinite}
+.choice-card.talk:has(input:checked) .wave i:nth-child(2){animation-delay:.15s}
+.choice-card.talk:has(input:checked) .wave i:nth-child(3){animation-delay:.3s}
+.choice-card.talk:has(input:checked) .wave i:nth-child(4){animation-delay:.45s}
+.choice-card.t-max:has(input:checked) .wave i{animation-duration:.7s}
+@keyframes talk{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1.15)}}
+.choice-card.depth strong,.choice-card.talk strong{padding-right:34px}
+@media (prefers-reduced-motion:reduce){.gauge i,.wave i{animation:none!important}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .choice-card.depth.d3{--d:#5FA800}}
+:root[data-theme=dark] .choice-card.depth.d3{--d:#5FA800}

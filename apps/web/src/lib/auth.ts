@@ -60,6 +60,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.uid = u.id;
         token.login = u.login;
       } else if (profile && typeof profile.id !== 'undefined') {
+        // Kept in the encrypted session cookie, never sent to the browser: lists the person's repositories in the
+        // New app dialog. The scope is read-only identity, so it sees public repositories only.
+        if (account?.provider === 'github' && account.access_token) token.gh = account.access_token;
         const p = profile as { id: number | string; login?: string; name?: string; email?: string; avatar_url?: string };
         const db = await getDb();
         const u = await upsertUser(db, { githubId: String(p.id), login: p.login ?? String(p.id), name: p.name ?? null, email: p.email ?? null, avatarUrl: p.avatar_url ?? null });
