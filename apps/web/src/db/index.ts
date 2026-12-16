@@ -44,9 +44,12 @@ async function postgresJs(url: string): Promise<DB> {
 
 export const isNeonUrl = (url: string) => /\.neon\.tech(:|\/|$)|neon\.build/.test(url);
 
+/** The connection string: DATABASE_URL, or POSTGRES_URL (Vercel's Neon and Supabase integrations set it too). */
+export const databaseUrl = (env: Record<string, string | undefined> = process.env) => env.DATABASE_URL || env.POSTGRES_URL || undefined;
+
 export function getDb(): Promise<DB> {
   if (!dbPromise) {
-    const url = process.env.DATABASE_URL;
+    const url = databaseUrl();
     if (url) dbPromise = isNeonUrl(url) ? neon(url) : postgresJs(url);
     else if (process.env.NODE_ENV === 'production' && !process.env.ENTOLI_ALLOW_PGLITE) {
       throw new Error('DATABASE_URL is not set. Add a Postgres connection string (Supabase or Neon).');

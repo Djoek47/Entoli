@@ -14,7 +14,7 @@ export function setupChecks(env: Env = process.env): Check[] {
   const prod = env.NODE_ENV === 'production';
   const github = has(env, 'AUTH_GITHUB_ID') && has(env, 'AUTH_GITHUB_SECRET');
   const code = (env.ENTOLI_ADMIN_CODE ?? '').length >= 16;
-  const db = env.DATABASE_URL ?? '';
+  const db = env.DATABASE_URL || env.POSTGRES_URL || '';
   const checks: Check[] = [
     {
       id: 'signin', title: 'Sign-in with GitHub',
@@ -44,7 +44,7 @@ export function setupChecks(env: Env = process.env): Check[] {
       id: 'db', title: 'Database',
       status: !db ? (prod ? 'missing' : 'warn') : /pooler\.supabase|neon\.tech|postgres/.test(db) ? 'ok' : 'warn',
       unlocks: 'Accounts, apps and tokens are kept. Without it, data lives in a local file that a serverless deployment loses.',
-      next: 'Create a Postgres database (Supabase or Neon), set DATABASE_URL, then run: pnpm --filter @entoli/web db:migrate.',
+      next: 'Create a Postgres database (Supabase or Neon), set DATABASE_URL (the Vercel Storage tab does it for Neon) and redeploy: the build creates the tables.',
     },
     {
       id: 'url', title: 'Site address',
