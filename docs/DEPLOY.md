@@ -41,10 +41,14 @@ The test sandbox uses Vercel Sandbox and needs no key on Vercel (OIDC).
    - keep your DNS and add the records Vercel shows: an **A** record for `entoli.dev` → `76.76.21.21`, and a **CNAME** for `www` → `cname.vercel-dns.com`.
    `.dev` is HTTPS-only (HSTS preloaded); Vercel issues the certificate automatically once DNS points at it.
 
-## 4. Create the tables (once, and after each deploy that adds a migration)
+## 4. Create the tables
+
+Nothing to run: on Vercel, every build applies new migrations first (`scripts/migrate-on-deploy.mjs`, using `DATABASE_URL_UNPOOLED` when the Neon integration sets it). The free way to get the database: the project's **Storage** tab → **Create database** → **Neon** (free plan) → connect it to this project; it sets `DATABASE_URL`. Then redeploy.
+
+By hand, if you ever need to:
 
 ```bash
-DATABASE_URL='<the Neon URL>' pnpm --filter @entoli/web db:migrate
+DATABASE_URL='<the database URL>' pnpm --filter @entoli/web db:migrate
 ```
 
 ## 5. Deploy and check
