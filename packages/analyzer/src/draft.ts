@@ -13,7 +13,7 @@ export type Guess = { act: string; radius: Radius; undo: boolean; why: string };
 export type ActSource = { file: string; line: number; component?: string; handler?: string };
 export type Draft = { skill: Skill; guesses: Guess[]; notes: string[]; sources: Record<string, ActSource[]> };
 
-const EXTERNAL = /\b(pay|payment|purchase|checkout|buy|order|publish|deploy|billing|subscribe|subscription|transfer|withdraw|webhook|api key|password|email|phone|sign ?out|log ?out|delete account|close account)\b/;
+const EXTERNAL = /\b(pay|payment|purchase|checkout|buy|order|publish|deploy|billing|subscribe|subscription|transfer|withdraw|webhook|api key|password|email|phone|sign ?out|log ?out|sign ?up|register|create (an )?account|delete account|close account)\b/;
 const OTHER = /\b(send|share|invite|assign|message|mention|notify|post|comment|reply|forward|email to)\b/;
 const NO_UNDO = /\b(delete|remove|destroy|erase|clear|reset|purge|send|pay|publish|deploy|sign ?out|log ?out|submit order|archive all)\b/;
 const GENERIC = new Set(['ok', 'okay', 'save', 'submit', 'cancel', 'close', 'next', 'back', 'continue', 'done', 'apply', 'confirm', 'yes', 'no', 'go', 'x', '×', 'edit', 'more', 'menu', 'open']);

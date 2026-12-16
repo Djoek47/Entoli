@@ -200,9 +200,41 @@ MOUNT.vue2 = MOUNT.vanilla; MOUNT.jquery = MOUNT.vanilla; MOUNT.backbone = MOUNT
 MOUNT.nuxt = MOUNT.vue; MOUNT.sveltekit = MOUNT.svelte; MOUNT.remix = MOUNT.react; MOUNT.preact = MOUNT.react; MOUNT.solid = MOUNT.svelte;
 
 /** `sdkInstall`: what to install the SDK from (a package name or a tarball address), default `@entoli/sdk`. */
+/**
+ * The apps inside a repository that is a collection of apps (apps/*, packages/*, services/*, or top-level folders
+ * with their own package.json) and has none of its own at the top. Each with how Entoli sees it.
+ */
+export function appsInside(rootIn: string): { dir: string; label: string; support: Support }[] {
+  const root = resolve(rootIn);
+  if (existsSync(join(root, 'package.json'))) return [];
+  const out: { dir: string; label: string; support: Support }[] = [];
+  const look = (dir: string, depth: number) => {
+    let names: string[] = [];
+    try { names = readdirSync(join(root, dir), { withFileTypes: true }).filter((d) => d.isDirectory() && !SKIP.has(d.name) && !d.name.startsWith('.')).map((d) => d.name); } catch { return; }
+    for (const n of names.slice(0, 40)) {
+      const rel = dir ? `${dir}/${n}` : n;
+      if (existsSync(join(root, rel, 'package.json'))) { const p = inspectRepo(join(root, rel)); out.push({ dir: rel, label: p.label, support: p.support }); }
+      else if (depth < 1) look(rel, depth + 1);
+    }
+  };
+  look('', 0);
+  return out.slice(0, 20);
+}
+
 export async function planFor(rootIn: string, opts: AnalyzeOptions & { sdkInstall?: string } = {}, precomputed?: AnalyzeResult): Promise<Plan> {
   const root = resolve(rootIn);
   const profile = inspectRepo(root);
+  // A repository of several apps: say which, and connect one of them (owner/name#folder), not the whole.
+  const inside = appsInside(root);
+  if (inside.length) {
+    const best = inside.find((x) => x.support === 'full') ?? inside.find((x) => x.support !== 'none');
+    const many: Profile = { ...profile, kind: 'unknown', label: `A repository of ${inside.length} app${inside.length === 1 ? '' : 's'}`, dev: null, entry: null, page: null, support: best ? best.support : 'none', evidence: [`no package.json at the top; ${inside.map((x) => x.dir).join(', ')} have their own`] };
+    return {
+      profile: many, found: { screens: 0, controls: 0, acts: [] },
+      steps: [{ title: 'Pick the app to connect', detail: inside.map((x) => `${x.dir}: ${x.label}${x.support === 'none' ? ' (not supported yet)' : ''}`).join('\n') + (best ? `\nConnect it as owner/name#${best.dir}.` : '') }],
+      caveats: inside.some((x) => x.support === 'none') ? ['Native apps and servers without a web page cannot be operated by Entoli yet; their features can still be reached through a web app that calls them.'] : [],
+    };
+  }
   const r = precomputed ?? (await analyze(root, { ai: false, ...opts }));
   const acts = r.skill.acts.map((a) => ({ name: a.name, title: a.title ?? a.name, where: r.sources[a.name]?.[0] ? `${r.sources[a.name]![0]!.file}:${r.sources[a.name]![0]!.line}` : 'no code location (wire it where its handler lives)' }));
   const steps: Plan['steps'] = [];
